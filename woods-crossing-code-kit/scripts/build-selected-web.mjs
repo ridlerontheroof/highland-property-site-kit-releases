@@ -13,7 +13,8 @@ const configPath = resolve(root, process.env.PROPERTY_CONFIG_PATH);
 const { config, content, siteFacts, today } = await loadSelected();
 const run = (command, args, env) => execFileSync(command, args, { cwd: root, env, stdio: "inherit" });
 
-const usedImages = [...content.gallery.map((image) => image.src), ...content.floorPlans.flatMap((plan) => plan.image ?? [])];
+const { favicon, tokens } = config.brand;
+const usedImages = [...(favicon ? [favicon] : []), ...content.gallery.map((image) => image.src), ...content.floorPlans.flatMap((plan) => plan.image ?? [])];
 for (const src of usedImages) {
   if (!src.startsWith("/") || src.includes("..")) throw new Error(`unsupported local image path: ${src}`);
   try { await readFile(resolve(root, `web/public${src}`)); } catch { throw new Error(`manifest-referenced local image is missing: ${src}`); }
@@ -32,7 +33,14 @@ for (const bundle of bundles) {
 for (const image of SAMPLE_IMAGES) if (!usedImages.includes(image)) await rm(resolve(publicDir, `.${image}`), { force: true });
 
 const { render } = await import(`${pathToFileURL(resolve(root, "web/dist/server/entry-server.js")).href}?v=${Date.now()}`);
-const headExtras = `${siteFacts.preview ? '<meta name="robots" content="noindex, nofollow">' : ""}${siteFacts.paths.blog ? `<link rel="alternate" type="application/rss+xml" title="${config.property.name.replace(/[&"<]/g, "")}" href="/rss.xml">` : ""}`;
+// Without its own icon, a site gets its initial on the brand color, so the browser never asks for a missing one.
+if (!favicon) {
+  const hsl = (color) => (/^hsl/i.test(color) ? color : `hsl(${color})`);
+  const colors = { primary: "150 25% 25%", "primary-foreground": "0 0% 100%", ...tokens?.colors };
+  const initial = (config.property.shortName || config.property.name).replace(/^the\s+/i, "").match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? "";
+  await writeFile(resolve(publicDir, "favicon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="${hsl(colors.primary)}"/><text x="24" y="34" font-family="Georgia, serif" font-size="30" text-anchor="middle" fill="${hsl(colors["primary-foreground"])}">${initial}</text></svg>\n`);
+}
+const headExtras = `<link rel="icon" href="${favicon ?? "/favicon.svg"}">${siteFacts.preview ? '<meta name="robots" content="noindex, nofollow">' : ""}${siteFacts.paths.blog ? `<link rel="alternate" type="application/rss+xml" title="${config.property.name.replace(/[&"<]/g, "")}" href="/rss.xml">` : ""}`;
 const template = (await readFile(resolve(publicDir, "index.html"), "utf8"))
   .replace(/\s*<meta name="description"[^>]*>/g, "")
   .replace(/\s*<meta property="og:(?:title|description)"[^>]*>/g, "")

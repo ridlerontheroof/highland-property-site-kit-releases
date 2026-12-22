@@ -47,7 +47,7 @@
     "maps": { "$ref": "#/$defs/switch" },
     "reviews": { "description": "Live Google reviews page. Off unless enabled is true.", "type": "object", "additionalProperties": false, "required": ["enabled"], "properties": { "enabled": { "type": "boolean" }, "placeId": { "type": "string" }, "mapsCid": { "type": "string", "pattern": "^[0-9]+$" }, "ratingAtOnboarding": { "type": "number", "minimum": 0, "maximum": 5 }, "ratingCheckedOn": { "type": "string", "format": "date" } } },
     "motion": { "description": "Optional motion. Everything is off by default.", "type": "object", "additionalProperties": false, "properties": { "curtain": { "type": "boolean" }, "magneticCta": { "type": "boolean" }, "menuFromButton": { "type": "boolean" }, "skeletons": { "type": "boolean" }, "buttonProgress": { "type": "boolean" } } },
-    "brand": { "type": "object", "required": ["designDirection", "tokens"], "additionalProperties": true },
+    "brand": { "type": "object", "required": ["designDirection", "tokens"], "properties": { "favicon": { "type": "string", "pattern": "^/[A-Za-z0-9/_.-]+\\.(svg|png|ico)$", "description": "Icon file in web/public. Without it the build draws the property's initial." } }, "additionalProperties": true },
     "leasing": {
       "type": "object",
       "required": ["facts"],

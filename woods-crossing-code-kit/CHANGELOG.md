@@ -23,6 +23,10 @@
 - Fixed the empty amenities page, whose contact link was drawn as an icon.
 - Fixed the availability acceptance test and the production smoke test, which
   failed on a clean checkout because they did not set every required variable.
+- Fixed the lead form's validation library breaking the site's own security
+  policy, which the browser logged on each page with a form.
+- The security policy now allows the property API when it runs on another
+  origin. Enforcing the policy used to block apartments, tours and leads there.
 - The full navigation bar now starts at 1280 pixels wide, to fit the new links.
 
 ### Pages and navigation
@@ -38,6 +42,8 @@
 - Articles can be scheduled or held, and article hubs have an RSS feed.
 - Added measured travel times, which need a source and a date.
 - Added the standard Highland footer.
+- Every site has a browser icon: the file named in `brand.favicon`, or the
+  property's initial on its brand color.
 - Added Highland's standard privacy policy, terms of use and accessibility
   statement, filled in from the property config. City, county and Illinois
   wording appears only where that law applies. A launch needs the pages marked

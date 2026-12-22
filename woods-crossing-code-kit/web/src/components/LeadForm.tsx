@@ -14,6 +14,8 @@ import { Textarea } from "./ui/textarea";
 
 const { nap, property } = config, { motion, paths } = siteFacts;
 
+// Zod otherwise tests whether it may run generated code, which the site's security policy reports as a violation.
+z.config({ jitless: true });
 const schema = z.object({
   type: z.enum(["contact", "tour", "apply"]),
   firstName: z.string().min(1, "First name is required"),

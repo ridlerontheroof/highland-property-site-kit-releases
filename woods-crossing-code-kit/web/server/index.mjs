@@ -210,6 +210,8 @@ const CSP = [
     'https://www.googleadservices.com',
     'https://maps.googleapis.com',
     'https://mapsresources-pa.googleapis.com',
+    // Pages call the API at the address the build was given, which can be another origin.
+    new URL(buildInfo.apiOrigin, buildInfo.origin).origin,
     ...EXTRA_CONNECT_SRC_HOSTS,
   ].join(' '),
   [

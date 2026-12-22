@@ -18,13 +18,14 @@ const { routes, paths, residents, reviews } = siteFacts;
 const units = [{ unit: "101", bedrooms: 1, bathrooms: 1, sqft: 700, rent: 1500, availableOn: "2030-01-05", photoUrl: null, listingUrl: null, videoUrl: null, photos: [], details: [], marketingTitle: null, description: null }];
 const answers = { "/api/availability": { units, updatedAt: new Date().toISOString() }, "/api/reviews/config": { enabled: false, mapsKey: null }, "/api/showings/slots": { days: [] } };
 const api = createServer((_req, res) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(answers["/api/availability"])); }).listen(PORT + 1, "127.0.0.1");
-const server = spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, PORT: String(PORT), VITE_API_URL: `http://127.0.0.1:${PORT + 1}` }, stdio: "ignore" });
+const server = spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, CSP_ENFORCE: "1", PORT: String(PORT), VITE_API_URL: `http://127.0.0.1:${PORT + 1}` }, stdio: "ignore" });
 const browser = await chromium.launch();
 const problems = [];
 
 async function open(width, options = {}) {
   const page = await browser.newPage({ viewport: { width, height: 800 }, ...options });
   page.on("console", (message) => { if (message.type() === "error") problems.push(`${page.url()} at ${width}px: ${message.text().slice(0, 300)}`); });
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (event) => console.error(`security policy: ${event.violatedDirective} blocked ${event.blockedURI}`)));
   page.on("pageerror", (error) => problems.push(`${page.url()} at ${width}px: ${error.message.slice(0, 300)}`));
   await page.route("**/api/**", (route) => {
     const body = answers[new URL(route.request().url()).pathname];
