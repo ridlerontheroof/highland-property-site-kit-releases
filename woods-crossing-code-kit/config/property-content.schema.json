@@ -3,7 +3,7 @@
   "$id": "property-content.schema.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["manifestVersion", "propertySlug", "status", "provenance", "home", "amenities", "neighborhood", "gallery", "floorPlans", "faqs", "knowledge", "blog", "neighborhoodGuides", "legacyRedirects"],
+  "required": ["manifestVersion", "propertySlug", "status", "provenance", "home", "amenities", "neighborhood", "gallery", "floorPlans", "fees", "pets", "faqs", "knowledge", "blog", "neighborhoodGuides", "legacyRedirects"],
   "properties": {
     "manifestVersion": { "const": "1.0.0" },
     "propertySlug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
@@ -16,13 +16,51 @@
     "neighborhood": { "type": "array", "items": { "$ref": "#/$defs/card" } },
     "gallery": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["src", "alt", "width", "height", "category"], "properties": { "src": { "type": "string", "minLength": 1 }, "alt": { "type": "string", "minLength": 1 }, "width": { "type": "integer", "minimum": 1 }, "height": { "type": "integer", "minimum": 1 }, "category": { "type": "string", "minLength": 1 } } } },
     "floorPlans": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "slug", "name", "beds", "baths", "sqft"], "properties": { "id": { "type": "string", "minLength": 1 }, "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }, "name": { "type": "string", "minLength": 1 }, "beds": { "type": "number", "minimum": 0 }, "baths": { "type": "number", "minimum": 0 }, "sqft": { "type": "integer", "minimum": 1 }, "image": { "type": "string" } } } },
-    "faqs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["question", "answer"], "properties": { "question": { "type": "string", "minLength": 1 }, "answer": { "type": "string", "minLength": 1 } } } },
+    "facts": { "type": "object", "additionalProperties": false, "properties": { "officeHours": { "$ref": "#/$defs/text" }, "leasingEmail": { "type": "string", "format": "email" }, "yearBuilt": { "type": "integer", "minimum": 1800 }, "totalHomes": { "type": "integer", "minimum": 1 }, "managedBy": { "$ref": "#/$defs/text" } } },
+    "fees": {
+      "description": "Confirmed charges for this property. Null in a draft; required to launch. Enter 0, or text, for a charge the property does not make.",
+      "type": ["object", "null"], "additionalProperties": false,
+      "required": ["confirmedOn", "pricingRule", "monthly", "moveIn", "parkingStorage", "insurance", "includedInRent", "residentPaidUtilities"],
+      "properties": {
+        "confirmedOn": { "type": "string", "format": "date" },
+        "pricingRule": { "$ref": "#/$defs/text" },
+        "monthly": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/feeItem" } },
+        "moveIn": { "description": "Must include security-deposit, application-fee and admin-fee.", "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/feeItem" } },
+        "parkingStorage": { "description": "Must include parking and storage.", "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/feeItem" } },
+        "insurance": { "type": "object", "additionalProperties": false, "required": ["items", "disclosure"], "properties": { "items": { "description": "Must include renters-insurance.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/feeItem" } }, "disclosure": { "$ref": "#/$defs/text" } } },
+        "includedInRent": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "residentPaidUtilities": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "pets": {
+      "description": "Confirmed pet facts. Null in a draft; required to launch. Leave policy out in Illinois, where the standard policy applies; every other state must supply it.",
+      "type": ["object", "null"], "additionalProperties": false,
+      "properties": {
+        "policy": { "type": "object", "additionalProperties": false, "required": ["accepted", "title", "description", "headline", "intro", "points", "faqs"], "properties": { "accepted": { "type": "boolean" }, "title": { "$ref": "#/$defs/text" }, "description": { "$ref": "#/$defs/text" }, "headline": { "$ref": "#/$defs/text" }, "intro": { "$ref": "#/$defs/text" }, "points": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }, "faqs": { "$ref": "#/$defs/faqs" } } },
+        "fees": { "description": "Must include pet-fee, pet-rent and pet-deposit when pets are accepted.", "type": "array", "items": { "$ref": "#/$defs/feeItem" } },
+        "cityLicense": { "type": "object", "additionalProperties": false, "required": ["verified", "text"], "properties": { "verified": { "const": true }, "text": { "$ref": "#/$defs/text" } } },
+        "dogAmenities": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "offLeashAreas": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "faqs": { "$ref": "#/$defs/faqs" },
     "knowledge": { "type": "array", "items": { "$ref": "#/$defs/article" } },
     "blog": { "type": "array", "items": { "$ref": "#/$defs/article" } },
     "neighborhoodGuides": { "type": "array", "items": { "$ref": "#/$defs/article" } },
-    "legacyRedirects": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "string", "pattern": "^/(?!.*(?:\\.\\.|//)).*$" }, "to": { "type": "string", "pattern": "^(?:/(?!.*(?:\\.\\.|//)).*|https://[^\\s]+)$" } } }
+    "legacyRedirects": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "string", "pattern": "^/(?!.*(?:\\.\\.|//)).*$" }, "to": { "type": "string", "pattern": "^(?:/(?!.*(?:\\.\\.|//)).*|https://[^\\s]+)$" } } } }
   },
   "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "faqs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["question", "answer"], "properties": { "question": { "$ref": "#/$defs/text" }, "answer": { "$ref": "#/$defs/text" } } } },
+    "feeItem": {
+      "type": "object", "additionalProperties": false, "required": ["id", "label"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }, "label": { "$ref": "#/$defs/text" }, "shortLabel": { "$ref": "#/$defs/text" },
+        "requiredWithRent": { "description": "Adds this charge to the line shown next to every rent.", "type": "boolean" }, "refundable": { "type": "boolean" }, "note": { "$ref": "#/$defs/text" }, "text": { "$ref": "#/$defs/text" },
+        "amounts": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["amount"], "properties": { "amount": { "type": "number", "minimum": 0 }, "per": { "$ref": "#/$defs/text" }, "for": { "$ref": "#/$defs/text" }, "bedrooms": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } } } } }
+      },
+      "oneOf": [{ "required": ["amounts"] }, { "required": ["text"] }]
+    },
     "page": { "type": "object", "additionalProperties": false, "required": ["heading", "description"], "properties": { "heading": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 } } },
     "card": { "type": "object", "additionalProperties": false, "required": ["title", "description"], "properties": { "title": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 } } },
     "article": { "type": "object", "additionalProperties": false, "required": ["slug", "title", "excerpt", "content"], "properties": { "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }, "title": { "type": "string", "minLength": 1 }, "excerpt": { "type": "string", "minLength": 1 }, "content": { "type": "string", "minLength": 20 } } }

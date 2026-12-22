@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const roots = ["api-server/src", "web/src", "web/scripts", "web/server", "guards"];
+const roots = ["api-server/src", "web/src", "web/scripts", "web/server", "guards", "lib"];
 const files = [];
 async function collect(directory) {
   for (const entry of await readdir(resolve(root, directory), { withFileTypes: true })) {
@@ -44,7 +44,10 @@ const staticContracts = [
   ["web/scripts/prerender.mjs", "sitemap"],
   ["web/scripts/html-to-markdown.mjs", "markdown"],
   ["web/src/lib/analytics.ts", "gtag"],
-  ["web/scripts/watch-postpublish.mjs", "postpublish"]
+  ["web/scripts/watch-postpublish.mjs", "postpublish"],
+  ["scripts/build-selected-web.mjs", "check-ai-readable.mjs"],
+  ["scripts/build-selected-web.mjs", "check-city-rules.mjs"],
+  ["web/server/index.mjs", "createLlmsHandler"]
 ];
 for (const [file, needle] of staticContracts) {
   const source = await readFile(resolve(root, file), "utf8");

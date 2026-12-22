@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "contracts": [
     { "id": "config.valid", "command": "validate:config", "required": true },
     { "id": "property.neutral", "command": "validate:neutral", "required": true },
@@ -12,6 +12,10 @@
     { "id": "leads.bot-guard", "command": "check:api", "required": true },
     { "id": "appfolio.feed-health", "command": "check:rented", "required": true },
     { "id": "ops.postpublish-watch", "command": "check:postpublish", "required": true },
-    { "id": "content.systems-live", "command": "validate:guards", "required": true }
+    { "id": "content.systems-live", "command": "validate:guards", "required": true },
+    { "id": "fees.confirmed-data", "command": "test:standards", "required": true },
+    { "id": "copy.city-state-rules", "command": "check:city-rules", "required": true },
+    { "id": "ai-readable.current", "command": "check:ai-readable", "required": true },
+    { "id": "ai-readable.live-inventory", "command": "test:ai-readable-runtime", "required": true }
   ]
 }

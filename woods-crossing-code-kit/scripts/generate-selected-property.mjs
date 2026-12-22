@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
+import { buildSiteFacts } from "../lib/site-facts.mjs";
 const root=resolve(import.meta.dirname,"..");
 const configPath=resolve(root,process.env.PROPERTY_CONFIG_PATH||process.argv[2]||"");
 if(!process.env.PROPERTY_CONFIG_PATH&&!process.argv[2])throw new Error("PROPERTY_CONFIG_PATH is required to generate selected-property web data");
@@ -19,8 +20,9 @@ const placeholder=/(woods crossing|full content here|lorem ipsum|todo|placeholde
 if(prelaunch&&placeholder.test(JSON.stringify(content)))throw new Error("selected content contains unsupported placeholder copy");
 for(const key of ["home","amenities","neighborhood","gallery","floorPlans","faqs","knowledge","blog","neighborhoodGuides","legacyRedirects"])if(!(key in content))throw new Error(`content manifest missing ${key}`);
 if(prelaunch&&(!content.home.heading||!content.home.description||!content.floorPlans.length||!content.gallery.length))throw new Error("approved selected content cannot be normatively empty");
+const siteFacts=buildSiteFacts({config,content,requireAll:prelaunch});
 const publicConfig={kitVersion:config.kitVersion,property:config.property,identity:config.identity,nap:config.nap,brand:config.brand,leasing:config.leasing,seo:config.seo,analytics:config.analytics};
-const source=`/* generated; excluded from immutable kit digest */\nexport interface PublicConfig { kitVersion:string; property:{name:string;shortName:string;slug:string}; identity:{canonicalOrigin:string;domains:string[];legacyOrigins:string[]}; nap:{streetAddress:string;locality:string;region:string;postalCode:string;country:string;phone:string;timezone:string}; brand:any; leasing:any; seo:{defaultTitleSuffix:string;defaultDescription:string;ogSiteName:string}; analytics:{ga4MeasurementId:string;utmStorageKey:string} }\nexport const config:PublicConfig=${JSON.stringify(publicConfig,null,2)};\nexport const verifiedContent=${JSON.stringify(content,null,2)};\n`;
+const source=`/* generated; excluded from immutable kit digest */\nimport type { SiteFacts, VerifiedContent } from "./siteTypes";\nexport interface PublicConfig { kitVersion:string; property:{name:string;shortName:string;slug:string}; identity:{canonicalOrigin:string;domains:string[];legacyOrigins:string[]}; nap:{streetAddress:string;locality:string;region:string;postalCode:string;country:string;phone:string;timezone:string}; brand:any; leasing:any; seo:{defaultTitleSuffix:string;defaultDescription:string;ogSiteName:string}; analytics:{ga4MeasurementId:string;utmStorageKey:string} }\nexport const config:PublicConfig=${JSON.stringify(publicConfig,null,2)};\nexport const verifiedContent:VerifiedContent=${JSON.stringify(content,null,2)};\nexport const siteFacts:SiteFacts=${JSON.stringify(siteFacts,null,2)};\n`;
 await writeFile(resolve(root,"web/src/data/generated.ts"),source);
 await writeFile(resolve(root,"web/src/data/selected-property.json"),JSON.stringify({config:publicConfig,content},null,2));
 process.stdout.write(`generated selected web data: ${config.property.slug}\n`);

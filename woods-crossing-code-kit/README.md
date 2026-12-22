@@ -100,6 +100,33 @@ approval metadata, and terminal state. Account-secret links additionally
 require an exact account secret name and verified scope. Production startup
 also rejects missing runtime values for this roster.
 
+## Fees, pets and city or state rules
+
+`fees` and `pets` in the content manifest hold the charges that the owner has
+confirmed. Both are `null` in the bootstrap draft and must be complete before
+prelaunch. The kit has no default amount: enter `0`, or text such as "Not
+offered", for a charge the property does not make. `requiredWithRent` adds a
+monthly charge to the line shown next to every rent. The fields are described in
+`config/property-content.schema.json`; `config/release-content-manifest.json` is
+a complete fictional example.
+
+Illinois sites use the standard Illinois pet policy, so leave `pets.policy` out.
+Every other state must supply `pets.policy`. The rules in `lib/jurisdiction` are
+chosen from `nap.locality` and `nap.region` and scan every built page and file.
+
+## AI-readable and crawler files
+
+`pnpm build` writes `llms.txt`, `llms-full.txt`, `AGENTS.md`, a Markdown copy of
+each page, `sitemap.xml` and `robots.txt` from the selected content and the built
+pages. Never edit or check in these files. To change them, change the content
+manifest and build again. The build then runs `check:city-rules` and
+`check:ai-readable`, so a site with stale files cannot be published. Facts
+typed into a page component fail the same check.
+
+The static server reads live apartments from `VITE_API_URL` for each request to
+`llms.txt` and `llms-full.txt`. If that fails, the file says the list is
+unavailable and the response carries `X-Inventory-Apartments-Omitted: true`.
+
 ## Create and validate property configuration
 
 ```sh

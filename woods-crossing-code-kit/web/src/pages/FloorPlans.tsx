@@ -1,40 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { verifiedContent } from "../data/generated";
 import { Link } from "wouter";
 import { Button } from "../components/ui/button";
-
-export interface AvailableUnit {
-  unit: string;
-  bedrooms: number;
-  bathrooms: number;
-  sqft: number;
-  rent: number;
-  availableOn: string;
-  photoUrl?: string;
-  listingUrl?: string;
-  videoUrl?: string;
-  photos?: string[];
-  details?: string[];
-  marketingTitle?: string;
-  description?: string;
-}
-
-export interface AvailabilityPayload {
-  units: AvailableUnit[];
-  updatedAt: string;
-}
-
-const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+import { RentDisclosure } from "../components/RentDisclosure";
+import { unitsForPlan, useAvailability } from "../lib/availability";
 
 export default function FloorPlans() {
-  const { data, isLoading, error } = useQuery<AvailabilityPayload>({
-    queryKey: ["availability"],
-    queryFn: async () => {
-      const res = await fetch(`${apiBase}/api/availability`);
-      if (!res.ok) throw new Error("Failed to fetch availability");
-      return res.json();
-    }
-  });
+  const { data, isLoading, error } = useAvailability();
 
   return (
     <div className="py-24 px-4 md:px-8 max-w-7xl mx-auto w-full">
@@ -53,13 +24,7 @@ export default function FloorPlans() {
       ) : (
         <div className="space-y-24">
           {verifiedContent.floorPlans.map((plan) => {
-            // Find units for this specific plan matching by exact beds, baths, and sqft if configured
-            const planUnits = data?.units?.filter((u) => {
-              const bedMatch = plan.beds === undefined || u.bedrooms === plan.beds;
-              const bathMatch = plan.baths === undefined || u.bathrooms === plan.baths;
-              const sqftMatch = plan.sqft === undefined || u.sqft === plan.sqft;
-              return bedMatch && bathMatch && sqftMatch;
-            }) || [];
+            const planUnits = unitsForPlan(data?.units, plan);
 
             return (
               <section key={plan.id} className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
@@ -95,6 +60,7 @@ export default function FloorPlans() {
                   <div className="border rounded-sm overflow-hidden bg-card">
                     <div className="bg-secondary/30 px-6 py-4 border-b">
                       <h3 className="font-medium">Live Availability</h3>
+                      <RentDisclosure beds={plan.beds} />
                     </div>
                     
                     {isLoading ? (
@@ -116,9 +82,9 @@ export default function FloorPlans() {
                               )}
                             </div>
                             <div className="flex items-center gap-6 w-full sm:w-auto">
-                              {unit.rent !== undefined && (
+                              {typeof unit.rent === "number" && (
                                 <p className="font-serif text-xl tracking-tight text-right w-full sm:w-auto whitespace-nowrap" data-testid={`text-unit-rent-${unit.unit}`}>
-                                  ${unit.rent}
+                                  ${unit.rent.toLocaleString("en-US")}
                                 </p>
                               )}
                               <Button asChild className="w-full sm:w-auto shrink-0">

@@ -15,13 +15,9 @@ import Blog from "./pages/Blog";
 import BlogArticle from "./pages/BlogArticle";
 import NeighborhoodGuides from "./pages/NeighborhoodGuides";
 import NeighborhoodGuide from "./pages/NeighborhoodGuide";
-
-const NotFound = () => (
-  <div className="py-24 px-4 md:px-8 max-w-4xl mx-auto w-full text-center">
-    <h1 className="text-4xl font-serif mb-4">404 - Not Found</h1>
-    <p className="text-muted-foreground mb-8">The page you are looking for does not exist.</p>
-  </div>
-);
+import Fees from "./pages/Fees";
+import PetPolicy from "./pages/PetPolicy";
+import { NotFound } from "./components/NotFound";
 
 export function App() {
   return (
@@ -34,6 +30,8 @@ export function App() {
         <Route path="/amenities" component={Amenities} />
         <Route path="/neighborhood" component={Neighborhood} />
         <Route path="/gallery" component={Gallery} />
+        <Route path="/fees" component={Fees} />
+        <Route path="/pet-policy" component={PetPolicy} />
         <Route path="/contact" component={Contact} />
         <Route path="/faqs" component={Faqs} />
         <Route path="/knowledge" component={Knowledge} />

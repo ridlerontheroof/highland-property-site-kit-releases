@@ -1,4 +1,5 @@
-import { config, verifiedContent } from "../data/generated";
+import { config, siteFacts, verifiedContent } from "../data/generated";
+import type { Faq } from "../data/siteTypes";
 
 const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -37,8 +38,15 @@ export function buildSeo(path: string): SeoModel {
     name: config.property.name,
     url: baseCanonical,
     telephone: config.nap.phone,
-    address: propertyAddress
+    address: propertyAddress,
+    petsAllowed: siteFacts.pets?.accepted
   };
+
+  const faqEntities = (faqs: Faq[]) => faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: { "@type": "Answer", text: faq.answer }
+  }));
 
   const article = [...(verifiedContent.knowledge||[]), ...(verifiedContent.blog||[]), ...(verifiedContent.neighborhoodGuides||[])]
     .find((x: any) => path.endsWith(`/${x.slug}`));
@@ -128,11 +136,31 @@ export function buildSeo(path: string): SeoModel {
     jsonLd = {
       "@context": "https://schema.org",
       "@type": "FAQPage",
-      mainEntity: verifiedContent.faqs?.map(faq => ({
-        "@type": "Question",
-        name: faq.question,
-        acceptedAnswer: { "@type": "Answer", text: faq.answer }
-      }))
+      mainEntity: faqEntities(verifiedContent.faqs)
+    };
+  } else if (path === "/fees" && siteFacts.fees) {
+    title = `Fees and Costs ${config.seo.defaultTitleSuffix}`;
+    // No amounts here: search engines keep showing an old description after a fee changes.
+    description = `What it costs to live at ${config.property.name}: rent, monthly charges, deposit, application and move-in fees, parking, storage${siteFacts.pets?.accepted ? ", pets" : ""} and insurance.`;
+    addBreadcrumb("Fees and Costs", "/fees");
+    jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      name: "Fees and Costs",
+      url: canonical,
+      mainEntity: faqEntities(siteFacts.fees.faqs)
+    };
+  } else if (path === "/pet-policy" && siteFacts.pets) {
+    title = `${siteFacts.pets.title} ${config.seo.defaultTitleSuffix}`;
+    description = siteFacts.pets.description;
+    addBreadcrumb("Pet Policy", "/pet-policy");
+    jsonLd = {
+      "@context": "https://schema.org",
+      "@type": siteFacts.pets.faqs.length ? "FAQPage" : "WebPage",
+      name: siteFacts.pets.title,
+      url: canonical,
+      about: propertyProvider,
+      mainEntity: siteFacts.pets.faqs.length ? faqEntities(siteFacts.pets.faqs) : undefined
     };
   } else if (path === "/knowledge" || path === "/blog" || path === "/neighborhood-guides") {
     const names: Record<string, string> = { "/knowledge": "Renter Knowledge", "/blog": "Property News", "/neighborhood-guides": "Neighborhood Guides" };

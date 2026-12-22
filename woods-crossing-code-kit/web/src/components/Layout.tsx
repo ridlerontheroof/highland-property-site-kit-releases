@@ -1,6 +1,6 @@
 import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { config } from "../data/generated";
+import { config, siteFacts } from "../data/generated";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { initAnalytics, trackPageView, trackOutboundClick } from "../lib/analytics";
@@ -22,6 +22,8 @@ export function Layout({ children }: { children: ReactNode }) {
     { href: "/amenities", label: "Amenities" },
     { href: "/neighborhood", label: "Neighborhood" },
     { href: "/gallery", label: "Gallery" },
+    ...(siteFacts.fees ? [{ href: "/fees", label: "Fees" }] : []),
+    ...(siteFacts.pets ? [{ href: "/pet-policy", label: "Pets" }] : []),
     { href: "/faqs", label: "FAQs" },
     { href: "/contact", label: "Contact" },
   ];
@@ -50,7 +52,7 @@ export function Layout({ children }: { children: ReactNode }) {
           .desktop-nav { display: none; }
           .mobile-toggle { display: flex; }
           .mobile-menu-overlay { display: block; }
-          @media (min-width: 768px) {
+          @media (min-width: 1024px) {
             .desktop-nav { display: flex; }
             .mobile-toggle { display: none; }
             .mobile-menu-overlay { display: none !important; }
@@ -148,6 +150,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <div>
               <h4 className="font-semibold mb-4">Resources</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
+                {siteFacts.fees && <li><Link href="/fees" className="hover:text-primary transition-colors">Fees and Costs</Link></li>}
+                {siteFacts.pets && <li><Link href="/pet-policy" className="hover:text-primary transition-colors">Pet Policy</Link></li>}
                 <li><Link href="/knowledge" className="hover:text-primary transition-colors">Knowledge Center</Link></li>
                 <li><Link href="/neighborhood-guides" className="hover:text-primary transition-colors">Neighborhood Guides</Link></li>
                 <li><Link href="/blog" className="hover:text-primary transition-colors">Journal</Link></li>

@@ -1,5 +1,6 @@
 import { verifiedContent } from "../data/generated";
-import { Check, Link } from "lucide-react";
+import { Check } from "lucide-react";
+import { Link } from "wouter";
 
 export default function Amenities() {
   return (

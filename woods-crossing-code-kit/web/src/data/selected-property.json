@@ -1,6 +1,6 @@
 {
   "config": {
-    "kitVersion": "kit-v2.0.0",
+    "kitVersion": "kit-v2.2.0",
     "property": {
       "name": "Example Property Apartments",
       "shortName": "Example Property",
@@ -91,6 +91,157 @@
         "image": "/images/example-floor-plan.svg"
       }
     ],
+    "facts": {
+      "officeHours": "Monday to Friday, 9:00 AM to 5:00 PM (fictional)",
+      "leasingEmail": "leasing@example.invalid",
+      "totalHomes": 12
+    },
+    "fees": {
+      "confirmedOn": "2026-08-18",
+      "pricingRule": "Fictional fixture rule: advertised rent is base rent and does not include the monthly charges below.",
+      "monthly": [
+        {
+          "id": "utility-fee",
+          "label": "Monthly utility fee",
+          "shortLabel": "utility fee",
+          "requiredWithRent": true,
+          "amounts": [
+            {
+              "amount": 11,
+              "per": "month",
+              "bedrooms": [
+                0,
+                1
+              ]
+            },
+            {
+              "amount": 22,
+              "per": "month",
+              "bedrooms": [
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "moveIn": [
+        {
+          "id": "security-deposit",
+          "label": "Security deposit",
+          "amounts": [
+            {
+              "amount": 0
+            }
+          ]
+        },
+        {
+          "id": "application-fee",
+          "label": "Application fee",
+          "amounts": [
+            {
+              "amount": 33,
+              "per": "applicant"
+            }
+          ],
+          "refundable": false
+        },
+        {
+          "id": "admin-fee",
+          "label": "Administrative fee",
+          "amounts": [
+            {
+              "amount": 44,
+              "per": "apartment"
+            }
+          ],
+          "refundable": false
+        }
+      ],
+      "parkingStorage": [
+        {
+          "id": "parking",
+          "label": "Parking",
+          "amounts": [
+            {
+              "amount": 55,
+              "per": "space each month"
+            }
+          ],
+          "note": "Subject to availability."
+        },
+        {
+          "id": "storage",
+          "label": "Storage",
+          "text": "Not offered"
+        }
+      ],
+      "insurance": {
+        "items": [
+          {
+            "id": "renters-insurance",
+            "label": "Renter's liability insurance",
+            "text": "Required"
+          }
+        ],
+        "disclosure": "Fictional fixture wording: residents provide proof of liability coverage before move-in."
+      },
+      "includedInRent": [
+        "Fixture trash service"
+      ],
+      "residentPaidUtilities": [
+        "Fixture electricity"
+      ]
+    },
+    "pets": {
+      "policy": {
+        "accepted": true,
+        "title": "Fixture pet policy",
+        "description": "Fictional pet policy used only to validate the kit.",
+        "headline": "Pets are welcome at the fixture",
+        "intro": "This fictional policy validates the pet policy page.",
+        "points": [
+          "Every fixture pet is registered before it moves in."
+        ],
+        "faqs": [
+          {
+            "question": "Is this a real pet policy?",
+            "answer": "No. It is a fictional kit fixture."
+          }
+        ]
+      },
+      "fees": [
+        {
+          "id": "pet-fee",
+          "label": "One-time pet fee",
+          "amounts": [
+            {
+              "amount": 66,
+              "per": "pet"
+            }
+          ],
+          "refundable": false
+        },
+        {
+          "id": "pet-rent",
+          "label": "Monthly pet rent",
+          "amounts": [
+            {
+              "amount": 7,
+              "per": "pet each month"
+            }
+          ]
+        },
+        {
+          "id": "pet-deposit",
+          "label": "Pet deposit",
+          "amounts": [
+            {
+              "amount": 0
+            }
+          ]
+        }
+      ]
+    },
     "faqs": [
       {
         "question": "How is this fixture used?",

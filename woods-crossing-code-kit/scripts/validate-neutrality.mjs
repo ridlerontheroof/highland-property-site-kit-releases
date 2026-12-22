@@ -9,6 +9,7 @@ export const propertyBearingRoots = [
   "web/src/App.tsx",
   "web/src/main.tsx",
   "content",
+  "lib",
   "standards",
 ];
 const forbidden = [/\bwoods crossing\b/i, /woodscrossing/i, /\bexhibit on superior\b/i, /rentatexhibit/i];

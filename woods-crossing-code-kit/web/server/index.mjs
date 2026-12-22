@@ -24,6 +24,7 @@ import {
   EXTRA_CONNECT_SRC_HOSTS,
   EXTRA_FRAME_SRC_HOSTS,
 } from './csp-property.mjs';
+import { createLlmsHandler, resolveAlias } from './ai-readable.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(here, '..', 'dist', 'public');
@@ -312,9 +313,11 @@ app.use((req, res, next) => {
   next();
 });
 
+const llmsHandler = createLlmsHandler({ publicDir });
+
 app.get('/healthz', (_req, res) => res.type('text/plain').send('ok'));
 
-app.use((req, res) => {
+app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.set('Allow', 'GET, HEAD');
     return res.status(405).type('text/plain').send('Method Not Allowed');
@@ -331,10 +334,27 @@ app.use((req, res) => {
     return serveFile(req, res, notFoundPage, 404);
   }
 
+  // AI-readable files (STD-2026-7): old spellings go to one address, live
+  // apartments are added per request, and Markdown copies stay out of search.
+  const alias = resolveAlias(urlPath);
+  if (alias) {
+    res.set('Cache-Control', 'public, max-age=3600');
+    return res.redirect(301, alias);
+  }
+  if (urlPath === '/llms.txt' || urlPath === '/llms-full.txt') {
+    return llmsHandler(req, res, urlPath, () => serveFile(req, res, notFoundPage, 404)).catch(next);
+  }
+  if (urlPath.endsWith('.md')) {
+    res.set('X-Robots-Tag', 'noindex, follow');
+    res.set('Vary', 'Accept');
+  }
+
   // Content negotiation: Accept: text/markdown → serve .md twin
   if (/\btext\/markdown\b/i.test(String(req.headers.accept ?? '')) && !path.posix.extname(urlPath)) {
     const mdFile = path.join(publicDir, urlPath === '/' ? 'index.md' : `${urlPath.replace(/\/+$/, '')}.md`);
     if (mdFile.startsWith(publicDir) && fs.existsSync(mdFile)) {
+      res.set('X-Robots-Tag', 'noindex, follow');
+      res.set('Vary', 'Accept');
       return serveFile(req, res, mdFile, 200, mdFile);
     }
   }

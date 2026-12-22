@@ -1,11 +1,9 @@
 import { useParams, Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { verifiedContent } from "../data/generated";
 import { Button } from "../components/ui/button";
-import { AvailabilityPayload } from "./FloorPlans";
+import { RentDisclosure } from "../components/RentDisclosure";
+import { unitsForPlan, useAvailability } from "../lib/availability";
 import { ArrowLeft } from "lucide-react";
-
-const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 export default function FloorPlanDetail() {
   const params = useParams();
@@ -15,15 +13,7 @@ export default function FloorPlanDetail() {
     fp.id.toLowerCase().replace(/[^a-z0-9]+/g, '-') === params.slug
   );
 
-  const { data, isLoading, error } = useQuery<AvailabilityPayload>({
-    queryKey: ["availability"],
-    queryFn: async () => {
-      const res = await fetch(`${apiBase}/api/availability`);
-      if (!res.ok) throw new Error("Failed to fetch availability");
-      return res.json();
-    },
-    enabled: !!plan
-  });
+  const { data, isLoading, error } = useAvailability(Boolean(plan));
 
   if (!plan) {
     return (
@@ -35,12 +25,7 @@ export default function FloorPlanDetail() {
     );
   }
 
-  const planUnits = data?.units?.filter((u) => {
-    const bedMatch = plan.beds === undefined || u.bedrooms === plan.beds;
-    const bathMatch = plan.baths === undefined || u.bathrooms === plan.baths;
-    const sqftMatch = plan.sqft === undefined || u.sqft === plan.sqft;
-    return bedMatch && bathMatch && sqftMatch;
-  }) || [];
+  const planUnits = unitsForPlan(data?.units, plan);
 
   return (
     <div className="py-24 px-4 md:px-8 max-w-5xl mx-auto w-full">
@@ -75,6 +60,7 @@ export default function FloorPlanDetail() {
           <div className="border rounded-sm overflow-hidden bg-card">
             <div className="bg-secondary/30 px-6 py-4 border-b">
               <h2 className="font-medium text-lg">Live Availability</h2>
+              <RentDisclosure beds={plan.beds} />
             </div>
             
             {isLoading ? (
@@ -96,9 +82,9 @@ export default function FloorPlanDetail() {
                       )}
                     </div>
                     <div className="flex items-center gap-6 w-full sm:w-auto">
-                      {unit.rent !== undefined && (
+                      {typeof unit.rent === "number" && (
                         <p className="font-serif text-xl tracking-tight text-right w-full sm:w-auto whitespace-nowrap">
-                          ${unit.rent}
+                          ${unit.rent.toLocaleString("en-US")}
                         </p>
                       )}
                       <Button asChild className="w-full sm:w-auto shrink-0">

@@ -1,34 +1,35 @@
 {
   "kit": "@highland/property-site-kit",
-  "version": "2.0.1",
-  "tag": "kit-v2.0.1",
+  "version": "2.2.0",
+  "tag": "kit-v2.2.0",
   "released": null,
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "1.2.0",
-    "baselineGuardsVersion": "2.1.0",
+    "baselineGuardsVersion": "2.2.0",
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
     "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json"
   },
   "migration": {
-    "from": "kit-v2.0.0-r1",
-    "note": "Backward-compatible watchdog fix. No config, schema, secret, or environment migration is required. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "from": "kit-v2.0.1",
+    "note": "Set kitVersion to kit-v2.2.0 in the property config and environment manifest, then add confirmed fees and pets to the content manifest; launch checks fail until both are complete. Illinois sites use the standard pet policy and every other state supplies its own. No secret or database migration is required. Version 2.1.0 is skipped because an unpublished candidate used that number. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
       "pnpm validate:release",
       "pnpm validate:source",
       "pnpm test",
+      "pnpm test:illinois-build",
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "The required API unit suite covers persistent low, recovered low, and errored confirmation results. Publication requires the complete clean-checkout release suite."
+    "evidence": "Unit suites cover fee completeness, pet policy, city and state copy rules, and AI-readable drift. Integration suites build an Illinois fixture and exercise live and outage responses on the shipped static server. Publication requires the complete clean-checkout release suite."
   },
-  "implementationDigest": "92594acf9bdff4e1f73c4dabecd7ad425406ea9a29295640306e6a06cfedaecc",
+  "implementationDigest": "f1d588fe0847823d717d90f6986e3cade92f17c663905af1f8105d05f974cc9c",
   "publication": {
     "status": "candidate",
-    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.0.1 tag. Never move or overwrite an existing tag."
+    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.2.0 tag. Never move or overwrite an existing tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",
@@ -38,7 +39,15 @@
     "archiveSha256": "259039735152a3fca3638be206409048a58332de25145986d2a323eabac1d8fe"
   },
   "upgradePolicy": "Projects pin an exact kit tag. Upgrades are explicit and never automatic.",
-  "artifacts": ["@highland/property-api", "@highland/property-web"],
-  "contentSystems": ["faqs", "knowledge", "blog", "neighborhoodGuides"],
+  "artifacts": [
+    "@highland/property-api",
+    "@highland/property-web"
+  ],
+  "contentSystems": [
+    "faqs",
+    "knowledge",
+    "blog",
+    "neighborhoodGuides"
+  ],
   "baselineContract": "standards/baseline-guards.json"
 }
