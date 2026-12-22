@@ -795,37 +795,37 @@ export const siteFacts:SiteFacts={
             "id": "about-this-policy",
             "heading": "About this policy",
             "body": [
-              "This Privacy Policy of Highland Real Estate Partners LLC describes how we may collect and use personal information in connection with Example Property Apartments (www.example-property.invalid) and the rights you may have regarding your information. It adapts Highland's privacy policy for this property website, prospective residents, applicants, and residents. Highland's affiliate-program provisions do not apply to this website."
+              "This Privacy Policy of Highland Real Estate Partners LLC (\"Highland\") describes how we may collect and use personal information in connection with Example Property Apartments (www.example-property.invalid) and the rights you may have regarding your information. It adapts Highland's privacy policy for this property website, prospective residents, applicants, and residents. Highland's affiliate-program provisions do not apply to this website."
             ]
           },
           {
             "id": "personal-information-controller",
             "heading": "Personal information controller",
             "body": [
-              "Highland Real Estate Partners LLC is the data controller for personal information provided to or gathered by Highland Partners under this policy for Example Property Apartments, 100 Example Avenue, Example City, UT 84000. External service providers may have their own responsibilities and privacy notices, as described below."
+              "Highland Real Estate Partners LLC is the data controller for personal information provided to or gathered by Highland under this policy for Example Property Apartments, 100 Example Avenue, Example City, UT 84000. External service providers may have their own responsibilities and privacy notices, as described below."
             ]
           },
           {
             "id": "information-you-choose-to-provide",
             "heading": "Information you choose to provide",
             "body": [
-              "This property-information site does not ask you to create an account. When you send a tour request or contact message, Highland Partners stores what you submit so its leasing team can respond. If you follow a link to request a tour, apply, or use resident services, the information you submit is handled by Highland Partners or the identified service provider for the purpose shown.",
+              "This property-information site does not ask you to create an account. When you send a tour request or contact message, Highland stores what you submit so its leasing team can respond. If you follow a link to request a tour, apply, or use resident services, the information you submit is handled by Highland or the identified service provider for the purpose shown.",
               "When you send a request through this site, including a request to be told when apartments become available, we collect the information you enter, such as your name, email address and phone number, and use it to respond to you. We keep it in our leasing records for as long as we need it to respond and to meet our legal obligations, and we may add it to AppFolio, the property management software we use, to manage your inquiry.",
-              "We use browser session storage to remember your initial visit source and campaign information during that session, even as you navigate between pages. We also add visit-source information to links to external services, and to the requests you send through this site's forms, so Highland Partners and the destination can understand how you arrived."
+              "We use browser session storage to remember your initial visit source and campaign information during that session, even as you navigate between pages. We also add visit-source information to links to external services, and to the requests you send through this site's forms, so Highland and the destination can understand how you arrived."
             ]
           },
           {
             "id": "external-leasing-and-resident-services",
             "heading": "External leasing and resident services",
             "body": [
-              "Example Property Apartments may link to Highland Partners or AppFolio services. Review the privacy terms presented by an external service before submitting personal information. Those services may collect contact, application, payment, account, maintenance, or device information according to their own notices and the service you request."
+              "Example Property Apartments may link to Highland or AppFolio services. Review the privacy terms presented by an external service before submitting personal information. Those services may collect contact, application, payment, account, maintenance, or device information according to their own notices and the service you request."
             ]
           },
           {
             "id": "sharing-and-service-providers",
             "heading": "Sharing and service providers",
             "body": [
-              "Ensuring your privacy is important to us. We do not share your personal information with third parties except as described in this policy. Highland Partners may share personal information with service providers employed to perform property, leasing, communications, and website functions (AppFolio, Google Tag Manager). Those providers have access to personal information only as needed to perform their functions and must process it in accordance with this policy. We may also disclose personal information with your prior consent, to comply with law, protect rights or safety, or complete a transaction you request. Information you submit directly to an external service is also subject to that service's own privacy notice."
+              "Ensuring your privacy is important to us. We do not share your personal information with third parties except as described in this policy. Highland may share personal information with service providers employed to perform property, leasing, communications, and website functions (AppFolio, Google Tag Manager). Those providers have access to personal information only as needed to perform their functions and must process it in accordance with this policy. We may also disclose personal information with your prior consent, to comply with law, protect rights or safety, or complete a transaction you request. Information you submit directly to an external service is also subject to that service's own privacy notice."
             ]
           },
           {
@@ -833,7 +833,7 @@ export const siteFacts:SiteFacts={
             "heading": "Analytics and browser activity",
             "body": [
               "We automatically collect information about pages viewed, website interactions, form submission outcomes, clicks to call the property, and links to external services. This includes page addresses and titles, prior on-site pages, visit sources, and campaign information. We use this information to understand website use and marketing effectiveness and improve leasing services. Measurement begins when public pages load, without asking for analytics consent on this site.",
-              "Google Tag Manager enables measurement services configured by Highland Partners. Google and those measurement providers may receive browser, device, page and interaction information and may use cookies or similar browser storage under their own privacy notices. The site's own measurement events are designed not to include names, email addresses, phone numbers you enter, messages, or the contents of any form."
+              "Google Tag Manager enables measurement services configured by Highland. Google and those measurement providers may receive browser, device, page and interaction information and may use cookies or similar browser storage under their own privacy notices. The site's own measurement events are designed not to include names, email addresses, phone numbers you enter, messages, or the contents of any form."
             ]
           },
           {
@@ -847,7 +847,7 @@ export const siteFacts:SiteFacts={
             "id": "your-rights-and-privacy-questions",
             "heading": "Your rights and privacy questions",
             "body": [
-              "Highland Partners understands that you have rights over your personal information and takes reasonable steps to allow you to access, correct, amend, delete, port, or limit its use where applicable. To exercise these rights, ask a privacy question, or make a complaint about how we process personal information, contact Example Property Apartments's leasing team at (801) 555-0100 or leasing@example.invalid. Highland's corporate privacy contact is also available in Highland's published privacy policy. We may require acceptable verification of your identity before providing access or acting on a request. For information submitted directly to an external service, you may also need to contact that provider using its privacy notice."
+              "Highland understands that you have rights over your personal information and takes reasonable steps to allow you to access, correct, amend, delete, port, or limit its use where applicable. To exercise these rights, ask a privacy question, or make a complaint about how we process personal information, contact Example Property Apartments's leasing team at (801) 555-0100 or leasing@example.invalid. Highland's corporate privacy contact is also available in Highland's published privacy policy. We may require acceptable verification of your identity before providing access or acting on a request. For information submitted directly to an external service, you may also need to contact that provider using its privacy notice."
             ]
           },
           {
@@ -867,10 +867,10 @@ export const siteFacts:SiteFacts={
             "id": "messaging-privacy-policy",
             "heading": "Messaging Privacy Policy",
             "body": [
-              "This Messaging Privacy Policy explains how Example Property Apartments collects and uses information about you in relation to its text message program (the \"Messaging Service\"). We use our SMS messaging provider to provide the Messaging Service to you. For the purposes of the Messaging Service, our SMS messaging provider acts as our service provider and data processor of your information.",
+              "This Messaging Privacy Policy explains how Example Property Apartments collects and uses information about you in relation to its text message program (the \"Messaging Service\"). We use SimpleVoIP to provide the Messaging Service to you. For the purposes of the Messaging Service, SimpleVoIP acts as our service provider and data processor of your information.",
               "Collection of information. We collect various information on our behalf from and about you, including information you directly provide when you use the Messaging Service. For example, we collect the phone number you provided when signing up for the Messaging Service. When you send messages via the Messaging Service, we will also collect your messaging history and any information included in those messages.",
               "Use of information. We use your information to deliver, analyze, maintain and support the Messaging Service. We may also use your information to enhance the Messaging Service features and customize and personalize your experiences on the Messaging Service.",
-              "Sharing of information. We may share, transfer, or disclose your information, if you consent to us doing so, as well as in the following circumstances: Service Providers. We may share your information with third parties to help us provide the Messaging Service to you. Legal Requirement and Protection of our SMS messaging provider and Others. We may disclose your information as we believe such disclosure is necessary or appropriate to: (i) comply with applicable law and legal processes; (ii) respond to requests from public and government authorities, including public and government authorities outside your country of residence; (iii) enforce a contract with us; (iv) protect our rights, privacy, safety, or property, and/or that of our affiliates, you or others; and (v) allow us to pursue available remedies or limit the damages that we may sustain.",
+              "Sharing of information. We may share, transfer, or disclose your information, if you consent to us doing so, as well as in the following circumstances: Service Providers. We may share your information with third parties to help us provide the Messaging Service to you. Legal Requirement and Protection of SimpleVoIP and Others. We may disclose your information as we believe such disclosure is necessary or appropriate to: (i) comply with applicable law and legal processes; (ii) respond to requests from public and government authorities, including public and government authorities outside your country of residence; (iii) enforce a contract with us; (iv) protect our rights, privacy, safety, or property, and/or that of our affiliates, you or others; and (v) allow us to pursue available remedies or limit the damages that we may sustain.",
               "Protection of information. We take a variety of physical, technical, administrative, and organizational security measures based on the sensitivity of the information we collect to protect your information against accidental or unlawful destruction or accidental loss, alteration, unauthorized disclosure or access. Unfortunately, no online activity can be guaranteed to be 100% secure. While we strive to protect your information against unauthorized use or disclosure, we cannot ensure or warrant the security of any information you provide. We do not accept liability for unintentional disclosure.",
               "Do not share statement. Mobile information will not be shared, sold, rented, or disclosed to third parties, except as required by law or necessary to provide the requested services.",
               "Retention of information. We retain your information for as long as you participate in the Messaging Service or as needed to comply with applicable legal obligations. We will also retain and use your information as necessary to resolve disputes, protect us and our customers, and enforce our agreements.",
@@ -896,7 +896,7 @@ export const siteFacts:SiteFacts={
             "id": "about-these-terms",
             "heading": "About these terms",
             "body": [
-              "These Terms of Use govern your use of www.example-property.invalid (the \"Website\"), the website for Example Property Apartments, 100 Example Avenue, Example City, UT 84000. The Website is operated by Highland Partners (\"Highland,\" \"we,\" \"us\" or \"our\"), which owns and manages Example Property Apartments. By using the Website, you agree to these Terms and to our Privacy Policy. If you don't agree, please don't use the Website."
+              "These Terms of Use govern your use of www.example-property.invalid (the \"Website\"), the website for Example Property Apartments, 100 Example Avenue, Example City, UT 84000. The Website is operated by Highland Real Estate Partners LLC (\"Highland,\" \"we,\" \"us\" or \"our\"), which owns and manages Example Property Apartments. By using the Website, you agree to these Terms and to our Privacy Policy. If you don't agree, please don't use the Website."
             ]
           },
           {
@@ -910,14 +910,14 @@ export const siteFacts:SiteFacts={
             "id": "information-on-this-website",
             "heading": "Information on this Website",
             "body": [
-              "We work to keep apartment information, prices, fees, availability, floor plans and photos accurate and current, but they can change without notice. Floor-plan sizes are approximate. Some photos may show a representative apartment rather than the exact one offered, and furnishings shown may not be included. Website listings are not an offer to rent and don't reserve an apartment. Your rent, fees and other terms are set only by a written lease you sign. Every required, non-optional fee will be listed on the first page of your lease, and we disclose whether utilities are included in rent, as Utah law requires."
+              "We work to keep apartment information, prices, fees, availability, floor plans and photos accurate and current, but they can change without notice. Floor-plan sizes are approximate. Some photos may show a representative apartment rather than the exact one offered, and furnishings shown may not be included. Website listings are not an offer to rent and don't reserve an apartment. Your rent, fees and other terms are set only by a written lease you sign."
             ]
           },
           {
             "id": "fair-housing-and-accessibility",
             "heading": "Fair housing and accessibility",
             "body": [
-              "Example Property Apartments is an equal housing opportunity community. We do not discriminate on the basis of race, color, religion, sex, age, sexual orientation, gender identity, marital status, disability, source of income (including housing choice vouchers), familial status, national origin, military or immigration status, covered criminal history, status as a survivor of domestic violence, or any other characteristic protected by federal, Utah or Example City law. If you need a reasonable accommodation or modification to apply, tour or live here, or if any part of this Website is hard to use, contact us at (801) 555-0100 or leasing@example.invalid. Our Accessibility page explains how we work to make the Website usable for everyone."
+              "Example Property Apartments is an equal housing opportunity community. We do not discriminate on the basis of race, color, religion, sex, disability, familial status, national origin, or any other characteristic protected by federal, Utah or Example City law. If you need a reasonable accommodation or modification to apply, tour or live here, or if any part of this Website is hard to use, contact us at (801) 555-0100 or leasing@example.invalid. Our Accessibility page explains how we work to make the Website usable for everyone."
             ]
           },
           {
@@ -978,7 +978,7 @@ export const siteFacts:SiteFacts={
             "id": "third-party-services-and-links",
             "heading": "Third-party services and links",
             "body": [
-              "The Website links to and uses services we don't control, including AppFolio, Google Tag Manager. Your use of those services is subject to their own terms and privacy notices."
+              "The Website links to and uses services we don't control, including AppFolio for applications and resident services and SimpleVoIP for calls and texts. Your use of those services is subject to their own terms and privacy notices."
             ]
           },
           {
@@ -1006,7 +1006,7 @@ export const siteFacts:SiteFacts={
             "id": "governing-law",
             "heading": "Governing law",
             "body": [
-              "These Terms are governed by Utah law. Any dispute about the Website will be decided by the state or federal courts for Example, Utah, unless the law gives you the right to bring it elsewhere. Nothing in these Terms waives your right to a jury trial or requires arbitration."
+              "These Terms are governed by Utah law. Any dispute about the Website will be decided by the state or federal courts for Example County, Utah, unless the law gives you the right to bring it elsewhere. Nothing in these Terms waives your right to a jury trial or requires arbitration."
             ]
           },
           {
@@ -1037,15 +1037,15 @@ export const siteFacts:SiteFacts={
         "description": "How Example Property Apartments works to make this website and the community accessible, and how to ask for help.",
         "sections": [
           {
-            "id": "commitment",
-            "heading": "Our commitment",
+            "id": "website",
+            "heading": "Website accessibility",
             "body": [
-              "Example Property Apartments and Highland Partners want everyone to be able to use this website, including people who use a screen reader, a keyboard, or larger text. Our goal is to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at Level AA."
+              "Example Property Apartments and Highland Real Estate Partners work to provide property information and leasing pathways that are usable by people with a wide range of abilities and assistive technologies. If you encounter a barrier, tell Highland which page or feature you were using and the type of assistance you need. Highland will make reasonable efforts to provide the information or service through an accessible alternative."
             ]
           },
           {
             "id": "building",
-            "heading": "Accessible features of the building",
+            "heading": "Building accessibility",
             "body": [
               "The features confirmed at Example Property Apartments are:"
             ],
@@ -1058,17 +1058,13 @@ export const siteFacts:SiteFacts={
             ]
           },
           {
-            "id": "feedback",
-            "heading": "Tell us about a problem",
+            "id": "request-support",
+            "heading": "Request support",
             "body": [
-              "If any part of this website is hard to use, call (801) 555-0100 or email leasing@example.invalid. Tell us the page and what went wrong, and we will help you get the information another way."
-            ]
-          },
-          {
-            "id": "accommodations",
-            "heading": "Reasonable accommodations and modifications",
-            "body": [
-              "If you need a reasonable accommodation or modification to tour, apply or live at Example Property Apartments, contact the leasing office at (801) 555-0100 or leasing@example.invalid."
+              "Residents and applicants may request a reasonable accommodation or modification by contacting Highland. Highland reviews requests in accordance with applicable fair-housing laws.",
+              "Contact the leasing team for Example Property Apartments at (801) 555-0100 or leasing@example.invalid (Monday to Friday, 9 AM to 5 PM).",
+              "When reporting a website issue, include the page address, a brief description of the problem, and the browser or assistive technology you were using when possible. Do not send sensitive personal or medical information through ordinary email.",
+              "Contact Highland for current information about accessibility features available in a specific apartment or common area."
             ]
           }
         ]

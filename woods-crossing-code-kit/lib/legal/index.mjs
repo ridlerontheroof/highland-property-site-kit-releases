@@ -2,8 +2,9 @@
  * Default legal pages (KP-36): Privacy Policy with SMS terms and messaging
  * privacy, Terms of Use, and Accessibility Statement.
  *
- * Every property, owner, vendor and feature value comes from the property
- * config. City and county wording is off unless the config turns it on. The
+ * This is Highland's standard wording. The property, vendor and feature values
+ * come from the property config. City, county and Illinois wording appears only
+ * where that law applies. The
  * pages are drafts until counsel or the owner approves them: a launch needs
  * `legal.status: "approved"` and no open [CONFIRM] item.
  */
@@ -11,8 +12,8 @@ import { googleMapsDisclosure } from "../google-reviews/index.mjs";
 import { officeHoursText } from "../hours/index.mjs";
 
 export const LEGAL_REVIEW_STATUSES = Object.freeze(["draft", "pending-legal-review", "approved"]);
-export const DEFAULT_OPERATING_ENTITY = "Highland Partners";
-export const DEFAULT_PRIVACY_CONTROLLER = "Highland Real Estate Partners LLC";
+/** Owner decision, December 21, 2026: this company owns and manages every property, and both pages name it. */
+export const DEFAULT_ENTITY = "Highland Real Estate Partners LLC";
 export const SMS_TERMS_ANCHOR = "sms-terms";
 export const MESSAGING_PRIVACY_ANCHOR = "messaging-privacy-policy";
 
@@ -23,13 +24,14 @@ export function resolveLegal({ config, content }) {
   const name = config.property.name;
   return {
     name,
-    owner: legal.operatingEntity ?? DEFAULT_OPERATING_ENTITY,
-    controller: legal.privacyControllerEntity ?? DEFAULT_PRIVACY_CONTROLLER,
+    operator: legal.operatingEntity ?? DEFAULT_ENTITY,
+    controller: legal.privacyControllerEntity ?? DEFAULT_ENTITY,
     privacyContact: legal.privacyContactTeam ?? `${name}'s leasing team`,
     domain: new URL(config.identity.canonicalOrigin).host,
     locality: nap.locality,
     state: legal.stateName ?? STATE_NAMES[String(nap.region).toUpperCase()] ?? null,
-    county: legal.countyName ?? null,
+    illinois: String(nap.region).toUpperCase() === "IL",
+    county: legal.countyName ? legal.countyName.replace(/( County)?$/, " County") : null,
     address: `${nap.streetAddress}, ${nap.locality}, ${nap.region} ${nap.postalCode}`,
     email: content.facts?.leasingEmail ?? config.email.leasingInbox,
     phone: nap.phoneDisplay ?? nap.phone,
@@ -47,7 +49,7 @@ export function resolveLegal({ config, content }) {
     fontPrimary: features.typographyPrimaryFont ?? null,
     fontAccent: features.typographyAccentFont ?? null,
     leasingVendor: vendors.leasing ?? "AppFolio",
-    smsVendor: vendors.sms ?? "our SMS messaging provider",
+    smsVendor: vendors.sms ?? "SimpleVoIP",
     analyticsVendor: vendors.analytics ?? "Google Tag Manager",
     vendorList: vendors.thirdPartyList ?? null,
   };
@@ -66,36 +68,43 @@ export function legalErrors({ config, content, launching }) {
   return errors;
 }
 
+function termsVendors(legal, vendorList) {
+  if (legal.vendorList) return vendorList;
+  const google = [legal.maps && "maps", legal.reviews && "reviews"].filter(Boolean).join(" and ");
+  const parts = [`${legal.leasingVendor} for applications and resident services`, google && `Google Maps for ${google}`, legal.fontVendor && `${legal.fontVendor} for typography`, `${legal.smsVendor} for calls and texts`].filter(Boolean);
+  return new Intl.ListFormat("en-US").format(parts);
+}
+
 const join = (...parts) => parts.filter(Boolean).join(" ");
 
 function privacySections(legal, vendorList, maps) {
   return [
     { id: "about-this-policy", heading: "About this policy", body: [
-      `This Privacy Policy of ${legal.controller} describes how we may collect and use personal information in connection with ${legal.name} (${legal.domain}) and the rights you may have regarding your information. It adapts Highland's privacy policy for this property website, prospective residents, applicants, and residents. Highland's affiliate-program provisions do not apply to this website.`,
+      `This Privacy Policy of ${legal.controller} ("Highland") describes how we may collect and use personal information in connection with ${legal.name} (${legal.domain}) and the rights you may have regarding your information. It adapts Highland's privacy policy for this property website, prospective residents, applicants, and residents. Highland's affiliate-program provisions do not apply to this website.`,
     ] },
     { id: "personal-information-controller", heading: "Personal information controller", body: [
-      `${legal.controller} is the data controller for personal information provided to or gathered by ${legal.owner} under this policy for ${legal.name}, ${legal.address}. External service providers may have their own responsibilities and privacy notices, as described below.`,
+      `${legal.controller} is the data controller for personal information provided to or gathered by Highland under this policy for ${legal.name}, ${legal.address}. External service providers may have their own responsibilities and privacy notices, as described below.`,
     ] },
     { id: "information-you-choose-to-provide", heading: "Information you choose to provide", body: [
-      `This property-information site does not ask you to create an account. When you send a tour request or contact message, ${legal.owner} stores what you submit so its leasing team can respond. If you follow a link to request a tour, apply, or use resident services, the information you submit is handled by ${legal.owner} or the identified service provider for the purpose shown.`,
+      `This property-information site does not ask you to create an account. When you send a tour request or contact message, Highland stores what you submit so its leasing team can respond. If you follow a link to request a tour, apply, or use resident services, the information you submit is handled by Highland or the identified service provider for the purpose shown.`,
       `When you send a request through this site, including a request to be told when apartments become available, we collect the information you enter, such as your name, email address and phone number, and use it to respond to you. We keep it in our leasing records for as long as we need it to respond and to meet our legal obligations, and we may add it to ${legal.leasingVendor}, the property management software we use, to manage your inquiry.`,
-      `We use browser session storage to remember your initial visit source and campaign information during that session, even as you navigate between pages. We also add visit-source information to links to external services, and to the requests you send through this site's forms, so ${legal.owner} and the destination can understand how you arrived.`,
+      `We use browser session storage to remember your initial visit source and campaign information during that session, even as you navigate between pages. We also add visit-source information to links to external services, and to the requests you send through this site's forms, so Highland and the destination can understand how you arrived.`,
     ] },
     { id: "external-leasing-and-resident-services", heading: "External leasing and resident services", body: [
-      `${legal.name} may link to ${legal.owner} or ${legal.leasingVendor} services. Review the privacy terms presented by an external service before submitting personal information. Those services may collect contact, application, payment, account, maintenance, or device information according to their own notices and the service you request.`,
+      `${legal.name} may link to Highland or ${legal.leasingVendor} services. Review the privacy terms presented by an external service before submitting personal information. Those services may collect contact, application, payment, account, maintenance, or device information according to their own notices and the service you request.`,
       legal.maps && "This site can show an embedded Google map. When it loads, Google may collect information about your visit as described in Google's Privacy Policy.",
-      legal.reviews && `Google reviews. Our Reviews page shows reviews from Google Maps using Google's Places service. When you open that page, your browser connects directly to Google, which may collect information such as your IP address under Google's Privacy Policy. We don't store these reviews or any information Google collects. Reviews on our Reviews page are written by Google users, not by ${legal.name} or ${legal.owner}. We show them as Google provides them, without editing or filtering, and they don't necessarily reflect our views.`,
+      legal.reviews && `Google reviews. Our Reviews page shows reviews from Google Maps using Google's Places service. When you open that page, your browser connects directly to Google, which may collect information such as your IP address under Google's Privacy Policy. We don't store these reviews or any information Google collects. Reviews on our Reviews page are written by Google users, not by ${legal.name} or Highland. We show them as Google provides them, without editing or filtering, and they don't necessarily reflect our views.`,
     ] },
     legal.fontVendor && { id: "website-typography", heading: "Website typography", body: [
-      join(`Most text on this site uses ${legal.fontPrimary ? `the ${legal.fontPrimary} typeface` : "web fonts"}, which loads from ${legal.fontVendor}. When a page loads, your browser connects to ${legal.fontVendor}'s font servers to deliver the fonts.`, legal.fontAccent && `Our accent typeface, ${legal.fontAccent}, is served from this website.`),
+      join(`Most text on this site uses ${legal.fontPrimary ? `the ${legal.fontPrimary} typeface` : "web fonts"}, which loads from ${legal.fontVendor}. When a page loads, your browser connects to ${legal.fontVendor}'s font servers to deliver the fonts.`, legal.fontVendor === "Adobe Fonts" && "Adobe says it doesn't set cookies to serve fonts, and that it receives your IP address only to deliver the fonts and doesn't store it.", legal.fontAccent && `Our accent typeface, ${legal.fontAccent}, is served from this website.`),
     ] },
     { id: "sharing-and-service-providers", heading: "Sharing and service providers", body: [
-      `Ensuring your privacy is important to us. We do not share your personal information with third parties except as described in this policy. ${legal.owner} may share personal information with service providers employed to perform property, leasing, communications, and website functions (${vendorList}). Those providers have access to personal information only as needed to perform their functions and must process it in accordance with this policy. We may also disclose personal information with your prior consent, to comply with law, protect rights or safety, or complete a transaction you request. Information you submit directly to an external service is also subject to that service's own privacy notice.`,
+      `Ensuring your privacy is important to us. We do not share your personal information with third parties except as described in this policy. Highland may share personal information with service providers employed to perform property, leasing, communications, and website functions (${vendorList}). Those providers have access to personal information only as needed to perform their functions and must process it in accordance with this policy. We may also disclose personal information with your prior consent, to comply with law, protect rights or safety, or complete a transaction you request. Information you submit directly to an external service is also subject to that service's own privacy notice.`,
     ] },
     { id: "analytics-and-browser-activity", heading: "Analytics and browser activity", body: [
       "We automatically collect information about pages viewed, website interactions, form submission outcomes, clicks to call the property, and links to external services. This includes page addresses and titles, prior on-site pages, visit sources, and campaign information. We use this information to understand website use and marketing effectiveness and improve leasing services. Measurement begins when public pages load, without asking for analytics consent on this site.",
-      `${legal.analyticsVendor} enables measurement services configured by ${legal.owner}. Google and those measurement providers may receive browser, device, page and interaction information and may use cookies or similar browser storage under their own privacy notices. The site's own measurement events are designed not to include names, email addresses, phone numbers you enter, messages, or the contents of any form.`,
-      legal.googleAds && `We also measure advertising conversions through Google Ads configured inside ${legal.analyticsVendor} to evaluate leasing campaign effectiveness.`,
+      `${legal.analyticsVendor} enables measurement services configured by Highland. Google and those measurement providers may receive browser, device, page and interaction information and may use cookies or similar browser storage under their own privacy notices. ${legal.googleAds ? "Except for the Google Ads measurement described below, the" : "The"} site's own measurement events are designed not to include names, email addresses, phone numbers you enter, messages, or the contents of any form.`,
+      legal.googleAds && `Google Ads measurement. We advertise ${legal.name} on Google and use Google's tag to measure which ads lead to tour requests, contact messages, calls and visits to our application page. When you send a form on this site, Google's tag may read the email address, phone number and mailing address you entered, convert them into a coded form (a "hash") in your browser, and send that to Google with the visit. Google uses it to match the visit to a Google account so we can see which ads worked. We use it only to measure our ads, never to choose who sees them. Google does not tell us who you are from this matching, and we don't send Google the message you write. Google's use of this information is described in Google's Privacy Policy (https://policies.google.com/privacy) and at https://policies.google.com/technologies/partner-sites. You can manage the ads Google shows you at https://myadcenter.google.com.`,
       legal.clarity && "We use Microsoft Clarity to see how visitors use this site, through behavioral metrics, heatmaps and session replay, so we can improve it. Clarity uses first- and third-party cookies and similar technologies, and Microsoft collects and uses this information as described in the Microsoft Privacy Statement (https://www.microsoft.com/privacy/privacystatement).",
       legal.ahrefs && "We also use Ahrefs Web Analytics, which measures page views and site interactions without cookies.",
     ] },
@@ -104,7 +113,7 @@ function privacySections(legal, vendorList, maps) {
       "This property website is not directed to children. Visitors under 18 should use its information-submission services only with a parent or guardian's supervision. This website privacy statement does not set housing eligibility or occupancy rules.",
     ] },
     { id: "your-rights-and-privacy-questions", heading: "Your rights and privacy questions", body: [
-      `${legal.owner} understands that you have rights over your personal information and takes reasonable steps to allow you to access, correct, amend, delete, port, or limit its use where applicable. To exercise these rights, ask a privacy question, or make a complaint about how we process personal information, contact ${legal.privacyContact} at ${legal.phone} or ${legal.email}. Highland's corporate privacy contact is also available in Highland's published privacy policy. We may require acceptable verification of your identity before providing access or acting on a request. For information submitted directly to an external service, you may also need to contact that provider using its privacy notice.`,
+      `Highland understands that you have rights over your personal information and takes reasonable steps to allow you to access, correct, amend, delete, port, or limit its use where applicable. To exercise these rights, ask a privacy question, or make a complaint about how we process personal information, contact ${legal.privacyContact} at ${legal.phone} or ${legal.email}. Highland's corporate privacy contact is also available in Highland's published privacy policy. We may require acceptable verification of your identity before providing access or acting on a request. For information submitted directly to an external service, you may also need to contact that provider using its privacy notice.`,
     ] },
     { id: SMS_TERMS_ANCHOR, heading: "SMS Terms & Conditions", body: [
       `1. Program description. By opting in to receive SMS messages from ${legal.name} ("we," "us," "our"), you agree to receive text messages related to our services, including but not limited to appointment reminders, service updates, notifications, and customer support communications.`,
@@ -133,26 +142,30 @@ function privacySections(legal, vendorList, maps) {
   ];
 }
 
+/** Fair housing classes to name. Every version also covers "any other characteristic protected by" the law. */
+const FEDERAL_PROTECTED = "race, color, religion, sex, disability, familial status, national origin";
+const ILLINOIS_PROTECTED = "race, color, religion, sex, age, sexual orientation, gender identity, marital status, disability, source of income (including housing choice vouchers), familial status, national origin, military or immigration status, status as a survivor of domestic violence";
+
 function termsSections(legal, vendorList, maps) {
   const confirm = (text, marker = "[CONFIRM]") => (legal.confirmed ? text : `${text} ${marker}`);
   const state = legal.state ?? confirm("applicable state", "[CONFIRM state]");
   const county = legal.county ?? confirm("the applicable county", "[CONFIRM county]");
   const rights = legal.evanston
-    ? `the Evanston Residential Landlord and Tenant Ordinance, the Evanston Fair Housing Ordinance, the Cook County Human Rights Ordinance, the Cook County Just Housing Amendment, or ${state} or federal law`
+    ? `the City of Evanston Residential Landlord and Tenant Ordinance (Evanston City Code, Title 5, Chapter 3), the Evanston Fair Housing Ordinance, the Cook County Human Rights Ordinance, the Cook County Just Housing Amendment, or ${state} or federal law`
     : "applicable local, state or federal law";
   const mapsPages = [legal.maps && "embedded map", legal.reviews && "Reviews page"].filter(Boolean);
   return [
     { id: "about-these-terms", heading: "About these terms", body: [
-      `These Terms of Use govern your use of ${legal.domain} (the "Website"), the website for ${legal.name}, ${legal.address}. The Website is operated by ${legal.owner} ("Highland," "we," "us" or "our"), which owns and manages ${legal.name}. By using the Website, you agree to these Terms and to our Privacy Policy. If you don't agree, please don't use the Website.`,
+      `These Terms of Use govern your use of ${legal.domain} (the "Website"), the website for ${legal.name}, ${legal.address}. The Website is operated by ${legal.operator} ("Highland," "we," "us" or "our"), which owns and manages ${legal.name}. By using the Website, you agree to these Terms and to our Privacy Policy. If you don't agree, please don't use the Website.`,
     ] },
     { id: "your-lease-and-the-law-come-first", heading: "Your lease and the law come first", body: [
       `These Terms cover only your use of this Website. They are not part of any lease, rental application or other rental agreement, and they don't change one. Nothing in these Terms limits or waives any right or remedy you have under ${rights}. If anything in these Terms conflicts with your lease or with those laws, your lease and the law control. The disclaimer, limitation of liability and indemnity sections below do not apply to any claim arising out of a tenancy, a rental application, or a lease at ${legal.name}.`,
     ] },
     { id: "information-on-this-website", heading: "Information on this Website", body: [
-      confirm(`We work to keep apartment information, prices, fees, availability, floor plans and photos accurate and current, but they can change without notice. Floor-plan sizes are approximate. Some photos may show a representative apartment rather than the exact one offered, and furnishings shown may not be included. Website listings are not an offer to rent and don't reserve an apartment. Your rent, fees and other terms are set only by a written lease you sign. Every required, non-optional fee will be listed on the first page of your lease, and we disclose whether utilities are included in rent, as ${state} law requires.`, "[CONFIRM with lease template]"),
+      confirm(`We work to keep apartment information, prices, fees, availability, floor plans and photos accurate and current, but they can change without notice. Floor-plan sizes are approximate. Some photos may show a representative apartment rather than the exact one offered, and furnishings shown may not be included. Website listings are not an offer to rent and don't reserve an apartment. Your rent, fees and other terms are set only by a written lease you sign.${legal.illinois ? " Every required, non-optional fee will be listed on the first page of your lease, and we disclose whether utilities are included in rent, as Illinois law requires." : ""}`, "[CONFIRM with lease template]"),
     ] },
     { id: "fair-housing-and-accessibility", heading: "Fair housing and accessibility", body: [
-      `${legal.name} is an equal housing opportunity community. We do not discriminate on the basis of race, color, religion, sex, age, sexual orientation, gender identity, marital status, disability, source of income (including housing choice vouchers), familial status, national origin, military or immigration status, covered criminal history, status as a survivor of domestic violence, or any other characteristic protected by ${legal.evanston ? `federal, ${state}, Cook County or ${legal.locality} law` : `federal, ${state} or ${legal.locality} law`}. If you need a reasonable accommodation or modification to apply, tour or live here, or if any part of this Website is hard to use, contact us at ${legal.phone} or ${legal.email}. Our Accessibility page explains how we work to make the Website usable for everyone.`,
+      `${legal.name} is an equal housing opportunity community. We do not discriminate on the basis of ${legal.illinois ? ILLINOIS_PROTECTED : FEDERAL_PROTECTED}${legal.county === "Cook County" && legal.illinois ? ", covered criminal history" : ""}, or any other characteristic protected by ${legal.evanston ? `federal, ${state}, Cook County or ${legal.locality} law` : `federal, ${state} or ${legal.locality} law`}. If you need a reasonable accommodation or modification to apply, tour or live here, or if any part of this Website is hard to use, contact us at ${legal.phone} or ${legal.email}. Our Accessibility page explains how we work to make the Website usable for everyone.`,
     ] },
     { id: "applications-and-screening", heading: "Applications and screening", body: [
       `Applications, payments and resident services are handled through ${legal.leasingVendor}, a service provider we use. Information you submit there is also subject to ${legal.leasingVendor}'s terms and privacy notice.`,
@@ -181,7 +194,7 @@ function termsSections(legal, vendorList, maps) {
       `The Website's text, photos, floor plans, logos, design and other content belong to Highland or its licensors and are protected by copyright and trademark law. You may view, print and share pages for your own personal, non-commercial use, such as comparing apartments or sharing a listing with a roommate. Please don't remove copyright or other notices.${legal.reviews ? " Google reviews belong to their authors and to Google." : ""} Fonts, maps and other third-party materials belong to their owners.`,
     ] },
     { id: "third-party-services-and-links", heading: "Third-party services and links", body: [
-      `The Website links to and uses services we don't control, including ${vendorList}. Your use of those services is subject to their own terms and privacy notices.`,
+      `The Website links to and uses services we don't control, including ${termsVendors(legal, vendorList)}. Your use of those services is subject to their own terms and privacy notices.`,
       mapsPages.length > 0 && `Our ${mapsPages.join(" and ")} ${mapsPages.length > 1 ? "use" : "uses"} Google Maps features. By using them, you agree to be bound by the Google Maps/Google Earth Additional Terms of Service (https://maps.google.com/help/terms_maps/) and the Google Privacy Policy (https://policies.google.com/privacy).`,
     ] },
     maps?.terms,
@@ -213,17 +226,17 @@ export const ACCESSIBILITY_NOTE = "Features can differ from home to home. Ask th
 
 function accessibilitySections(legal, features) {
   return [
-    { id: "commitment", heading: "Our commitment", body: [
-      `${legal.name} and ${legal.owner} want everyone to be able to use this website, including people who use a screen reader, a keyboard, or larger text. Our goal is to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at Level AA.`,
+    { id: "website", heading: "Website accessibility", body: [
+      `${legal.name} and Highland Real Estate Partners work to provide property information and leasing pathways that are usable by people with a wide range of abilities and assistive technologies. If you encounter a barrier, tell Highland which page or feature you were using and the type of assistance you need. Highland will make reasonable efforts to provide the information or service through an accessible alternative.`,
     ] },
-    features?.length && { id: "building", heading: "Accessible features of the building", body: [
+    features?.length && { id: "building", heading: "Building accessibility", body: [
       `The features confirmed at ${legal.name} are:`,
     ], bullets: features, afterBullets: [ACCESSIBILITY_NOTE] },
-    { id: "feedback", heading: "Tell us about a problem", body: [
-      `If any part of this website is hard to use, call ${legal.phone} or email ${legal.email}. Tell us the page and what went wrong, and we will help you get the information another way.`,
-    ] },
-    { id: "accommodations", heading: "Reasonable accommodations and modifications", body: [
-      `If you need a reasonable accommodation or modification to tour, apply or live at ${legal.name}, contact the leasing office at ${legal.phone} or ${legal.email}.`,
+    { id: "request-support", heading: "Request support", body: [
+      "Residents and applicants may request a reasonable accommodation or modification by contacting Highland. Highland reviews requests in accordance with applicable fair-housing laws.",
+      `Contact the leasing team for ${legal.name} at ${legal.phone} or ${legal.email}${legal.hours ? ` (${legal.hours})` : ""}.`,
+      "When reporting a website issue, include the page address, a brief description of the problem, and the browser or assistive technology you were using when possible. Do not send sensitive personal or medical information through ordinary email.",
+      "Contact Highland for current information about accessibility features available in a specific apartment or common area.",
     ] },
   ];
 }

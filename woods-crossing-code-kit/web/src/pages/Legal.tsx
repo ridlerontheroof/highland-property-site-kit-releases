@@ -8,7 +8,7 @@ function LegalPage({ page }: { page: LegalPageKey }) {
   const { title, sections } = pages[page];
   return (
     <div className="py-24 px-4 md:px-8 max-w-3xl mx-auto w-full">
-      <PageHeader title={title}>{effectiveDate && `Effective ${longDate(effectiveDate)}`}</PageHeader>
+      <PageHeader title={title}>{effectiveDate && `Last updated: ${longDate(effectiveDate)}`}</PageHeader>
       <div className="space-y-12 leading-relaxed text-muted-foreground">
         {sections.map((section) => (
           <section key={section.id} id={section.id} className="space-y-4">

@@ -135,11 +135,16 @@ accessibility details.
 
 ## Legal pages
 
-The kit supplies a privacy policy, terms of use and accessibility statement
-filled in from the property config. They start as drafts. The launch check fails
-until `legal.status` is `approved`, `legal.confirmationsResolved` is `true`, and
-`analytics.privacyWordingApproved` is `true`. Set these only after a lawyer or
-the owner has approved the text.
+The kit supplies Highland's standard privacy policy, terms of use and
+accessibility statement, filled in from the property config. Both name Highland
+Real Estate Partners LLC as owner and manager. Sentences about maps, reviews,
+web fonts, Google Ads, Microsoft Clarity and Ahrefs appear only when
+`maps`, `reviews` or `legal.features` turn them on, so set these to match what
+the site really uses. Evanston and Illinois wording appears only there.
+
+The launch check fails until `legal.status` is `approved`,
+`legal.confirmationsResolved` is `true`, and `analytics.privacyWordingApproved`
+is `true`. `legal.countyName` and `legal.effectiveDate` are also required.
 
 ## AI-readable and crawler files
 

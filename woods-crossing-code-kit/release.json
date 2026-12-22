@@ -26,7 +26,7 @@
     ],
     "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API in live and outage conditions. Publication requires the complete clean-checkout release suite."
   },
-  "implementationDigest": "4fa4de54590254bb949f2983fab0d8aa00cf86cc598f472a19ad3b1533f0d0b6",
+  "implementationDigest": "fe44fb75f9702f5152e75ecaac7e6505f3a995a9812aefa976cfa620fd983f30",
   "publication": {
     "status": "candidate",
     "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.2.0 tag. Never move or overwrite an existing tag."

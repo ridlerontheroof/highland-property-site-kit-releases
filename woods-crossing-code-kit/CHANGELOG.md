@@ -37,8 +37,11 @@
 - A section with no published content no longer has a page or a link.
 - Articles can be scheduled or held, and article hubs have an RSS feed.
 - Added measured travel times, which need a source and a date.
-- Added the standard Highland footer, a privacy policy, terms of use and an
-  accessibility statement. The legal pages are drafts that block a launch.
+- Added the standard Highland footer.
+- Added Highland's standard privacy policy, terms of use and accessibility
+  statement, filled in from the property config. City, county and Illinois
+  wording appears only where that law applies. A launch needs the pages marked
+  approved.
 - Apply goes to the property's application page when no apartment is listed.
 - Added confirmed accessibility details for the building and each floor plan.
 - Added optional motion and an optional map that loads on request.
