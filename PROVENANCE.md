@@ -1,7 +1,8 @@
 # Provenance
 
-Each tag in this repository publishes an already released kit tree without changing any byte. The values below
-come from the Git objects of the source repository where each release was made.
+The tags `kit-v2.0.0-r1` and `kit-v2.0.1` publish an already released kit tree without changing any byte, and
+their values below come from the Git objects of the source repository where each release was made. From
+`kit-v2.2.0` on, releases are made in this repository.
 
 ## kit-v2.0.0-r1
 
@@ -48,3 +49,18 @@ tagged on 2026-09-01. The files were not edited after release.
 The comments of one guard file (`woods-crossing-code-kit/guards/check-gtm-tracking.mjs`) name analytics
 identifiers of the property the kit was first built for. No code reads them. They are kept because these trees
 are published byte-identical, and a later release removes them.
+
+## kit-v2.2.0
+
+| Item | Value |
+|---|---|
+| Tag object | `ebe1949664ce282189c543841be7a35ce832eb11` |
+| Peeled commit | `6225352a9b5e8133f044314e8e01bcdef580f28f` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `421072e7c69a3d6ba130d0205148665d868cb8ec` |
+| Implementation digest | `03aac573133dfc2083b3df2211398442052e4ed4f07271cb52a8ba8b9e8a8c96` (254 release files) |
+
+Built on `kit-v2.0.1`. Version 2.1.0 is skipped because an unpublished candidate used that number.
+`pnpm release:prepare` passed from a clean checkout of the peeled commit on 2026-12-22.
+
+Wording in this release's metadata: `release.json` records publication status `candidate` and no release date,
+because it was written before the tag was made. This entry is the publication record.
