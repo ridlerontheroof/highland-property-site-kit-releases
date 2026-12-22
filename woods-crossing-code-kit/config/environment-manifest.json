@@ -15,6 +15,7 @@
     { "name": "SESSION_SECRET", "classification": "property-secret", "artifact": "api-server", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Property-scoped session signing secret." },
     { "name": "VITE_API_URL", "classification": "non-secret", "artifact": "web", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public production API origin." },
     { "name": "VITE_UTM_STORAGE_KEY", "classification": "non-secret", "artifact": "web", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public browser storage key." },
-    { "name": "VITE_GA4_MEASUREMENT_ID", "classification": "non-secret", "artifact": "web", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public measurement identifier." }
+    { "name": "VITE_GA4_MEASUREMENT_ID", "classification": "non-secret", "artifact": "web", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public measurement identifier." },
+    { "name": "VITE_GTM_CONTAINER_ID", "classification": "non-secret", "artifact": "web", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public tag container identifier." }
   ]
 }

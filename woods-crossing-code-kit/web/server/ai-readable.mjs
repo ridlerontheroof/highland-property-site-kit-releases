@@ -31,7 +31,7 @@ export function createLlmsHandler({ publicDir, fetchImpl = fetch }) {
     const body = insertLiveSection(fs.readFileSync(file, 'utf8'), renderLiveSection(inventory, buildInfo));
     res.set('Content-Type', 'text/plain; charset=utf-8');
     res.set('Cache-Control', 'no-store');
-    res.set('X-Robots-Tag', 'index, follow');
+    res.set('X-Robots-Tag', buildInfo.preview ? 'noindex, nofollow' : 'index, follow');
     if (inventory) res.set('X-Inventory-Updated-At', inventory.updatedAt);
     else res.set('X-Inventory-Apartments-Omitted', 'true');
     return res.send(body);

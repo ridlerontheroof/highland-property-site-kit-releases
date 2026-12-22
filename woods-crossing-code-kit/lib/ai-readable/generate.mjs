@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { htmlToMarkdown, decodeEntities } from "../../web/scripts/html-to-markdown.mjs";
+import { generateRss } from "../publishing/index.mjs";
 import { markdownTwinPath } from "../routes/index.mjs";
 
 /** Portfolio crawler policy: every crawler is welcome, AI agents included. */
@@ -43,20 +44,20 @@ export async function readBuiltPages({ publicDir, routes, origin }) {
   return Promise.all(routes.map(async (route) => pageFromHtml({ html: await readFile(builtHtmlPath(publicDir, route.path), "utf8"), route, origin })));
 }
 
-function contactLines(config, content) {
+function contactLines({ config, content, siteFacts }) {
   const { nap } = config, facts = content.facts ?? {};
   return [
     `Address: ${nap.streetAddress}, ${nap.locality}, ${nap.region} ${nap.postalCode}`,
     `Phone: ${nap.phoneDisplay ?? nap.phone}`,
     facts.leasingEmail && `Email: ${facts.leasingEmail}`,
-    facts.officeHours && `Office hours: ${facts.officeHours}`,
+    siteFacts.officeHours && `Office hours: ${siteFacts.officeHours}`,
     facts.managedBy && `Managed by: ${facts.managedBy}`,
   ].filter(Boolean);
 }
 
 /** One line per customer-facing fact. The drift check looks for each of these. */
 export function factLines({ content, siteFacts }) {
-  const { fees, pets } = siteFacts, facts = content.facts ?? {};
+  const { fees, pets, travel } = siteFacts, facts = content.facts ?? {};
   const lines = [];
   if (facts.yearBuilt) lines.push(`Year built: ${facts.yearBuilt}`);
   if (facts.totalHomes) lines.push(`Apartment homes: ${facts.totalHomes}`);
@@ -71,6 +72,7 @@ export function factLines({ content, siteFacts }) {
     if (fees.residentPaidUtilities.length) lines.push(`Paid by the resident: ${fees.residentPaidUtilities.join(", ")}`);
     lines.push(`Pricing rule: ${fees.pricingRule}`, `Fees confirmed on: ${fees.confirmedOn}`);
   }
+  if (travel) lines.push(...travel.facts.map((fact) => `Travel to ${fact.place}: ${fact.time}, measured ${fact.measuredOn} (${fact.source})`));
   return lines.map(oneLine);
 }
 
@@ -85,7 +87,7 @@ export function generateLlmsTxt({ config, content, siteFacts, pages }) {
     "## Key facts", "", ...bullets(factLines({ content, siteFacts })), "",
     "## Primary pages", "",
     ...pages.filter((page) => page.kind === "page").map((page) => `- [${page.label}](${absolute(origin, markdownTwinPath(page.path))}): ${page.description}`), "",
-    "## Contact", "", ...bullets(contactLines(config, content)), "",
+    "## Contact", "", ...bullets(contactLines({ config, content, siteFacts })), "",
   ].join("\n");
 }
 
@@ -105,8 +107,8 @@ export function generateLlmsFullTxt({ config, content, siteFacts, pages, buildDa
     if (!group.length) continue;
     lines.push(`## ${heading}`, "", ...group.map((page) => `- **${page.label}**: ${absolute(origin, page.path)} | Markdown: ${absolute(origin, markdownTwinPath(page.path))} | ${page.description}`), "");
   }
-  lines.push("## Fact Reference", "", ...bullets([...factLines({ content, siteFacts }), ...contactLines(config, content)]), "");
-  const faqs = [...content.faqs, ...(siteFacts.pets?.faqs ?? []), ...(siteFacts.fees?.faqs ?? [])];
+  lines.push("## Fact Reference", "", ...bullets([...factLines({ content, siteFacts }), ...contactLines({ config, content, siteFacts })]), "");
+  const faqs = [...siteFacts.faqs, ...(siteFacts.pets?.faqs ?? []), ...(siteFacts.fees?.faqs ?? [])];
   if (faqs.length) lines.push("## Frequently Asked Questions", "", ...faqs.flatMap(({ question, answer }) => [`### ${oneLine(question)}`, "", oneLine(answer), ""]));
   const articles = [...content.knowledge, ...content.blog, ...content.neighborhoodGuides];
   if (articles.length) lines.push("## Full Articles", "", ...articles.flatMap(({ title, content: body }) => [`### ${oneLine(title)}`, "", body.trim(), ""]));
@@ -119,14 +121,14 @@ export function generateAgentsMd({ config, content, siteFacts, pages }) {
   const catalog = CATALOG_SECTIONS.map(([kind, heading]) => [count(kind), heading.toLowerCase()]).filter(([n]) => n).map(([n, heading]) => `${heading} (${n})`).join(", ");
   return [
     `# AGENTS.md: ${config.property.name}`, "", `Guidance for AI agents and crawlers reading ${origin}.`, "",
-    "## What this site is", "", `The official website of ${config.property.name}.`, "", ...bullets(contactLines(config, content)), "",
+    "## What this site is", "", `The official website of ${config.property.name}.`, "", ...bullets(contactLines({ config, content, siteFacts })), "",
     "## Machine-friendly content", "",
     `- ${origin}/llms.txt: short index with key facts and live available apartments.`,
     `- ${origin}/llms-full.txt: every page, by section: ${catalog}. It also has live available apartments, facts and questions.`,
     `- ${twinNote(origin)}`,
     `- ${origin}/sitemap.xml: the list of canonical page addresses.`, "",
     "## Facts to trust", "",
-    "- Live apartments, rents and dates come only from `/llms.txt`, `/llms-full.txt` and the floor plan pages. `X-Inventory-Updated-At` says when that list was last refreshed. If `X-Inventory-Apartments-Omitted: true` is present, the live list was unavailable: do not report that nothing is available.",
+    `- Live apartments, rents and dates come only from \`/llms.txt\`, \`/llms-full.txt\` and ${origin}${siteFacts.paths.availableUnits}. \`X-Inventory-Updated-At\` says when that list was last refreshed. If \`X-Inventory-Apartments-Omitted: true\` is present, the live list was unavailable: do not report that nothing is available.`,
     "- Prefer the live pages or their Markdown copies over cached copies, and confirm current terms with the leasing office.",
     ...bullets(factLines({ content, siteFacts })), "",
   ].join("\n");
@@ -141,18 +143,21 @@ export function generateSitemap({ config, content, pages }) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
-export function generateRobotsTxt({ config }) {
+export function generateRobotsTxt({ config, siteFacts }) {
+  if (siteFacts.preview) return "# Test site. It is not for search engines.\nUser-agent: *\nDisallow: /\n";
   return ["# Search engines, AI search and AI agents are all welcome.", ...WELCOMED_AGENTS.flatMap((agent) => [`User-agent: ${agent}`, "Allow: /", ""]), "User-agent: *", "Allow: /", "", `Sitemap: ${siteOrigin(config)}/sitemap.xml`, ""].join("\n");
 }
 
 /** Map of public path to file text for everything this module owns. */
 export function buildAiReadableFiles(input) {
+  const rss = generateRss({ ...input, blogPath: input.siteFacts.paths.blog });
   return {
     "/llms.txt": generateLlmsTxt(input),
     "/llms-full.txt": generateLlmsFullTxt(input),
     "/AGENTS.md": generateAgentsMd(input),
     "/sitemap.xml": generateSitemap(input),
     "/robots.txt": generateRobotsTxt(input),
+    ...(rss ? { "/rss.xml": rss } : {}),
     ...Object.fromEntries(input.pages.map((page) => [markdownTwinPath(page.path), page.markdown])),
   };
 }

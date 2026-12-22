@@ -23,7 +23,67 @@
 - Fixed the empty amenities page, whose contact link was drawn as an icon.
 - Fixed the availability acceptance test and the production smoke test, which
   failed on a clean checkout because they did not set every required variable.
-- The full navigation bar now starts at 1024 pixels wide, to fit the new links.
+- The full navigation bar now starts at 1280 pixels wide, to fit the new links.
+
+### Pages and navigation
+
+- "Resident Portal" is the last page link in the nav bar and in the phone menu.
+  It works without JavaScript and opens in a new tab. The portal address has no
+  default, and a site cannot launch without it.
+- Added a residents page, an HTML sitemap page, an optional tour page and an
+  optional Google reviews page.
+- New sites use one standard set of addresses. The kit's earlier addresses
+  redirect in one step and keep the query string.
+- A section with no published content no longer has a page or a link.
+- Articles can be scheduled or held, and article hubs have an RSS feed.
+- Added measured travel times, which need a source and a date.
+- Added the standard Highland footer, a privacy policy, terms of use and an
+  accessibility statement. The legal pages are drafts that block a launch.
+- Apply goes to the property's application page when no apartment is listed.
+- Added confirmed accessibility details for the building and each floor plan.
+- Added optional motion and an optional map that loads on request.
+- Built pages now start correctly in the browser instead of being drawn again.
+  Links open at the top of the page, and Back returns to the same place.
+- Added a test-site mode that search engines skip and that cannot launch.
+
+### Availability, tours and forms
+
+- Only apartments posted to the website in AppFolio are advertised.
+- When AppFolio cannot be reached, the last list stays up for 2 hours. After
+  that the site says that availability is unavailable. It used to show the old
+  list with no time limit.
+- A damaged AppFolio answer is now an error, not "no apartments".
+- The tour unit is looked up by exact name. If two units match, the request goes
+  to the leasing inbox.
+- The website accepts at most 30 leads and 20 tour bookings a day. Both limits
+  can be changed.
+- Fixed the lead form, which sent an empty source that the server refused.
+- Fixed a name typed into a form that could add an address to an email header.
+- Request counters are kept for 180 days, up from 45.
+- The availability list is now warmed at startup. The code existed but never ran.
+
+### Tracking
+
+- Tracking contract 1.9: only approved page addresses, click IDs and five
+  campaign fields are sent. Google tags load only through the property's own GTM
+  container, and only after the privacy wording is approved.
+- The daily GTM check now runs, retries a failed download, and separates a
+  network failure from missing tracking. It pointed at a file that did not exist.
+- The launch check refuses placeholder Google IDs and IDs used by another property.
+
+### Checks and dependencies
+
+- A new property now starts from draft settings. It used to copy the example's
+  approvals and IDs.
+- `prepublish:online` now works. Six of its nine checks read files that were
+  never in the kit. It runs the acceptance check against the live site.
+- The daily check of old addresses now runs. It also pointed at a missing file.
+- Every build is stamped with `build-id.json`, which the post-publish watcher reads.
+- Every built page is checked for visible IDs, dead links, one main heading,
+  sister-property keywords and internal wording.
+- Added `check:browser`, an optional check in a real browser.
+- Updated vite, nodemailer, zod and the packages under them. Two known findings
+  remain in development-only tools (parse5 through jsdom, and esbuild).
 
 ## 2.0.0 - 2026-08-18
 

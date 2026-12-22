@@ -1,9 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { feeScheduleErrors } from "../lib/fees/index.mjs";
-import { petPolicyErrors } from "../lib/pets/index.mjs";
-import { buildSiteFacts } from "../lib/site-facts.mjs";
+import { propertyErrors, propertyWarnings } from "../lib/property-checks.mjs";
+import { buildDay, loadIdRegistry } from "./lib-selected-property.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const path = resolve(root, process.argv[2] || process.env.PROPERTY_CONFIG_PATH || "config/example-property-config.json");
@@ -11,9 +10,9 @@ const phaseIndex = process.argv.indexOf("--phase");
 const phase = phaseIndex >= 0 ? process.argv[phaseIndex + 1] : "build";
 if (!["build", "prelaunch", "golive"].includes(phase)) throw new Error(`Unsupported phase: ${phase}`);
 const config = JSON.parse(await readFile(path, "utf8"));
-const errors = [];
+const errors = [], warnings = [];
 const requiredObjects = ["property", "identity", "nap", "brand", "leasing", "appfolio", "seo", "analytics", "email", "secrets"];
-const g5Roster = {APPFOLIO_CLIENT_ID:["api-server","account-secret-link"],APPFOLIO_CLIENT_SECRET:["api-server","account-secret-link"],DATABASE_URL:["api-server","property-secret"],GMAIL_APP_PASSWORD:["api-server","property-secret"],GMAIL_SMTP_USER:["api-server","non-secret"],LEASING_INBOX_EMAIL:["api-server","non-secret"],SEED_ALERT_EMAIL:["api-server","non-secret"],INDEXNOW_KEY:["api-server","property-secret"],SESSION_SECRET:["api-server","property-secret"],VITE_API_URL:["web","non-secret"],VITE_GA4_MEASUREMENT_ID:["web","non-secret"],VITE_UTM_STORAGE_KEY:["web","non-secret"]};
+const g5Roster = {APPFOLIO_CLIENT_ID:["api-server","account-secret-link"],APPFOLIO_CLIENT_SECRET:["api-server","account-secret-link"],DATABASE_URL:["api-server","property-secret"],GMAIL_APP_PASSWORD:["api-server","property-secret"],GMAIL_SMTP_USER:["api-server","non-secret"],LEASING_INBOX_EMAIL:["api-server","non-secret"],SEED_ALERT_EMAIL:["api-server","non-secret"],INDEXNOW_KEY:["api-server","property-secret"],SESSION_SECRET:["api-server","property-secret"],VITE_API_URL:["web","non-secret"],VITE_GA4_MEASUREMENT_ID:["web","non-secret"],VITE_GTM_CONTAINER_ID:["web","non-secret"],VITE_UTM_STORAGE_KEY:["web","non-secret"]};
 
 if (config.configVersion !== "1") errors.push("configVersion must be \"1\"");
 if (config.kitVersion !== "kit-v2.2.0") errors.push("kitVersion must pin kit-v2.2.0");
@@ -91,14 +90,10 @@ else {
     for (const plan of content.floorPlans || []) if (!plan.id || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(plan.slug||"") || !plan.name || plan.beds < 0 || !(plan.baths > 0) || !(plan.sqft > 0)) errors.push("floor plan items require id/slug/name/nonnegative beds/positive baths/sqft");
     for (const faq of content.faqs || []) if (!faq.question || !faq.answer) errors.push("FAQ items require question/answer");
     for (const article of [...(content.knowledge || []), ...(content.blog || []), ...(content.neighborhoodGuides || [])]) if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.slug || "") || !article.title || !article.excerpt || typeof article.content !== "string" || article.content.length < 20) errors.push("article items require safe slug/title/excerpt/substantive content");
-    // A draft may leave fees or pets as null. What it does contain must be complete, and launch needs both.
-    const launching = ["prelaunch","golive"].includes(phase);
-    const factErrors = [
-      ...(launching || content.fees ? feeScheduleErrors(content.fees) : []),
-      ...(launching || content.pets ? petPolicyErrors({ config, content }) : []),
-    ];
-    if (!factErrors.length) try { buildSiteFacts({ config, content, requireAll: launching }); } catch (error) { factErrors.push(error.message); }
-    errors.push(...factErrors);
+    // A draft may be incomplete. What it does contain must be right, and a launch needs everything.
+    const launching = ["prelaunch","golive"].includes(phase), today = buildDay(config), registry = await loadIdRegistry(config, path);
+    errors.push(...propertyErrors({ config, content, launching, today, registry }));
+    warnings.push(...propertyWarnings({ config, content, today, registry }));
     if (launching) {
       if (content.status !== "APPROVED" || !content.reviewedBy || !content.reviewedAt || content.provenance?.rightsConfirmed !== true) errors.push("content manifest requires APPROVED review and confirmed rights");
       if (!content.home?.heading || !content.home?.description || !content.gallery?.length || !content.floorPlans?.length) errors.push("approved content cannot be normatively empty");
@@ -112,4 +107,5 @@ if (/(password|secret|token|api[-_]?key)"\s*:\s*"[^"]+/i.test(serialized)) error
 if (errors.length) {
   throw new Error(`Invalid property configuration ${path}:\n- ${errors.join("\n- ")}`);
 }
+for (const warning of warnings) process.stdout.write(`warning: ${warning}\n`);
 process.stdout.write(`valid config: ${path}\n`);

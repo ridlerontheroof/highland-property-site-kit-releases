@@ -9,8 +9,12 @@
   "amenities": [{ "title": "Resident lounge", "description": "Fictional fixture amenity used only for kit validation." }],
   "neighborhood": [{ "title": "Example district", "description": "Fictional fixture neighborhood content." }],
   "gallery": [{ "src": "/images/example.svg", "alt": "Fictional Example Property exterior illustration", "width": 1200, "height": 800, "category": "Community" }],
-  "floorPlans": [{ "id": "fixture-one", "slug": "fixture-one", "name": "Fixture One", "beds": 1, "baths": 1, "sqft": 700, "image": "/images/example-floor-plan.svg" }],
-  "facts": { "officeHours": "Monday to Friday, 9:00 AM to 5:00 PM (fictional)", "leasingEmail": "leasing@example.invalid", "totalHomes": 12 },
+  "floorPlans": [{ "id": "fixture-one", "slug": "fixture-one", "name": "Fixture One", "beds": 1, "baths": 1, "sqft": 700, "accessibilityNote": "The bathroom door in this fictional plan is 32 inches wide.", "image": "/images/example-floor-plan.svg" }],
+  "facts": { "leasingEmail": "leasing@example.invalid", "totalHomes": 12, "accessibleFeatures": ["Fictional step-free front entrance", "Fictional elevator to every floor"] },
+  "travelFacts": [
+    { "id": "fixture-station", "place": "Fixture Station", "mode": "walk", "minutes": 6, "distance": "0.3 mi", "source": "Fictional map", "measuredOn": "2026-12-01", "category": "transit" },
+    { "id": "fixture-market", "place": "Fixture Market", "mode": "walk", "minutes": 9, "distance": "0.4 mi", "source": "Fictional map", "measuredOn": "2026-12-01", "category": "grocery" }
+  ],
   "fees": {
     "confirmedOn": "2026-08-18",
     "pricingRule": "Fictional fixture rule: advertised rent is base rent and does not include the monthly charges below.",
@@ -45,8 +49,8 @@
     ]
   },
   "faqs": [{ "question": "How is this fixture used?", "answer": "Only to validate the property-neutral production kit." }],
-  "knowledge": [{ "slug": "fixture-renting-guide", "title": "Fixture renting guide", "excerpt": "Fictional release content.", "content": "This fictional article validates article routing and prerendering." }],
-  "blog": [{ "slug": "fixture-update", "title": "Fixture property update", "excerpt": "Fictional release update.", "content": "This fictional post validates blog routing and prerendering." }],
+  "knowledge": [{ "slug": "fixture-renting-guide", "title": "Fixture renting guide", "excerpt": "Fictional release content.", "content": "This fictional article validates article routing and prerendering.", "travelFacts": ["fixture-market"], "faqs": [{ "question": "Does this article answer a real question?", "answer": "No. It checks that an article can show questions." }], "sources": [{ "title": "Fictional source", "checkedOn": "2026-12-01" }] }],
+  "blog": [{ "slug": "fixture-update", "title": "Fixture property update", "excerpt": "Fictional release update.", "content": "This fictional post validates blog routing and prerendering.", "publishOn": "2026-08-18" }, { "slug": "fixture-held-post", "title": "Fixture post that must stay hidden", "excerpt": "Fictional held post.", "content": "This fictional post proves that a held article never reaches the built site.", "hold": true }],
   "neighborhoodGuides": [{ "slug": "fixture-area-guide", "title": "Fixture area guide", "excerpt": "Fictional area information.", "content": "This fictional guide validates neighborhood guide routing." }],
   "legacyRedirects": [{ "from": "/old-home", "to": "/" }]
 }

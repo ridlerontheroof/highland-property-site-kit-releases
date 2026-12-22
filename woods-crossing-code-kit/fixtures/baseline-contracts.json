@@ -3,17 +3,18 @@
   "purpose": "Deterministic implementation contracts. Each assertion names a shipped file and source-level behavior required before a live verification can be trusted.",
   "requirements": {
     "head.per-url": [
-      { "path": "web/scripts/prerender.mjs", "patterns": ["SEO_BLOCK", "canonical", "JSON-LD", "sitemap\\.xml"] }
+      { "path": "web/src/lib/seo.ts", "patterns": ["canonical", "description", "@context"] },
+      { "path": "scripts/check-acceptance.mjs", "patterns": ["canonical", "needs its own", "JSON-LD missing"] }
     ],
     "index.real-404": [
       { "path": "web/server/index.mjs", "patterns": ["Content-Security-Policy", "status\\(404\\)|statusCode = 404|404", "Cache-Control"] }
     ],
     "jsonld.valid": [
       { "path": "web/scripts/validate-jsonld.mjs", "patterns": ["JSON\\.parse", "@context", "@type"] },
-      { "path": "guards/check-schema-validator.mjs", "patterns": ["JSON-LD|jsonld", "schema"] }
+      { "path": "scripts/check-acceptance.mjs", "patterns": ["JSON-LD missing", "requireType"] }
     ],
     "a11y.axe": [
-      { "path": "guards/check-a11y.mjs", "patterns": ["axe", "violations"] },
+      { "path": "scripts/check-acceptance.mjs", "patterns": ["axe\\.run", "violations"] },
       { "path": "guards/check-link-names.mjs", "patterns": ["descriptive|link"] }
     ],
     "redirects.one-hop": [

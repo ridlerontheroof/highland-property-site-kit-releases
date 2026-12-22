@@ -1,5 +1,4 @@
-import nodemailer from "nodemailer";
-import type Mail from "nodemailer/lib/mailer";
+import nodemailer, { type SendMailOptions, type Transporter } from "nodemailer";
 import { logger } from "./logger";
 
 /**
@@ -34,13 +33,13 @@ if (!_SENDER_EMAIL) {
 }
 export const SENDER_EMAIL = _SENDER_EMAIL;
 
-let transporter: nodemailer.Transporter | null = null;
+let transporter: Transporter | null = null;
 let testSender: ((raw: string, to: string) => Promise<void>) | null = null;
 export function setMailTransportForTests(sender: ((raw: string, to: string) => Promise<void>) | null): void {
   testSender = sender;
 }
 
-function getTransporter(): nodemailer.Transporter | null {
+function getTransporter(): Transporter | null {
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!pass) return null;
   if (!transporter) {
@@ -73,7 +72,7 @@ export async function sendRawEmail(raw: string, to: string): Promise<void> {
       "Email is not configured: GMAIL_APP_PASSWORD secret is missing",
     );
   }
-  const options: Mail.Options = {
+  const options: SendMailOptions = {
     raw,
     envelope: { from: SENDER_EMAIL, to: [to] },
   };

@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { localDate, publishedContent } from "../lib/publishing/index.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const temp = await mkdtemp(resolve(tmpdir(), "kit-availability-acceptance-"));
@@ -64,11 +65,15 @@ try {
     const unit = payload.units[0];
     for (const field of ["unit", "bedrooms", "bathrooms", "sqft", "rent", "availableOn", "photos", "details"]) if (!(field in unit)) throw new Error(`normalized field missing: ${field}`);
     for (const forbidden of ["floorPlanId", "floorPlanName", "availableDate"]) if (forbidden in unit) throw new Error(`nonexistent field leaked: ${forbidden}`);
+    const manifest = JSON.parse(await readFile(resolve(root, "config/release-content-manifest.json"), "utf8"));
+    const published = publishedContent(manifest, localDate(config.nap.timezone));
+    if (published.blog.length === manifest.blog.length) throw new Error("the fixture needs a held article");
     for (const registry of ["faqs", "knowledge", "blog", "neighborhoodGuides"]) {
       const selected = await (await fetch(`http://127.0.0.1:4485/api/content/${registry}`)).json();
-      const expected = JSON.parse(await readFile(resolve(root, "config/release-content-manifest.json"), "utf8"))[registry];
-      if (selected.system !== registry || JSON.stringify(selected.items) !== JSON.stringify(expected)) throw new Error(`selected content runtime mismatch: ${registry}`);
+      if (selected.system !== registry || JSON.stringify(selected.items) !== JSON.stringify(published[registry])) throw new Error(`selected content runtime mismatch: ${registry}`);
     }
+    const reviews = await (await fetch("http://127.0.0.1:4485/api/reviews/config")).json();
+    if (reviews.enabled !== false || reviews.mapsKey !== null) throw new Error("reviews must be off by default");
   } finally { await stop(live); }
 
   const oldMode = process.env.KIT_ACCEPTANCE_MODE, oldPath = process.env.AVAILABILITY_FIXTURE_PATH;

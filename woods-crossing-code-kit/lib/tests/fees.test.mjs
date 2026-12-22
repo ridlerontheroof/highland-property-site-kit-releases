@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { feeScheduleErrors, formatFeeValue, REQUIRED_FEE_IDS, rentDisclosure } from "../fees/index.mjs";
 import { buildSiteFacts } from "../site-facts.mjs";
-import { fixture } from "./fixtures.mjs";
+import { fixture, TODAY } from "./fixtures.mjs";
 
 test("every required charge must be stated", () => {
   assert.deepEqual(feeScheduleErrors(fixture().content.fees), []);
@@ -48,15 +48,15 @@ test("launch needs both fees and pets; a draft can leave them out", () => {
   for (const key of ["fees", "pets"]) {
     const { config, content } = fixture();
     content[key] = null;
-    assert.throws(() => buildSiteFacts({ config, content }), /no default/);
-    const draft = buildSiteFacts({ config, content, requireAll: false });
+    assert.throws(() => buildSiteFacts({ config, content, today: TODAY }), /no default/);
+    const draft = buildSiteFacts({ config, content, today: TODAY, requireAll: false });
     assert.equal(draft[key], null);
     assert.ok(!draft.routes.some((route) => route.path === (key === "fees" ? "/fees" : "/pet-policy")));
   }
 });
 
 test("pet fees on /fees are the ones on /pet-policy", () => {
-  const facts = buildSiteFacts(fixture());
+  const facts = buildSiteFacts({ ...fixture(), today: TODAY });
   assert.deepEqual(facts.fees.sections.find((section) => section.id === "pets").lines, facts.pets.feeLines);
 });
 

@@ -27,12 +27,23 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 | `LEASING_INBOX_EMAIL` | No | Yes | `email.leasingInbox` | Leasing team's notification inbox |
 | `SEED_ALERT_EMAIL` | No | Yes | `email.alertInbox` | Operational alerts recipient (can redeploy) |
 | `GSC_SITE_URL` | No | No | *(derived)* | Override for the Search Console property string (default: derived as `sc-domain:<apex>` from SITE_URL) |
-| `SESSION_SECRET` | ✅ | No | `secrets.required` | Express session secret |
+| `SESSION_SECRET` | ✅ | **Yes** | `secrets.required` | Express session secret |
+| `VITE_API_URL` | No | **Yes** | *(deployment)* | Origin of this API, the same value as in the web artifact |
+| `VITE_GA4_MEASUREMENT_ID` | No | **Yes** | `analytics.ga4MeasurementId` | GA4 Measurement ID that the tracking check expects |
+| `VITE_UTM_STORAGE_KEY` | No | **Yes** | `analytics.utmStorageKey` | Same value as in the web artifact |
+| `VITE_GTM_CONTAINER_ID` | No | No | `analytics.gtmContainerId` | GTM container that the tracking check expects. Default: the property config |
 | `NODE_ENV` | No | Yes (prod) | — | Set to `production` in deployed environment |
 | `LOG_LEVEL` | No | No | — | Pino log level (default: `info`) |
 | `PORT` | No | Yes (Replit) | — | Server port (Replit injects this automatically) |
 | `CONFIRMATION_EMAIL_PER_RECIPIENT_DAILY_MAX` | No | No | — | Max confirmations per email per day (default: 3) |
 | `CONFIRMATION_EMAIL_GLOBAL_DAILY_MAX` | No | No | — | Max total confirmations per day (default: 300) |
+| `PUBLIC_PROSPECT_DAILY_MAX` | No | No | — | Most leads and new tour contacts accepted from the website per UTC day (default: 30). Later requests get a 429 and are told to call. |
+| `PUBLIC_BOOKING_DAILY_MAX` | No | No | — | Most tour bookings accepted from the website per UTC day (default: 20) |
+| `TOUR_UNIT_NAMES` | No | No | `appfolio.tourUnitName` | Name of the hidden AppFolio unit used for general tours. Default: the property config, then `Tour` or `General Tour` |
+| `GENERAL_TOUR_CONFIRMATION_EMAIL` | No | No | — | Set to `1` to send the site's own email for a general tour. Leave it off when AppFolio sends one. |
+| `GOOGLE_MAPS_BROWSER_KEY` | No | With reviews | — | Browser key for the Google reviews page. Limit it to this website's address and to the Maps JavaScript API and Places UI Kit. Without it the page shows links to Google. |
+| `WEB_ARTIFACT_SLUG` | No | No | — | Folder name of the web artifact, for the rented-unit check, which only runs on a site with its own page for each apartment (default: `property-web`) |
+| `APPLY_LINK_CHECK_DISABLED`, `GA4_DATA_CHECK_DISABLED`, `GTM_CHECK_DISABLED`, `REDIRECT_CHECK_DISABLED`, `RENTED_CHECK_DISABLED`, `SEO_DIGEST_DISABLED` | No | No | — | Set one to `1` to turn that daily check off |
 | `CSP_ENFORCE` | No | No | — | Set to `1` to enforce CSP (vs report-only). Start report-only, enforce after `check:csp` passes. |
 
 ## Web Artifact (artifacts/your-web-artifact)
@@ -41,10 +52,19 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 |---|---|---|---|---|
 | `VITE_API_URL` | No | Yes | — | API server origin for browser fetches, e.g. `https://api.example-property.invalid/api` |
 | `VITE_UTM_STORAGE_KEY` | No | **Yes** | `analytics.utmStorageKey` | sessionStorage key for UTM capture, e.g. `example_property_utm_params`. Also drives the visit-source key (`example-property-visit-source`). |
-| `VITE_GA4_MEASUREMENT_ID` | No | **Yes** | `analytics.ga4MeasurementId` | GA4 Measurement ID for GTM send_to routing and guard validation, e.g. `G-XXXXXXXXXX`. **Required — missing throws at build time.** |
-| `VITE_GA_MEASUREMENT_ID` | No | No | `analytics.ga4MeasurementId` | GA4 Measurement ID for direct (non-GTM) mode. Omit when GTM manages the stream; `VITE_GA4_MEASUREMENT_ID` is still required in GTM mode. |
+| `VITE_GTM_CONTAINER_ID` | No | **Yes** | `analytics.gtmContainerId` | The property's own GTM container, e.g. `GTM-XXXXXXX`. Must match the property config. GTM is the only way the site loads Google tags. |
+| `VITE_GA4_MEASUREMENT_ID` | No | **Yes** | `analytics.ga4MeasurementId` | The property's own GA4 Measurement ID, e.g. `G-XXXXXXXXXX`. Must match the property config. |
 | `VITE_SIGHTMAP_ID` | No | No | — | Engrain SightMap property ID (if using) |
 | `PORT` | No | Yes | — | Web server port (Replit injects this automatically) |
+
+## Build
+
+| Variable | Required | Description |
+|---|---|---|
+| `PROPERTY_CONFIG_PATH` | **Yes** | Path to the property config. Also required by the API in production. |
+| `CONTENT_PHASE` | No | `build` allows a draft with missing facts. Any other value applies the launch rules. |
+| `PREVIEW_AS_OF` | No | A date, for a test site only (`siteMode: "preview"`). Shows articles scheduled up to that date. |
+| `DEV_API_ORIGIN` | No | API origin for the development server (default: `http://127.0.0.1:3001`) |
 
 ## Scripts (web/scripts/)
 
@@ -57,12 +77,9 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 
 ## Setup checklist
 
-> **Build-time guard** — `web/vite.config.ts` calls `validateWebEnv()` on every
-> `vite build` and `vite dev` invocation. In a deployment build
-> (`REPLIT_DEPLOYMENT=1`) it **throws** if any Required=Yes web var is missing,
-> stopping a bad deploy before user traffic arrives. In workspace / local builds
-> it logs a warning and continues so `check:prepublish` and local dev still work.
-> Steps 9–10 below must be done before the first production publish.
+> The API refuses to start in production when a variable marked Required=Yes is
+> missing. `pnpm validate:config <config> --phase golive` checks the reviewed
+> environment manifest, which must list every required variable.
 
 1. Provision PostgreSQL, apply `packages/db/migrations/0001_leads.sql`, and link its `DATABASE_URL` secret
 2. Create `APPFOLIO_CLIENT_ID` + `APPFOLIO_CLIENT_SECRET` in AppFolio Admin → Integrations
@@ -73,7 +90,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 7. Set `ALLOWED_ORIGIN` to match the web artifact's deployed domain (usually same as `SITE_URL`)
 8. Set `GMAIL_SMTP_USER`, `LEASING_INBOX_EMAIL`, and `SEED_ALERT_EMAIL`
 9. Generate an IndexNow key, host `<key>.txt`, set `INDEXNOW_KEY`
-10. Set `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` in the web artifact's env vars
+10. Set `VITE_API_URL`, `VITE_GTM_CONTAINER_ID`, `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` in both artifacts
 11. Fill in `web/server/csp-property.mjs` (run `check:csp` → paste the listed hashes)
 12. Test with `NODE_ENV=development` first (emails send, CSP is report-only)
 13. Set `NODE_ENV=production` and `CSP_ENFORCE=1` once `check:csp` passes cleanly

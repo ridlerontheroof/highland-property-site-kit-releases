@@ -94,7 +94,7 @@ configuration endpoint. Production API startup requires
 configuration.
 
 For kit-v2 production, G5 is an exact reviewed roster rather than a loose list
-derived from `secrets.required`: nine `api-server` rows and three `web` rows
+derived from `secrets.required`: nine `api-server` rows and four `web` rows
 must have their prescribed artifact, production environment, classification,
 approval metadata, and terminal state. Account-secret links additionally
 require an exact account secret name and verified scope. Production startup
@@ -113,6 +113,33 @@ a complete fictional example.
 Illinois sites use the standard Illinois pet policy, so leave `pets.policy` out.
 Every other state must supply `pets.policy`. The rules in `lib/jurisdiction` are
 chosen from `nap.locality` and `nap.region` and scan every built page and file.
+
+## Settings that turn pages and features on
+
+| Setting | Default | Effect |
+|---|---|---|
+| `leasing.residentPortalUrl` | none | Required to launch. Adds "Resident Portal" as the last page link in the nav bar and phone menu, the residents page and the footer link. |
+| `leasing.applyUrl` | none | Where Apply goes when no apartment is listed. Without it, Apply opens the waitlist form. |
+| `routing.urlSet` | `standard` | Page addresses. `legacy` keeps the addresses of a site built on an earlier kit. |
+| `scheduleTour.enabled` | off | The tour page. It books in AppFolio when `appfolio.tourUnitName` matches one unit, and otherwise emails the leasing inbox. |
+| `reviews.enabled` | off | The Google reviews page. Needs the property's `placeId` and `mapsCid`. |
+| `maps.enabled` | off | A Google map that loads only when a visitor asks for it. |
+| `motion.*` | off | `curtain`, `magneticCta`, `menuFromButton`, `skeletons`, `buttonProgress`. All stay still for visitors who ask for less motion. |
+| `siteMode` | `live` | `preview` builds a test site that search engines skip and that can never launch. |
+| `analytics.idRegistryPath` | none | A private list of Google IDs in use. The launch check refuses an ID that belongs to another property. |
+
+A section with no published content has no page, no link and no sitemap entry.
+Articles accept `publishOn` and `hold`. Travel times need a source and a date.
+`facts.accessibleFeatures` and a floor plan's `accessibilityNote` add confirmed
+accessibility details.
+
+## Legal pages
+
+The kit supplies a privacy policy, terms of use and accessibility statement
+filled in from the property config. They start as drafts. The launch check fails
+until `legal.status` is `approved`, `legal.confirmationsResolved` is `true`, and
+`analytics.privacyWordingApproved` is `true`. Set these only after a lawyer or
+the owner has approved the text.
 
 ## AI-readable and crawler files
 

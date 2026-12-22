@@ -21,7 +21,21 @@
       "postalCode": "84000",
       "country": "US",
       "phone": "+18015550100",
-      "timezone": "America/Denver"
+      "phoneDisplay": "(801) 555-0100",
+      "timezone": "America/Denver",
+      "hours": [
+        {
+          "days": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday"
+          ],
+          "opens": "09:00",
+          "closes": "17:00"
+        }
+      ]
     },
     "brand": {
       "designDirection": "Operator-approved property design direction",
@@ -33,7 +47,9 @@
       "reuseRightsConfirmed": false
     },
     "leasing": {
-      "facts": {}
+      "facts": {},
+      "applyUrl": "https://example-database.appfolio.example/listings/rental_applications/new",
+      "residentPortalUrl": "https://example-database.appfolio.example/connect/users/sign_in"
     },
     "seo": {
       "defaultTitleSuffix": "| Example Property",
@@ -41,7 +57,7 @@
       "ogSiteName": "Example Property"
     },
     "analytics": {
-      "ga4MeasurementId": "G-EXAMPLE000",
+      "ga4MeasurementId": "G-FXTRKT7Q2W",
       "utmStorageKey": "example_property_utm"
     }
   },
@@ -88,14 +104,40 @@
         "beds": 1,
         "baths": 1,
         "sqft": 700,
+        "accessibilityNote": "The bathroom door in this fictional plan is 32 inches wide.",
         "image": "/images/example-floor-plan.svg"
       }
     ],
     "facts": {
-      "officeHours": "Monday to Friday, 9:00 AM to 5:00 PM (fictional)",
       "leasingEmail": "leasing@example.invalid",
-      "totalHomes": 12
+      "totalHomes": 12,
+      "accessibleFeatures": [
+        "Fictional step-free front entrance",
+        "Fictional elevator to every floor"
+      ]
     },
+    "travelFacts": [
+      {
+        "id": "fixture-station",
+        "place": "Fixture Station",
+        "mode": "walk",
+        "minutes": 6,
+        "distance": "0.3 mi",
+        "source": "Fictional map",
+        "measuredOn": "2026-12-01",
+        "category": "transit"
+      },
+      {
+        "id": "fixture-market",
+        "place": "Fixture Market",
+        "mode": "walk",
+        "minutes": 9,
+        "distance": "0.4 mi",
+        "source": "Fictional map",
+        "measuredOn": "2026-12-01",
+        "category": "grocery"
+      }
+    ],
     "fees": {
       "confirmedOn": "2026-08-18",
       "pricingRule": "Fictional fixture rule: advertised rent is base rent and does not include the monthly charges below.",
@@ -253,7 +295,22 @@
         "slug": "fixture-renting-guide",
         "title": "Fixture renting guide",
         "excerpt": "Fictional release content.",
-        "content": "This fictional article validates article routing and prerendering."
+        "content": "This fictional article validates article routing and prerendering.",
+        "travelFacts": [
+          "fixture-market"
+        ],
+        "faqs": [
+          {
+            "question": "Does this article answer a real question?",
+            "answer": "No. It checks that an article can show questions."
+          }
+        ],
+        "sources": [
+          {
+            "title": "Fictional source",
+            "checkedOn": "2026-12-01"
+          }
+        ]
       }
     ],
     "blog": [
@@ -261,7 +318,8 @@
         "slug": "fixture-update",
         "title": "Fixture property update",
         "excerpt": "Fictional release update.",
-        "content": "This fictional post validates blog routing and prerendering."
+        "content": "This fictional post validates blog routing and prerendering.",
+        "publishOn": "2026-08-18"
       }
     ],
     "neighborhoodGuides": [

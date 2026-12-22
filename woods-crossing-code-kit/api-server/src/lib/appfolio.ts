@@ -16,6 +16,9 @@
 import { recordFeeCopyCheck, reportStrippedFeeCopy } from "./feeCopyAlert";
 import { DEFAULT_LEAD_SOURCE } from "./leadSource";
 import { isTourUnitName } from "./tourUnit";
+import { availabilityStage, AVAILABILITY_BUDGET as BUDGET } from "./availabilityBudget";
+import { reportRows, type ReportRow as Row } from "./appfolioReports";
+import { logger } from "./logger";
 
 // PROPERTY CONFIG: set APPFOLIO_DATABASE to the management company's
 // AppFolio database name (visible in your AppFolio portal URL:
@@ -84,8 +87,6 @@ export interface AvailabilityPayload {
   updatedAt: string;
 }
 
-type Row = Record<string, unknown>;
-
 /** Lower-case a key and strip everything that isn't a letter, for tolerant matching. */
 function canon(key: string): string {
   return key.toLowerCase().replace(/[^a-z]/g, "");
@@ -134,8 +135,7 @@ export function isPropertyRow(row: Row): boolean {
 
 /** Normalize one Unit Vacancy report row into an AvailableUnit. */
 export function normalizeRow(row: Row): AvailableUnit | null {
-  const unitRaw = pick(row, ["unitname", "unitnumber", "unit"], ["type", "status", "id", "visibility", "tags", "turn"]);
-  const unit = typeof unitRaw === "string" ? unitRaw.trim() : typeof unitRaw === "number" ? String(unitRaw) : "";
+  const unit = unitName(row);
   if (!unit) return null;
 
   // Units already re-rented (status "Vacant-Rented"/"Notice-Rented") are not
@@ -400,10 +400,19 @@ interface DetailInfo {
   strippedFeeCopy: string[];
 }
 
-async function fetchDetailInfo(listingUrl: string): Promise<DetailInfo> {
-  const res = await fetch(listingUrl, { headers: { Accept: "text/html" } });
-  if (!res.ok) throw new Error(`AppFolio listing detail page failed: status ${res.status}`);
+async function fetchPage(url: string, label: string, signal: AbortSignal): Promise<string> {
+  const res = await fetch(url, { headers: { Accept: "text/html" }, signal });
+  if (!res.ok) {
+    void res.body?.cancel().catch(() => {});
+    throw new Error(`AppFolio ${label} failed: status ${res.status}`);
+  }
   const html = await res.text();
+  signal.throwIfAborted();
+  return html;
+}
+
+async function fetchDetailInfo(listingUrl: string, signal: AbortSignal): Promise<DetailInfo> {
+  const html = await fetchPage(listingUrl, "listing detail page", signal);
   const strippedFeeCopy: string[] = [];
   return {
     photos: parseDetailPhotos(html),
@@ -420,12 +429,10 @@ async function fetchDetailInfo(listingUrl: string): Promise<DetailInfo> {
  * PROPERTY CONFIG: update the "filters[property_list]" value to match the
  * property's name as it appears in AppFolio's public listings filter.
  */
-async function fetchListingMedia(): Promise<Map<string, ListingMedia>> {
+async function fetchListingMedia(signal: AbortSignal): Promise<Map<string, ListingMedia>> {
   // Uses APPFOLIO_PROPERTY_NAME (property-config appfolio.propertyName) for the listings filter.
   const url = `https://${APPFOLIO_DB}.appfolio.com/listings?${encodeURIComponent("filters[property_list]")}=${encodeURIComponent(APPFOLIO_PROPERTY_NAME)}`;
-  const res = await fetch(url, { headers: { Accept: "text/html" } });
-  if (!res.ok) throw new Error(`AppFolio public listings page failed: status ${res.status}`);
-  return parseListingsHtml(await res.text());
+  return parseListingsHtml(await fetchPage(url, "public listings page", signal));
 }
 
 /**
@@ -506,73 +513,173 @@ export async function createGuestCard(input: GuestCardInput): Promise<void> {
   }
 }
 
-export async function resolveTourUnitListableUid(): Promise<string | null> {
-  // PROPERTY CONFIG: implement the tour-unit resolution for the property.
-  // See the generic dedicated-tour-unit integration pattern.
-  // The pattern: a hidden AppFolio unit reserved for general (non-specific-apartment)
-  // tour bookings, resolved via the Unit Directory report.
-  return null;
+/** The unit name in a report row, or an empty string. */
+function unitName(row: Row): string {
+  const raw = pick(row, ["unitname", "unitnumber", "unit"], ["type", "status", "id", "visibility", "tags", "turn"]);
+  return typeof raw === "string" ? raw.trim() : typeof raw === "number" ? String(raw) : "";
 }
 
-export async function fetchAvailability(
-  clientId: string,
-  clientSecret: string,
-): Promise<AvailabilityPayload> {
-  const url = `${APPFOLIO_BASE}/unit_vacancy.json`;
-  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${auth}`,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({ paginate_results: false }),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(
-      `AppFolio Unit Vacancy report failed: status ${res.status} body=${detail ? JSON.stringify(detail.slice(0, 300)) : "<empty>"}`,
-    );
-  }
-  const data = (await res.json()) as { results?: Row[] };
-  const rows: Row[] = Array.isArray(data.results) ? data.results : [];
+function basicAuth(clientId: string, clientSecret: string): string {
+  return `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`;
+}
 
-  const units = rows
+/**
+ * The UID of the property's dedicated tour unit when this Unit Directory row
+ * is that unit, otherwise null. The unit column must match a configured name
+ * exactly, so an address or a longer unit name that contains "tour" never
+ * matches.
+ */
+export function matchDedicatedTourUnitRow(row: Row): string | null {
+  if (!isPropertyRow(row)) return null;
+  const name = pick(row, ["=unitname", "=unit"]);
+  if (typeof name !== "string" || !isTourUnitName(name)) return null;
+  const uid = pick(row, ["=rentableuid"]);
+  return typeof uid === "string" && uid.trim() ? uid.trim().toLowerCase() : null;
+}
+
+const TOUR_UID_TTL_MS = 6 * 60 * 60 * 1000;
+let tourUidCache: { uid: string; fetchedAt: number } | null = null;
+let tourUidInflight: Promise<string | null> | null = null;
+
+export function resetTourUnitUidCacheForTests(): void {
+  tourUidCache = null;
+  tourUidInflight = null;
+}
+
+async function lookUpTourUnitUid(clientId: string, clientSecret: string): Promise<string | null> {
+  const rows = await availabilityStage("directory", BUDGET.posting, undefined, (signal) =>
+    reportRows(`${APPFOLIO_BASE}/unit_directory.json`, basicAuth(clientId, clientSecret), "{}", signal));
+  const uids = new Set(rows.map(matchDedicatedTourUnitRow).filter((uid): uid is string => uid !== null));
+  if (uids.size !== 1) {
+    // Not cached: the leasing team may be renaming the unit right now.
+    tourUidCache = null;
+    logger.error(
+      { matches: uids.size },
+      uids.size === 0
+        ? "No tour unit found in AppFolio; general tour requests go to the leasing inbox"
+        : "More than one AppFolio unit matches the tour unit name; general tour requests go to the leasing inbox",
+    );
+    return null;
+  }
+  const [uid] = uids;
+  tourUidCache = { uid, fetchedAt: Date.now() };
+  return uid;
+}
+
+/**
+ * Resolve the dedicated tour unit (see lib/tourUnit.ts) to the UID that
+ * AppFolio's showing scheduler books against. The unit is not posted to the
+ * website, so its UID comes from the Unit Directory report.
+ *
+ * Null means "book by lead form instead": the unit is missing, or more than
+ * one unit matches and the site must not guess. When the report itself cannot
+ * be read, the last known UID keeps working.
+ */
+export async function resolveTourUnitListableUid(): Promise<string | null> {
+  if (tourUidCache && Date.now() - tourUidCache.fetchedAt < TOUR_UID_TTL_MS) return tourUidCache.uid;
+  const clientId = process.env.APPFOLIO_CLIENT_ID;
+  const clientSecret = process.env.APPFOLIO_CLIENT_SECRET;
+  if (!clientId || !clientSecret) return tourUidCache?.uid ?? null;
+  tourUidInflight ??= lookUpTourUnitUid(clientId, clientSecret).finally(() => { tourUidInflight = null; });
+  try {
+    return await tourUidInflight;
+  } catch {
+    return tourUidCache?.uid ?? null;
+  }
+}
+
+interface UnitMarketing {
+  /** Units flagged "Posted to Website" in AppFolio. */
+  posted: Set<string>;
+  /** Unit → YouTube video URL, when set. */
+  videos: Map<string, string>;
+}
+
+async function fetchUnitMarketing(auth: string, signal: AbortSignal): Promise<UnitMarketing> {
+  const marketing: UnitMarketing = { posted: new Set(), videos: new Map() };
+  for (const row of await reportRows(`${APPFOLIO_BASE}/unit_directory.json`, auth, "{}", signal)) {
+    const unit = unitName(row);
+    if (!unit || !isPropertyRow(row)) continue;
+    const posted = pick(row, ["postedtowebsite"]);
+    if (posted === true || (typeof posted === "string" && posted.trim().toLowerCase() === "yes")) marketing.posted.add(unit);
+    const video = pick(row, ["youtube"]);
+    if (typeof video === "string" && video.trim().startsWith("https://")) marketing.videos.set(unit, video.trim());
+  }
+  return marketing;
+}
+
+/** Units whose public listing page could not be read in this refresh, so their photos and text are unknown, not gone. */
+const unreadMedia = new WeakMap<AvailabilityPayload, Set<string>>();
+export const unitsWithUnreadMedia = (payload: AvailabilityPayload): ReadonlySet<string> =>
+  unreadMedia.get(payload) ?? new Set();
+
+export async function fetchAvailability(clientId: string, clientSecret: string): Promise<AvailabilityPayload> {
+  return availabilityStage("overall", BUDGET.overall, undefined, (signal) =>
+    fetchWithinBudget(basicAuth(clientId, clientSecret), signal));
+}
+
+async function fetchWithinBudget(auth: string, signal: AbortSignal): Promise<AvailabilityPayload> {
+  const rows = await availabilityStage("vacancy", BUDGET.vacancy, signal, (child) =>
+    reportRows(`${APPFOLIO_BASE}/unit_vacancy.json`, auth,
+      JSON.stringify({ level_of_detail: "detail_view", unit_visibility: "active" }), child));
+
+  const vacant = rows
     .filter(isPropertyRow)
     .map(normalizeRow)
-    .filter((u): u is AvailableUnit => u !== null && !isTourUnitName(u.unit));
+    .filter((u): u is AvailableUnit => u !== null && !isTourUnitName(u.unit))
+    .sort((a, b) => a.unit.localeCompare(b.unit, "en", { numeric: true }));
 
-  let listingMedia = new Map<string, ListingMedia>();
-  try {
-    listingMedia = await fetchListingMedia();
-  } catch (err) {
-    // Non-fatal — availability renders without photos.
+  const [listings, directory] = await Promise.allSettled([
+    availabilityStage("listings", BUDGET.posting, signal, fetchListingMedia),
+    availabilityStage("directory", BUDGET.posting, signal, (child) => fetchUnitMarketing(auth, child)),
+  ]);
+  signal.throwIfAborted();
+  const media = listings.status === "fulfilled" ? listings.value : new Map<string, ListingMedia>();
+  const marketing = directory.status === "fulfilled" ? directory.value : null;
+
+  // Advertise only homes the leasing team posted to the website: either the
+  // directory says so or the home is on the public listings page. When neither
+  // source tells us, fail so the last good list keeps serving.
+  if (!marketing && media.size === 0) {
+    throw new Error("AppFolio posted-to-website sources unavailable; keeping last snapshot");
+  }
+  const units = vacant.filter((u) => media.has(u.unit) || marketing?.posted.has(u.unit));
+
+  const unread = new Set<string>();
+  for (const unit of units) {
+    const listing = media.get(unit.unit);
+    unit.photoUrl = listing?.photoUrl ?? null;
+    unit.listingUrl = listing?.listingUrl ?? null;
+    unit.videoUrl = marketing?.videos.get(unit.unit) ?? null;
+    if (unit.listingUrl || listings.status === "rejected") unread.add(unit.unit);
   }
 
-  const enriched = await Promise.all(
-    units.map(async (u) => {
-      const media = listingMedia.get(u.unit);
-      if (!media?.listingUrl) return u;
-      const enrichedUnit = { ...u, photoUrl: media.photoUrl, listingUrl: media.listingUrl };
+  // Photos and listing text are optional. One page at a time stays polite to
+  // the listings host, and running out of time never invalidates the list.
+  await availabilityStage("enrichment", BUDGET.enrichment, signal, async (optional) => {
+    for (const unit of units) {
+      if (optional.aborted) return;
+      if (!unit.listingUrl) continue;
+      const listingUrl = unit.listingUrl;
       try {
-        const info = await fetchDetailInfo(media.listingUrl);
-        const removed = info.strippedFeeCopy;
-        if (removed.length > 0) void reportStrippedFeeCopy(u.unit, removed);
-        recordFeeCopyCheck(removed.length > 0 ? "stripped" : "clean");
-        return {
-          ...enrichedUnit,
-          photos: info.photos,
-          details: info.details,
-          marketingTitle: info.marketingTitle,
-          description: info.description,
-          videoUrl: info.videoUrl,
-        };
+        const info = await availabilityStage("detail", BUDGET.detail, optional, (child) => fetchDetailInfo(listingUrl, child));
+        optional.throwIfAborted();
+        unit.photos = info.photos;
+        unit.details = info.details;
+        unit.marketingTitle = info.marketingTitle;
+        unit.description = info.description;
+        unit.videoUrl = info.videoUrl ?? unit.videoUrl;
+        unread.delete(unit.unit);
+        if (info.strippedFeeCopy.length > 0) void reportStrippedFeeCopy(unit.unit, info.strippedFeeCopy);
+        recordFeeCopyCheck(info.strippedFeeCopy.length > 0 ? "stripped" : "clean");
       } catch {
-        return enrichedUnit;
+        recordFeeCopyCheck("failed");
       }
-    }),
-  );
+    }
+  }).catch(() => {});
+  signal.throwIfAborted();
 
-  return { units: enriched, updatedAt: new Date().toISOString() };
+  const payload = { units, updatedAt: new Date().toISOString() };
+  unreadMedia.set(payload, unread);
+  return payload;
 }

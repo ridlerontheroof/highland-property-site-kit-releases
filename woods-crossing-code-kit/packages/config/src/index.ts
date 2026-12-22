@@ -8,12 +8,15 @@ export interface PropertyConfig {
   contentManifestPath: string;
   property: { name: string; shortName: string; slug: string };
   identity: { canonicalOrigin: string; domains: string[]; legacyOrigins?: string[] };
-  nap: { streetAddress: string; locality: string; region: string; postalCode: string; country: string; phone: string; timezone: string };
+  nap: { streetAddress: string; locality: string; region: string; postalCode: string; country: string; phone: string; phoneDisplay?: string; timezone: string; hours?: Array<{ days: string[]; opens: string; closes: string }> };
+  siteMode?: "live" | "preview";
+  routing?: { urlSet?: "standard" | "legacy" };
+  reviews?: { enabled: boolean; placeId?: string; mapsCid?: string };
   brand: { designDirection: string; tokens: Record<string, unknown> };
-  leasing: { facts: Record<string, unknown> };
-  appfolio: { database: string; propertyName: string; leadSourceDefault: string };
+  leasing: { facts: Record<string, unknown>; applyUrl?: string; residentPortalUrl?: string };
+  appfolio: { database: string; propertyName: string; leadSourceDefault: string; tourUnitName?: string; tourUnitId?: string };
   seo: { defaultTitleSuffix: string; defaultDescription: string; ogSiteName: string };
-  analytics: { ga4MeasurementId: string; utmStorageKey: string };
+  analytics: { gtmContainerId?: string; ga4MeasurementId: string; utmStorageKey: string };
   email: { leasingInbox: string; alertInbox: string; senderAddress: string; senderName?: string };
   secrets: { required: string[]; optional?: string[] };
 }
@@ -43,6 +46,7 @@ const G5_ROSTER = {
   SESSION_SECRET: ["api-server", "property-secret"],
   VITE_API_URL: ["web", "non-secret"],
   VITE_GA4_MEASUREMENT_ID: ["web", "non-secret"],
+  VITE_GTM_CONTAINER_ID: ["web", "non-secret"],
   VITE_UTM_STORAGE_KEY: ["web", "non-secret"],
 } as const;
 

@@ -41,11 +41,12 @@ const staticContracts = [
   ["api-server/src/routes/availability.ts", "getAvailabilitySnapshot"],
   ["api-server/src/routes/leads.ts", "botGuard"],
   ["api-server/src/routes/showings.ts", "showing"],
-  ["web/scripts/prerender.mjs", "sitemap"],
   ["web/scripts/html-to-markdown.mjs", "markdown"],
-  ["web/src/lib/analytics.ts", "gtag"],
+  ["web/src/lib/analytics.ts", "siteTracking"],
   ["web/scripts/watch-postpublish.mjs", "postpublish"],
+  ["scripts/build-selected-web.mjs", "buildAiReadableFiles"],
   ["scripts/build-selected-web.mjs", "check-ai-readable.mjs"],
+  ["scripts/build-selected-web.mjs", "check-built-site.mjs"],
   ["scripts/build-selected-web.mjs", "check-city-rules.mjs"],
   ["web/server/index.mjs", "createLlmsHandler"]
 ];

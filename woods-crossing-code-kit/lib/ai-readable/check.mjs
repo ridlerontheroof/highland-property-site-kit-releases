@@ -20,7 +20,7 @@ async function listFiles(directory) {
   return out;
 }
 
-export async function checkAiReadable({ config, content, siteFacts, publicDir, buildInfo }) {
+export async function checkAiReadable({ config, content, siteFacts, publicDir, buildInfo, draft = false }) {
   const errors = [], origin = siteOrigin(config);
   if (buildInfo.sourceDigest !== sourceDigest({ config, content })) errors.push("the property config or content changed after this build; build the site again");
   const pages = await readBuiltPages({ publicDir, routes: siteFacts.routes, origin });
@@ -58,15 +58,15 @@ export async function checkAiReadable({ config, content, siteFacts, publicDir, b
   }
 
   if (siteFacts.fees) {
-    const feesPage = (await readFile(builtHtmlPath(publicDir, "/fees"), "utf8")).replace(/<!--[\s\S]*?-->/g, "").replace(/&#x27;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&");
+    const feesPage = (await readFile(builtHtmlPath(publicDir, siteFacts.paths.fees), "utf8")).replace(/<!--[\s\S]*?-->/g, "").replace(/&#x27;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&");
     for (const section of siteFacts.fees.sections) for (const { label, value } of section.lines) if (!feesPage.includes(label) || !feesPage.includes(value)) errors.push(`/fees does not show "${label}: ${value}"`);
-    const description = pages.find((page) => page.path === "/fees").description;
+    const description = pages.find((page) => page.path === siteFacts.paths.fees).description;
     if (description.includes("$")) errors.push("/fees description must not contain dollar amounts, which go stale in search results");
   }
 
   const banned = [...(config.seo.competitorNames ?? []), ...(config.seo.bannedTerms ?? [])];
   for (const [name, text] of Object.entries(expected)) {
-    for (const marker of TEMPLATE_MARKERS) { const hit = text.match(marker); if (hit) errors.push(`${name} contains leftover template text "${hit[0].slice(0, 40)}"`); }
+    for (const marker of TEMPLATE_MARKERS) { if (draft && marker.source.includes("CONFIRM")) continue; const hit = text.match(marker); if (hit) errors.push(`${name} contains leftover template text "${hit[0].slice(0, 40)}"`); }
     for (const term of banned) if (new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text)) errors.push(`${name} mentions the banned term "${term}"`);
   }
   return { ok: errors.length === 0, errors, pages: pages.length, files: Object.keys(expected).length };

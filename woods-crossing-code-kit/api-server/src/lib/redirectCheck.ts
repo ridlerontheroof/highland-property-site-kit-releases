@@ -56,12 +56,9 @@ const ERROR_ESCALATION_RUNS = 4;
 /** Max characters of combined script output preserved for logs/alerts. */
 const OUTPUT_TAIL_CHARS = 4000;
 
-const SCRIPT_REL = path.join(
-  "artifacts",
-  process.env.WEB_ARTIFACT_SLUG ?? "property-web",
-  "scripts",
-  "check-legacy-redirects.mjs",
-);
+const SCRIPT_REL = path.join("guards", "check-legacy-redirects.mjs");
+/** The script's exit code for "the site did not answer", which says nothing about the redirects. */
+const EXIT_UNKNOWN = 2;
 
 const dailyClaim = createDailyClaim({
   prefix: "redirectcheck",
@@ -208,7 +205,7 @@ export async function checkLegacyRedirectsOnce(
   }
 
   // --- classify ------------------------------------------------------------
-  const errored = run.exitCode === null;
+  const errored = run.exitCode === null || run.exitCode === EXIT_UNKNOWN;
   if (errored) {
     consecutiveErroredRuns += 1;
     try {
@@ -234,7 +231,7 @@ export async function checkLegacyRedirectsOnce(
 
   let failureSummary: string | null = null;
   let isBlindEscalation = false;
-  if (run.exitCode !== null && run.exitCode !== 0) {
+  if (!errored && run.exitCode !== 0) {
     failureSummary = `check-legacy-redirects.mjs exited ${run.exitCode} — a Google-indexed legacy URL may be soft-404ing into the SPA shell instead of 301-redirecting.`;
   } else if (errored && consecutiveErroredRuns >= ERROR_ESCALATION_RUNS) {
     isBlindEscalation = true;

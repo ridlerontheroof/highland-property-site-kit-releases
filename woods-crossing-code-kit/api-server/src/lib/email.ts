@@ -72,6 +72,18 @@ function encodeHeader(value: string): string {
 }
 
 /**
+ * A display name for an address header. Names come from public forms, so a
+ * name such as `Leasing <someone@example.com>, x` must stay one quoted name
+ * and never become a second address (RFC 5322 quoted-string).
+ */
+export function encodeDisplayName(value: string): string {
+  const safe = sanitizeHeaderValue(value).replace(/[\x01-\x1f\x7f]/g, " ").trim();
+  if (/^[A-Za-z0-9 !#$%&'*+\-/=?^_`{|}~]*$/.test(safe)) return safe;
+  if (/^[\x20-\x7E]*$/.test(safe)) return `"${safe.replace(/(["\\])/g, "\\$1")}"`;
+  return encodeHeader(safe);
+}
+
+/**
  * Assemble the MIME body shared by every branded email:
  * multipart/related wrapping (a) a multipart/alternative text+HTML pair and
  * (b) the property wordmark PNG attached inline via Content-ID.
@@ -122,9 +134,9 @@ function buildRawMessage(lead: LeadNotification): string {
   const { subject, html: htmlBody, text: textBody } = renderLeadNotification(lead);
   const { contentType, body } = buildMimeBody("lead", textBody, htmlBody);
   const headers = [
-    `From: ${encodeHeader(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
+    `From: ${encodeDisplayName(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
     `To: ${LEASING_INBOX_EMAIL}`,
-    `Reply-To: ${encodeHeader(fullName)} <${sanitizeHeaderValue(lead.email)}>`,
+    `Reply-To: ${encodeDisplayName(fullName)} <${sanitizeHeaderValue(lead.email)}>`,
     `Subject: ${encodeHeader(subject)}`,
     "MIME-Version: 1.0",
     `Content-Type: ${contentType}`,
@@ -137,9 +149,9 @@ function buildProspectConfirmationMessage(lead: LeadNotification): string {
   const { subject, html: htmlBody, text: textBody } = renderProspectConfirmation(lead);
   const { contentType, body } = buildMimeBody("confirm", textBody, htmlBody);
   const headers = [
-    `To: ${encodeHeader(fullName)} <${sanitizeHeaderValue(lead.email)}>`,
-    `From: ${encodeHeader(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
-    `Reply-To: ${encodeHeader(PROPERTY_NAME)} <${LEASING_INBOX_EMAIL}>`,
+    `To: ${encodeDisplayName(fullName)} <${sanitizeHeaderValue(lead.email)}>`,
+    `From: ${encodeDisplayName(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
+    `Reply-To: ${encodeDisplayName(PROPERTY_NAME)} <${LEASING_INBOX_EMAIL}>`,
     `Subject: ${encodeHeader(subject)}`,
     "MIME-Version: 1.0",
     `Content-Type: ${contentType}`,
@@ -171,9 +183,9 @@ export async function sendGeneralTourConfirmation(opts: {
     const { subject, html: htmlBody, text: textBody } = renderGeneralTourConfirmation(opts);
     const { contentType, body } = buildMimeBody("tourconfirm", textBody, htmlBody);
     const headers = [
-      `To: ${encodeHeader(fullName)} <${sanitizeHeaderValue(opts.email)}>`,
-      `From: ${encodeHeader(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
-      `Reply-To: ${encodeHeader(PROPERTY_NAME)} <${LEASING_INBOX_EMAIL}>`,
+      `To: ${encodeDisplayName(fullName)} <${sanitizeHeaderValue(opts.email)}>`,
+      `From: ${encodeDisplayName(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
+      `Reply-To: ${encodeDisplayName(PROPERTY_NAME)} <${LEASING_INBOX_EMAIL}>`,
       `Subject: ${encodeHeader(subject)}`,
       "MIME-Version: 1.0",
       `Content-Type: ${contentType}`,
@@ -210,7 +222,7 @@ function buildAlertMessage(
 ): string {
   const { contentType, body } = buildMimeBody(boundaryPrefix, textBody, htmlBody);
   const headers = [
-    `From: ${encodeHeader(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
+    `From: ${encodeDisplayName(PROPERTY_NAME)} <${SENDER_EMAIL}>`,
     `To: ${to}`,
     `Subject: ${encodeHeader(subject)}`,
     "MIME-Version: 1.0",

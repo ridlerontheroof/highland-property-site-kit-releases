@@ -4,11 +4,10 @@ import { FeeTable } from "../components/FeeTable";
 import { NotFound } from "../components/NotFound";
 import { config, siteFacts, verifiedContent } from "../data/generated";
 import { unitsForPlan, useAvailability } from "../lib/availability";
-
-const longDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+import { longDate, planPath } from "../lib/format";
 
 export default function Fees() {
-  const { fees, rentDisclosures } = siteFacts;
+  const { fees, paths, rentDisclosures } = siteFacts;
   const { data, error } = useAvailability(Boolean(fees));
   if (!fees) return <NotFound />;
 
@@ -34,7 +33,7 @@ export default function Fees() {
         <ul className="border rounded-sm divide-y bg-card">
           {verifiedContent.floorPlans.map((plan) => (
             <li key={plan.id} className="px-6 py-4">
-              <Link href={`/floor-plans/${plan.slug}`} className="font-medium text-primary underline">{plan.name}</Link>
+              <Link href={planPath(plan)} className="font-medium text-primary underline">{plan.name}</Link>
               <p className="text-muted-foreground">{startingRent(plan)}</p>
               {rentDisclosures[String(plan.beds)] && <p className="text-sm text-muted-foreground">{rentDisclosures[String(plan.beds)]}</p>}
             </li>
@@ -47,8 +46,8 @@ export default function Fees() {
           <h2 className="text-2xl md:text-3xl font-serif mb-6">{section.heading}</h2>
           <FeeTable label={section.heading} lines={section.lines} />
           {section.note && <p className="mt-4 text-muted-foreground">{section.note}</p>}
-          {section.id === "pets" && siteFacts.pets && (
-            <p className="mt-4"><Link href="/pet-policy" className="text-primary underline">Read the pet policy</Link></p>
+          {section.id === "pets" && paths.petPolicy && (
+            <p className="mt-4"><Link href={paths.petPolicy} className="text-primary underline">Read the pet policy</Link></p>
           )}
         </section>
       ))}
@@ -73,7 +72,7 @@ export default function Fees() {
       <FaqList heading="Questions about costs" faqs={fees.faqs} />
 
       <p className="mt-16 text-sm text-muted-foreground">
-        Confirmed on {longDate(fees.confirmedOn)}. <Link href="/contact" className="text-primary underline">Contact the leasing office</Link> to confirm current terms before you apply.
+        Confirmed on {longDate(fees.confirmedOn)}. <Link href={paths.contact} className="text-primary underline">Contact the leasing office</Link> to confirm current terms before you apply.
       </p>
     </div>
   );

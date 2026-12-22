@@ -11,6 +11,13 @@ await mkdir(dirname(destination), { recursive: true });
 const starter = JSON.parse(await readFile(resolve(root, "config/example-property-config.json"), "utf8"));
 starter.environmentManifestPath = "environment-manifest.json";
 starter.contentManifestPath = "content-manifest.json";
+// The example is an approved fictional property. A new property starts with none of those facts or approvals.
+starter.legal = { status: "draft", confirmationsResolved: false };
+starter.scheduleTour = { enabled: false };
+starter.leasing = { facts: {} };
+delete starter.nap.hours;
+delete starter.analytics.gtmContainerId;
+Object.assign(starter.analytics, { ga4MeasurementId: "G-XXXXXXXXXX", privacyWordingApproved: false });
 await writeFile(destination, JSON.stringify(starter, null, 2) + "\n");
 const manifestDestination = resolve(dirname(destination), "environment-manifest.json");
 const contentDestination = resolve(dirname(destination), "content-manifest.json");

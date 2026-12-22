@@ -25,6 +25,7 @@ import {
   EXTRA_FRAME_SRC_HOSTS,
 } from './csp-property.mjs';
 import { createLlmsHandler, resolveAlias } from './ai-readable.mjs';
+import { addReviewsCsp } from '../../lib/google-reviews/index.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(here, '..', 'dist', 'public');
@@ -34,6 +35,8 @@ if (!fs.existsSync(path.join(publicDir, 'index.html'))) {
   console.error(`Fatal: build output missing at ${publicDir} — run the build first.`);
   process.exit(1);
 }
+
+const buildInfo = JSON.parse(fs.readFileSync(path.resolve(publicDir, '..', 'build-info.json'), 'utf8'));
 
 // ---------------------------------------------------------------------------
 // Rewrite table (exact, non-wildcard). Trailing-slash "from" entries become
@@ -111,8 +114,6 @@ try {
   console.error(`Warning: no plan-redirects.json (${err.code ?? err.message})`);
 }
 
-const knowledgeStub = path.join(publicDir, 'knowledge', 'not-found', 'index.html');
-const floorPlanStub = path.join(publicDir, 'floor-plans', 'not-found', 'index.html');
 const notFoundPage = fs.existsSync(path.join(publicDir, '404.html'))
   ? path.join(publicDir, '404.html')
   : path.join(publicDir, 'index.html');
@@ -309,7 +310,9 @@ app.use((req, res, next) => {
   res.set('X-Frame-Options', 'DENY');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-  res.set(cspHeader, CSP);
+  // Google's review card needs more sources, on that page only.
+  res.set(cspHeader, buildInfo.reviewsPath && req.path === buildInfo.reviewsPath ? addReviewsCsp(CSP) : CSP);
+  if (buildInfo.preview) res.set('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
 
@@ -345,7 +348,7 @@ app.use((req, res, next) => {
     return llmsHandler(req, res, urlPath, () => serveFile(req, res, notFoundPage, 404)).catch(next);
   }
   if (urlPath.endsWith('.md')) {
-    res.set('X-Robots-Tag', 'noindex, follow');
+    if (!buildInfo.preview) res.set('X-Robots-Tag', 'noindex, follow');
     res.set('Vary', 'Accept');
   }
 
@@ -353,7 +356,7 @@ app.use((req, res, next) => {
   if (/\btext\/markdown\b/i.test(String(req.headers.accept ?? '')) && !path.posix.extname(urlPath)) {
     const mdFile = path.join(publicDir, urlPath === '/' ? 'index.md' : `${urlPath.replace(/\/+$/, '')}.md`);
     if (mdFile.startsWith(publicDir) && fs.existsSync(mdFile)) {
-      res.set('X-Robots-Tag', 'noindex, follow');
+      if (!buildInfo.preview) res.set('X-Robots-Tag', 'noindex, follow');
       res.set('Vary', 'Accept');
       return serveFile(req, res, mdFile, 200, mdFile);
     }
@@ -369,10 +372,10 @@ app.use((req, res, next) => {
     return serveFile(req, res, direct, 200, urlPath);
   }
 
-  // Legacy ?plan=<known id> deep links on /available-units
+  // Legacy ?plan=<known id> deep links on the available apartments page
   {
     const bare = urlPath !== '/' && urlPath.endsWith('/') ? urlPath.replace(/\/+$/, '') : urlPath;
-    if (bare === '/available-units' && req.url.includes('?')) {
+    if (bare === buildInfo.unitsPath && req.url.includes('?')) {
       const params = new URLSearchParams(req.url.slice(req.url.indexOf('?') + 1));
       const target = planRedirects.get(params.get('plan') ?? '');
       if (target) {
@@ -425,16 +428,6 @@ app.use((req, res, next) => {
   const indexFile = path.join(publicDir, urlPath, 'index.html');
   if (indexFile.startsWith(publicDir) && fs.existsSync(indexFile)) {
     return serveFile(req, res, indexFile, 200, indexFile);
-  }
-
-  // Unknown /knowledge/* slug → noindex stub
-  if (urlPath.startsWith('/knowledge/') && fs.existsSync(knowledgeStub)) {
-    return serveFile(req, res, knowledgeStub, 404);
-  }
-
-  // Unknown /floor-plans/* slug → noindex stub
-  if (urlPath.startsWith('/floor-plans/') && fs.existsSync(floorPlanStub)) {
-    return serveFile(req, res, floorPlanStub, 404);
   }
 
   return serveFile(req, res, notFoundPage, 404);

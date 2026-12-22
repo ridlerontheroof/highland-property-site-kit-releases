@@ -7,16 +7,14 @@ import { checkAiReadable, lintHardcodedFacts } from "../ai-readable/check.mjs";
 import { buildAiReadableFiles, builtHtmlPath, readBuiltPages, siteOrigin, sourceDigest } from "../ai-readable/generate.mjs";
 import { fetchInventory, insertLiveSection, LIVE_HEADING, renderLiveSection } from "../ai-readable/live.mjs";
 import { buildSiteFacts } from "../site-facts.mjs";
-import { fixture } from "./fixtures.mjs";
-
-const BUILD_DATE = "2030-01-02";
+import { fixture, TODAY } from "./fixtures.mjs";
 
 /** Publish a small stand-in site, run `change` on it, and return what the drift check reports. */
 async function checkSite(change = async () => {}) {
   const publicDir = await mkdtemp(path.join(tmpdir(), "kit-ai-readable-"));
   try {
     const { config, content } = fixture();
-    const siteFacts = buildSiteFacts({ config, content });
+    const siteFacts = buildSiteFacts({ config, content, today: TODAY });
     const feeText = siteFacts.fees.sections.flatMap((section) => section.lines).map((line) => `<li>${line.label} ${line.value}</li>`).join("");
     for (const route of siteFacts.routes) {
       const file = builtHtmlPath(publicDir, route.path);
@@ -24,10 +22,10 @@ async function checkSite(change = async () => {}) {
       await writeFile(file, `<html><head><title>${route.label}</title><meta name="description" content="About ${route.label}"></head><body><main><h1>${route.label}</h1><ul>${route.path === "/fees" ? feeText.replaceAll("'", "&#x27;") : ""}</ul></main></body></html>`);
     }
     const pages = await readBuiltPages({ publicDir, routes: siteFacts.routes, origin: siteOrigin(config) });
-    for (const [name, text] of Object.entries(buildAiReadableFiles({ config, content, siteFacts, pages, buildDate: BUILD_DATE }))) await writeFile(path.join(publicDir, name), text);
-    const site = { config, content, publicDir, buildInfo: { buildDate: BUILD_DATE, sourceDigest: sourceDigest({ config, content }) } };
+    for (const [name, text] of Object.entries(buildAiReadableFiles({ config, content, siteFacts, pages, buildDate: TODAY }))) await writeFile(path.join(publicDir, name), text);
+    const site = { config, content, publicDir, buildInfo: { buildDate: TODAY, sourceDigest: sourceDigest({ config, content }) } };
     await change(site);
-    return (await checkAiReadable({ ...site, siteFacts: buildSiteFacts(site) })).errors.join("\n");
+    return (await checkAiReadable({ ...site, siteFacts: buildSiteFacts({ ...site, today: TODAY }) })).errors.join("\n");
   } finally {
     await rm(publicDir, { recursive: true, force: true });
   }

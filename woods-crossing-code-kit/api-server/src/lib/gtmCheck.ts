@@ -12,9 +12,7 @@ import { mailerConfigured } from "./mailer";
 import { sendGtmCheckAlert } from "./email";
 
 /**
- * Watchdog for GA4 visitor tracking (the always-on twin of the web
- * artifact's `scripts/check-gtm-tracking.mjs`, which the workspace-only
- * postpublish watcher runs).
+ * Watchdog for GA4 visitor tracking. It runs `guards/check-gtm-tracking.mjs`.
  *
  * Google Analytics was silently off for weeks because the GTM container was
  * published EMPTY — gtm.js still loaded, nothing on the site broke, and no
@@ -24,8 +22,7 @@ import { sendGtmCheckAlert } from "./email";
  * missing data.
  *
  * This module periodically runs the real check script as a child process, so
- * there is one implementation of the check (container-ID parse from
- * index.html, expected-measurement-ID guard), not two. The script needs only
+ * there is one implementation of the check, not two. The script needs only
  * Node's global fetch — no Chromium — so it runs fully in the deployed
  * runtime. Note the trigger here is a GTM-side publish (Google Tag Manager),
  * which does NOT restart this server — the 6-hour interval is the real
@@ -35,7 +32,8 @@ import { sendGtmCheckAlert } from "./email";
  *   - Definitive FAIL exit (no/wrong measurement ID, unpublished container)
  *     → outcome `unhealthy`: email alert, at most one per UTC day, deduped
  *     cluster-wide via the shared dailyClaim.
- *   - Spawn/timeout problems → outcome `errored`: ambiguous, logged only,
+ *   - No answer from Google (exit code 2) and spawn/timeout problems →
+ *     outcome `errored`: ambiguous, logged only,
  *     but escalated to an alert after several consecutive runs via a counter
  *     persisted in the shared `email_throttle_counters` table.
  *   - Missing script in the deployed bundle → outcome `unsupported`: logged
@@ -58,12 +56,9 @@ const ERROR_ESCALATION_RUNS = 4;
 /** Max characters of combined script output preserved for logs/alerts. */
 const OUTPUT_TAIL_CHARS = 4000;
 
-const SCRIPT_REL = path.join(
-  "artifacts",
-  process.env.WEB_ARTIFACT_SLUG ?? "property-web",
-  "scripts",
-  "check-gtm-tracking.mjs",
-);
+const SCRIPT_REL = path.join("guards", "check-gtm-tracking.mjs");
+/** The script's exit code for "Google did not answer", which says nothing about the container. */
+const EXIT_UNKNOWN = 2;
 
 const dailyClaim = createDailyClaim({
   prefix: "gtmcheck",
@@ -208,7 +203,7 @@ export async function checkGtmTrackingOnce(
   }
 
   // --- classify ------------------------------------------------------------
-  const errored = run.exitCode === null;
+  const errored = run.exitCode === null || run.exitCode === EXIT_UNKNOWN;
   if (errored) {
     consecutiveErroredRuns += 1;
     try {
@@ -234,11 +229,11 @@ export async function checkGtmTrackingOnce(
 
   let failureSummary: string | null = null;
   let isBlindEscalation = false;
-  if (run.exitCode !== null && run.exitCode !== 0) {
-    failureSummary = `check-gtm-tracking.mjs exited ${run.exitCode} — the published GTM container is missing the GA4 tag (or is unpublished), so visitor tracking is silently OFF.`;
+  if (!errored && run.exitCode !== 0) {
+    failureSummary = `check-gtm-tracking.mjs exited ${run.exitCode} — the published GTM container is missing the GA4 tag, is unpublished, or its IDs are not configured, so visitor tracking may be OFF.`;
   } else if (errored && consecutiveErroredRuns >= ERROR_ESCALATION_RUNS) {
     isBlindEscalation = true;
-    failureSummary = `The GA4 tracking check has failed to complete for ${consecutiveErroredRuns} consecutive runs (${run.error ?? "unknown error"}) — the watchdog has effectively been blind for ~a day.`;
+    failureSummary = `The GA4 tracking check has failed to complete for ${consecutiveErroredRuns} consecutive runs (${run.error ?? "Google did not answer"}) — the watchdog has effectively been blind for ~a day.`;
   }
 
   heartbeat.record(

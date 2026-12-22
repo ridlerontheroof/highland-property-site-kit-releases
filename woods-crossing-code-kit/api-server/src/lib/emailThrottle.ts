@@ -32,7 +32,7 @@ import { logger } from "./logger";
 /** Rolling window used by the in-memory fallback counters. */
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 
-function positiveIntFromEnv(name: string, fallback: number): number {
+export function positiveIntFromEnv(name: string, fallback: number): number {
   const raw = process.env[name];
   if (raw === undefined) return fallback;
   const parsed = Number.parseInt(raw, 10);

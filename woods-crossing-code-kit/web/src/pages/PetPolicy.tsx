@@ -15,7 +15,7 @@ function TextList({ heading, items }: { heading: string; items: string[] }) {
 }
 
 export default function PetPolicy() {
-  const { pets, fees } = siteFacts;
+  const { pets, paths } = siteFacts;
   if (!pets) return <NotFound />;
 
   return (
@@ -31,7 +31,7 @@ export default function PetPolicy() {
         <section className="mb-16">
           <h2 className="text-2xl md:text-3xl font-serif mb-6">Pet fees</h2>
           <FeeTable label="Pet fees" lines={pets.feeLines} />
-          {fees && <p className="mt-4"><Link href="/fees" className="text-primary underline">See all fees and costs</Link></p>}
+          {paths.fees && <p className="mt-4"><Link href={paths.fees} className="text-primary underline">See all fees and costs</Link></p>}
         </section>
       )}
 

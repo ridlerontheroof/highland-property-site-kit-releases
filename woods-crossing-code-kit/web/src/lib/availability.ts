@@ -1,4 +1,6 @@
+/// <reference types="vite/client" />
 import { useQuery } from "@tanstack/react-query";
+import { longDate } from "./format";
 
 export interface AvailableUnit {
   unit: string;
@@ -21,7 +23,15 @@ export interface AvailabilityPayload {
   updatedAt: string;
 }
 
-const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+export const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+/** While the server is still collecting the list, it answers 503 and asks for another try in a few seconds. */
+const RETRIES = 4, RETRY_DELAY_MS = 5000;
+
+/** "Available now" or "Available August 1, 2026". */
+export function availableText(availableOn: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(availableOn)) return `Available ${availableOn}`;
+  return Date.parse(availableOn) <= Date.now() ? "Available now" : `Available ${longDate(availableOn)}`;
+}
 
 export function useAvailability(enabled = true) {
   return useQuery<AvailabilityPayload>({
@@ -32,6 +42,8 @@ export function useAvailability(enabled = true) {
       return res.json();
     },
     enabled,
+    retry: RETRIES,
+    retryDelay: RETRY_DELAY_MS,
   });
 }
 

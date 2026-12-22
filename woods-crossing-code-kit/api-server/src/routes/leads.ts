@@ -9,6 +9,7 @@ import { getAvailabilitySnapshot } from "./availability";
 import { inspectSubmission, withoutBotGuardFields } from "../lib/botGuard";
 import { auditRawSource, auditSourceLabel, DEFAULT_LEAD_SOURCE, sanitizeLeadSource } from "../lib/leadSource";
 import { recordAcceptedSubmission, recordBotRejection } from "../lib/botGuardAlert";
+import { admitPublicIntake } from "../lib/publicIntakeQuota";
 import { reportGuestCardFailure } from "../lib/guestCardAlert";
 
 const router: IRouter = Router();
@@ -64,6 +65,7 @@ router.post("/leads", leadLimiter, async (req, res) => {
   }
 
   const input = parsed.data;
+  if (!(await admitPublicIntake(req, res, "prospect"))) return;
   // Visit-scoped attribution (UTM capture on the web app). Sanitized here —
   // the server is the trust boundary for what reaches AppFolio and the
   // leasing team's screens; anything unexpected falls back to the default.

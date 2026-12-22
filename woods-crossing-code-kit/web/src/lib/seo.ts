@@ -1,261 +1,148 @@
 import { config, siteFacts, verifiedContent } from "../data/generated";
-import type { Faq } from "../data/siteTypes";
+import type { Article, ArticleCollection, Faq, FloorPlan, PageKey } from "../data/siteTypes";
+import { ARTICLE_HUBS } from "./articles";
+import { planPath, planSize } from "./format";
+import { homeFaqs } from "./homeFaqs";
+
+const { paths, routes, pets, fees, residents, legal } = siteFacts;
+const { name } = config.property, { nap, seo } = config;
+const ORIGIN = config.identity.canonicalOrigin.replace(/\/$/, "");
+const COLLECTIONS = Object.keys(ARTICLE_HUBS) as ArticleCollection[];
 
 const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-export interface SeoModel {
-  title: string;
-  description: string;
-  canonical: string;
-  jsonLd: any;
+export interface SeoModel { title: string; description: string; canonical: string; jsonLd: object[] }
+
+/** Title, description and main structured data of one page. `jsonLd` gets its context and address added below. */
+interface PageSeo { title: string; description: string; jsonLd?: Record<string, unknown> }
+
+const provider = {
+  "@type": ["ApartmentComplex", "LocalBusiness"],
+  name,
+  url: ORIGIN,
+  telephone: nap.phone,
+  address: { "@type": "PostalAddress", streetAddress: nap.streetAddress, addressLocality: nap.locality, addressRegion: nap.region, postalCode: nap.postalCode, addressCountry: nap.country },
+  petsAllowed: pets?.accepted,
+  openingHoursSpecification: siteFacts.openingHours ?? undefined,
+};
+
+const faqEntities = (faqs: Faq[]) => faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } }));
+const itemList = (items: object[]) => ({ "@type": "ItemList", itemListElement: items.map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item })) });
+
+function hubSeo(collection: ArticleCollection): PageSeo {
+  const { heading } = ARTICLE_HUBS[collection];
+  return {
+    title: heading,
+    description: `${heading} for ${name}. ${seo.defaultDescription}`,
+    jsonLd: { "@type": "CollectionPage", mainEntity: itemList(verifiedContent[collection].map((article) => ({ url: `${ORIGIN}${paths[collection]}/${article.slug}` }))) },
+  };
 }
 
-const getFloorPlanSlug = (fp: any) => fp.slug || fp.id.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const PAGE_SEO: Record<PageKey, () => PageSeo> = {
+  home: () => ({ title: name, description: verifiedContent.home.description, jsonLd: provider }),
+  availableUnits: () => ({ title: "Available Apartments", description: `Apartments open now at ${name} in ${nap.locality}, with current rent and move-in dates.`, jsonLd: { "@type": "CollectionPage", about: provider } }),
+  floorPlans: () => ({
+    title: "Floor Plans",
+    description: `View available floor plans at ${name}. ${seo.defaultDescription}`,
+    jsonLd: { "@type": "CollectionPage", mainEntity: itemList(verifiedContent.floorPlans.map((plan) => ({ url: `${ORIGIN}${planPath(plan)}` }))) },
+  }),
+  amenities: () => ({
+    title: "Amenities",
+    description: `Amenities at ${name}. ${seo.defaultDescription}`,
+    jsonLd: { "@type": "WebPage", mainEntity: itemList(verifiedContent.amenities.map(({ title, description }) => ({ name: title, description }))) },
+  }),
+  neighborhood: () => ({ title: "Neighborhood", description: `Explore the neighborhood around ${name}.` }),
+  gallery: () => ({
+    title: "Photo Gallery",
+    description: `Photo gallery for ${name}. ${seo.defaultDescription}`,
+    jsonLd: { "@type": "CollectionPage", mainEntity: itemList(verifiedContent.gallery.map(({ src, alt }) => ({ image: `${ORIGIN}${src}`, name: alt }))) },
+  }),
+  fees: () => ({
+    title: "Fees and Costs",
+    // No amounts here: search engines keep showing an old description after a fee changes.
+    description: `What it costs to live at ${name}: rent, monthly charges, deposit, application and move-in fees, parking, storage${pets?.accepted ? ", pets" : ""} and insurance.`,
+    jsonLd: { "@type": "FAQPage", mainEntity: faqEntities(fees?.faqs ?? []) },
+  }),
+  petPolicy: () => ({
+    title: pets!.title,
+    description: pets!.description,
+    jsonLd: { "@type": pets!.faqs.length ? "FAQPage" : "WebPage", about: provider, mainEntity: pets!.faqs.length ? faqEntities(pets!.faqs) : undefined },
+  }),
+  faqs: () => ({ title: "Frequently Asked Questions", description: `FAQs for ${name}. ${seo.defaultDescription}`, jsonLd: { "@type": "FAQPage", mainEntity: faqEntities(siteFacts.faqs) } }),
+  // Google supplies the reviews, so no rating is claimed in structured data.
+  reviews: () => ({ title: "Reviews", description: `Live Google reviews of ${name}, shown without filtering.` }),
+  contact: () => ({ title: "Contact Us", description: `Contact ${name} to schedule a tour or learn more.`, jsonLd: { "@type": "ContactPage", about: provider } }),
+  scheduleTour: () => ({ title: "Schedule a Tour", description: `Choose a time to tour ${name} at ${nap.streetAddress}, ${nap.locality}.` }),
+  residents: () => ({ title: residents!.title, description: residents!.description }),
+  knowledge: () => hubSeo("knowledge"),
+  blog: () => hubSeo("blog"),
+  neighborhoodGuides: () => hubSeo("neighborhoodGuides"),
+  privacy: () => legal.pages.privacy,
+  terms: () => legal.pages.terms,
+  accessibility: () => legal.pages.accessibility,
+  sitemap: () => ({ title: "Sitemap", description: `Every public page on the ${name} website.` }),
+};
+
+const planSeo = (plan: FloorPlan): PageSeo => ({
+  title: `${plan.name} Floor Plan`,
+  description: `${plan.name} floor plan at ${name}: ${planSize(plan)}.`,
+  jsonLd: {
+    "@type": "FloorPlan",
+    isPlanForApartment: provider,
+    numberOfBedrooms: plan.beds,
+    numberOfBathroomsTotal: plan.baths,
+    floorSize: { "@type": "QuantitativeValue", value: plan.sqft, unitCode: "FTK" },
+    image: plan.image && `${ORIGIN}${plan.image}`,
+  },
+});
+
+const articleSeo = (article: Article, collection: ArticleCollection): PageSeo => ({
+  title: article.title,
+  description: article.excerpt,
+  jsonLd: { "@type": ARTICLE_HUBS[collection].schemaType, headline: article.title, description: article.excerpt, articleBody: article.content, publisher: provider },
+});
+
+interface Found extends PageSeo { trail: Array<{ name: string; path: string }>; faqs?: Faq[] }
+
+function findPage(path: string): Found | null {
+  const key = routes.find((route) => route.path === path)?.key;
+  if (key) {
+    const page = PAGE_SEO[key]();
+    return key === "home" ? { ...page, trail: [], faqs: homeFaqs } : { ...page, trail: [{ name: page.title, path }] };
+  }
+  const plan = verifiedContent.floorPlans.find((entry) => planPath(entry) === path);
+  if (plan) return { ...planSeo(plan), trail: [{ name: "Floor Plans", path: paths.floorPlans }, { name: plan.name, path }] };
+  for (const collection of COLLECTIONS) {
+    const hub = paths[collection], article = hub && verifiedContent[collection].find((entry) => `${hub}/${entry.slug}` === path);
+    if (article) return { ...articleSeo(article, collection), trail: [{ name: ARTICLE_HUBS[collection].heading, path: hub }, { name: article.title, path }], faqs: article.faqs };
+  }
+  return null;
+}
 
 export function buildSeo(path: string): SeoModel {
-  const baseCanonical = config.identity.canonicalOrigin.replace(/\/$/, "");
-  const canonical = `${baseCanonical}${path}`;
-
-  let title = "Page not found";
-  let description = config.seo.defaultDescription;
-  let jsonLd: any = null;
-  let type = "WebPage";
-
-  const breadcrumbs = [{ "@type": "ListItem", position: 1, name: "Home", item: baseCanonical }];
-  const addBreadcrumb = (name: string, url: string, pos = 2) => breadcrumbs.push({ "@type": "ListItem", position: pos, name, item: `${baseCanonical}${url}` });
-
-  const propertyAddress = {
-    "@type": "PostalAddress",
-    streetAddress: config.nap.streetAddress,
-    addressLocality: config.nap.locality,
-    addressRegion: config.nap.region,
-    postalCode: config.nap.postalCode,
-    addressCountry: config.nap.country
-  };
-
-  const propertyProvider = {
-    "@type": ["ApartmentComplex", "LocalBusiness"],
-    name: config.property.name,
-    url: baseCanonical,
-    telephone: config.nap.phone,
-    address: propertyAddress,
-    petsAllowed: siteFacts.pets?.accepted
-  };
-
-  const faqEntities = (faqs: Faq[]) => faqs.map((faq) => ({
-    "@type": "Question",
-    name: faq.question,
-    acceptedAnswer: { "@type": "Answer", text: faq.answer }
-  }));
-
-  const article = [...(verifiedContent.knowledge||[]), ...(verifiedContent.blog||[]), ...(verifiedContent.neighborhoodGuides||[])]
-    .find((x: any) => path.endsWith(`/${x.slug}`));
-    
-  const floorPlan = verifiedContent.floorPlans?.find((x: any) => path === `/floor-plans/${getFloorPlanSlug(x)}`);
-
-  if (path === "/") {
-    title = `${config.property.name} ${config.seo.defaultTitleSuffix}`;
-    description = (verifiedContent as any).home?.description || config.seo.defaultDescription;
-    jsonLd = propertyProvider;
-  } else if (path === "/floor-plans") {
-    title = `Floor Plans ${config.seo.defaultTitleSuffix}`;
-    description = `View available floor plans at ${config.property.name}. ${config.seo.defaultDescription}`;
-    addBreadcrumb("Floor Plans", "/floor-plans");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: "Floor Plans",
-      url: canonical,
-      mainEntity: {
-        "@type": "ItemList",
-        itemListElement: verifiedContent.floorPlans?.map((fp, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          url: `${baseCanonical}/floor-plans/${getFloorPlanSlug(fp)}`
-        }))
-      }
-    };
-  } else if (floorPlan) {
-    title = `${floorPlan.name} Floor Plan ${config.seo.defaultTitleSuffix}`;
-    description = `${floorPlan.name} floor plan at ${config.property.name}. ` + (floorPlan.beds !== undefined ? `${floorPlan.beds} Bed, ${floorPlan.baths} Bath` : '');
-    addBreadcrumb("Floor Plans", "/floor-plans", 2);
-    addBreadcrumb(floorPlan.name, `/floor-plans/${getFloorPlanSlug(floorPlan)}`, 3);
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "FloorPlan",
-      name: floorPlan.name,
-      url: canonical,
-      isPlanForApartment: propertyProvider,
-      numberOfBedrooms: floorPlan.beds,
-      numberOfBathroomsTotal: floorPlan.baths,
-      floorSize: floorPlan.sqft ? { "@type": "QuantitativeValue", value: floorPlan.sqft, unitCode: "FTK" } : undefined,
-      image: floorPlan.image ? `${baseCanonical}${floorPlan.image}` : undefined
-    };
-  } else if (path === "/amenities") {
-    title = `Amenities ${config.seo.defaultTitleSuffix}`;
-    description = `Amenities at ${config.property.name}. ${config.seo.defaultDescription}`;
-    addBreadcrumb("Amenities", "/amenities");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "Amenities",
-      url: canonical,
-      mainEntity: {
-        "@type": "ItemList",
-        itemListElement: verifiedContent.amenities?.map((a, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: a.title,
-          description: a.description
-        }))
-      }
-    };
-  } else if (path === "/gallery") {
-    title = `Gallery ${config.seo.defaultTitleSuffix}`;
-    description = `Photo gallery for ${config.property.name}. ${config.seo.defaultDescription}`;
-    addBreadcrumb("Gallery", "/gallery");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: "Gallery",
-      url: canonical,
-      mainEntity: {
-        "@type": "ItemList",
-        itemListElement: verifiedContent.gallery?.map((g, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          image: `${baseCanonical}${g.src}`,
-          name: g.alt
-        }))
-      }
-    };
-  } else if (path === "/faqs") {
-    title = `Frequently Asked Questions ${config.seo.defaultTitleSuffix}`;
-    description = `FAQs for ${config.property.name}. ${config.seo.defaultDescription}`;
-    addBreadcrumb("FAQs", "/faqs");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqEntities(verifiedContent.faqs)
-    };
-  } else if (path === "/fees" && siteFacts.fees) {
-    title = `Fees and Costs ${config.seo.defaultTitleSuffix}`;
-    // No amounts here: search engines keep showing an old description after a fee changes.
-    description = `What it costs to live at ${config.property.name}: rent, monthly charges, deposit, application and move-in fees, parking, storage${siteFacts.pets?.accepted ? ", pets" : ""} and insurance.`;
-    addBreadcrumb("Fees and Costs", "/fees");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      name: "Fees and Costs",
-      url: canonical,
-      mainEntity: faqEntities(siteFacts.fees.faqs)
-    };
-  } else if (path === "/pet-policy" && siteFacts.pets) {
-    title = `${siteFacts.pets.title} ${config.seo.defaultTitleSuffix}`;
-    description = siteFacts.pets.description;
-    addBreadcrumb("Pet Policy", "/pet-policy");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": siteFacts.pets.faqs.length ? "FAQPage" : "WebPage",
-      name: siteFacts.pets.title,
-      url: canonical,
-      about: propertyProvider,
-      mainEntity: siteFacts.pets.faqs.length ? faqEntities(siteFacts.pets.faqs) : undefined
-    };
-  } else if (path === "/knowledge" || path === "/blog" || path === "/neighborhood-guides") {
-    const names: Record<string, string> = { "/knowledge": "Renter Knowledge", "/blog": "Property News", "/neighborhood-guides": "Neighborhood Guides" };
-    title = `${names[path]} ${config.seo.defaultTitleSuffix}`;
-    description = `${names[path]} for ${config.property.name}. ${config.seo.defaultDescription}`;
-    addBreadcrumb(names[path], path);
-    
-    let items: any[] = [];
-    if (path === "/knowledge") items = verifiedContent.knowledge || [];
-    else if (path === "/blog") items = verifiedContent.blog || [];
-    else if (path === "/neighborhood-guides") items = verifiedContent.neighborhoodGuides || [];
-
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: names[path],
-      url: canonical,
-      mainEntity: {
-        "@type": "ItemList",
-        itemListElement: items.map((a, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          url: `${baseCanonical}${path}/${a.slug}`
-        }))
-      }
-    };
-  } else if (article) {
-    const parentPath = path.substring(0, path.lastIndexOf('/'));
-    const parentNames: Record<string, string> = { "/knowledge": "Knowledge", "/blog": "Blog", "/neighborhood-guides": "Neighborhood Guides" };
-    addBreadcrumb(parentNames[parentPath] || "Articles", parentPath, 2);
-    addBreadcrumb(article.title, path, 3);
-    
-    title = `${article.title} ${config.seo.defaultTitleSuffix}`;
-    description = article.excerpt || `${article.title} at ${config.property.name}.`;
-    
-    const articleType = path.startsWith('/blog') ? 'BlogPosting' : 'Article';
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": articleType,
-      headline: article.title,
-      description: article.excerpt,
-      articleBody: article.content,
-      publisher: propertyProvider,
-      url: canonical
-    };
-  } else if (path === "/contact") {
-    title = `Contact Us ${config.seo.defaultTitleSuffix}`;
-    description = `Contact ${config.property.name} to schedule a tour or learn more.`;
-    addBreadcrumb("Contact", "/contact");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "ContactPage",
-      name: "Contact Us",
-      url: canonical
-    };
-  } else if (path === "/neighborhood") {
-    title = `Neighborhood ${config.seo.defaultTitleSuffix}`;
-    description = `Explore the neighborhood around ${config.property.name}.`;
-    addBreadcrumb("Neighborhood", "/neighborhood");
-    jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "Neighborhood",
-      url: canonical
-    };
+  const canonical = `${ORIGIN}${path}`, page = findPage(path);
+  if (!page) return { title: "Page not found", description: seo.defaultDescription, canonical, jsonLd: [] };
+  const context = { "@context": "https://schema.org" };
+  const jsonLd: object[] = [{ ...context, "@type": "WebPage", name: page.title, url: canonical, ...page.jsonLd }];
+  if (page.faqs?.length) jsonLd.push({ ...context, "@type": "FAQPage", mainEntity: faqEntities(page.faqs) });
+  if (page.trail.length) {
+    const crumbs = [{ name: "Home", path: "" }, ...page.trail];
+    jsonLd.push({ ...context, "@type": "BreadcrumbList", itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: `${ORIGIN}${crumb.path}` })) });
   }
-
-  // Inject BreadcrumbList if not home and jsonLd exists
-  if (path !== "/" && jsonLd) {
-    const breadcrumbJsonLd = {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: breadcrumbs
-    };
-    jsonLd = [jsonLd, breadcrumbJsonLd];
-  } else if (path === "/" && !jsonLd) {
-     jsonLd = propertyProvider;
-  } else if (path === "/" && jsonLd) {
-     jsonLd = { "@context": "https://schema.org", ...jsonLd };
-  }
-
-  return { title, description, canonical, jsonLd };
+  return { title: `${page.title} ${seo.defaultTitleSuffix}`, description: page.description, canonical, jsonLd };
 }
 
-export function renderHeadTags(model: SeoModel) {
-  const ldStr = model.jsonLd ? `<script type="application/ld+json">${JSON.stringify(model.jsonLd).replace(/</g,"\\u003c")}</script>` : '';
-  return `<title>${esc(model.title)}</title>
-<meta name="description" content="${esc(model.description)}">
-<link rel="canonical" href="${esc(model.canonical)}">
-<meta property="og:title" content="${esc(model.title)}">
-<meta property="og:description" content="${esc(model.description)}">
-<meta property="og:url" content="${esc(model.canonical)}">
+export function renderHeadTags({ title, description, canonical, jsonLd }: SeoModel) {
+  return `<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(canonical)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(canonical)}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(seo.ogSiteName)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(model.title)}">
-<meta name="twitter:description" content="${esc(model.description)}">
-${ldStr}`;
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+${jsonLd.length ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}`;
 }

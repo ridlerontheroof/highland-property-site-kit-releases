@@ -17,9 +17,9 @@ function unitLine(unit, rentDisclosures) {
 }
 
 /** `inventory` is `{ units, updatedAt }`, or null when the live list could not be read. */
-export function renderLiveSection(inventory, { origin, rentDisclosures = {} }) {
-  const contact = `${origin}/contact`;
-  if (!inventory) return `${LIVE_HEADING}\n\nThe live apartment list is temporarily unavailable. This does not mean that no apartments are available. Check ${origin}/floor-plans or contact the leasing office: ${contact}`;
+export function renderLiveSection(inventory, { origin, contactPath, unitsPath, rentDisclosures = {} }) {
+  const contact = `${origin}${contactPath}`;
+  if (!inventory) return `${LIVE_HEADING}\n\nThe live apartment list is temporarily unavailable. This does not mean that no apartments are available. Check ${origin}${unitsPath} or contact the leasing office: ${contact}`;
   if (inventory.units.length === 0) return `${LIVE_HEADING}\n\nNo apartments are listed right now. Contact the leasing office to join the waitlist: ${contact}`;
   return `${LIVE_HEADING}\n\n${inventory.units.map((unit) => unitLine(unit, rentDisclosures)).join("\n")}\n\nUpdated: ${inventory.updatedAt}`;
 }

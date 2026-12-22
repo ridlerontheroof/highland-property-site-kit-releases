@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import type { Logger } from "pino";
+import { sitePath } from "./siteRoutes";
 import { logger as defaultLogger } from "./logger";
 import { announceWatchdogStarted } from "./startupSummary";
 import { createDailyClaim } from "./dailyClaim";
@@ -177,7 +178,7 @@ async function fetchText(
 export function parseKnowledgeSlugs(sitemapXml: string): string[] {
   const slugs = new Set<string>();
   const re = new RegExp(
-    `${SITE.replace(/[/.]/g, "\\$&")}/knowledge/([a-z0-9-]+)`,
+    `${`${SITE}${sitePath("knowledge")}`.replace(/[/.]/g, "\\$&")}/([a-z0-9-]+)`,
     "g",
   );
   for (let m; (m = re.exec(sitemapXml)); ) slugs.add(m[1]!);
@@ -205,7 +206,7 @@ export function evaluateKnowledgePage(
   status: number,
   body: string,
 ): string | null {
-  const url = `${SITE}/knowledge/${slug}`;
+  const url = `${SITE}${sitePath("knowledge")}/${slug}`;
   if (status !== 200) return `${url}: HTTP ${status}`;
   const canonical = `${url}`;
   if (
@@ -262,7 +263,7 @@ export async function runKnowledgeChecks(
   // --- Sampled article pages ----------------------------------------------
   const sample = sampleSlugs(slugs);
   for (const slug of sample) {
-    const url = `${SITE}/knowledge/${slug}`;
+    const url = `${SITE}${sitePath("knowledge")}/${slug}`;
     checkedCount++;
     try {
       const { status, body } = await fetchText(url, fetchImpl);
@@ -280,16 +281,16 @@ export async function runKnowledgeChecks(
   // --- Knowledge index -----------------------------------------------------
   checkedCount++;
   try {
-    const { status, body } = await fetchText(`${SITE}/knowledge`, fetchImpl);
-    if (status !== 200) failures.push(`${SITE}/knowledge: HTTP ${status}`);
+    const { status, body } = await fetchText(`${SITE}${sitePath("knowledge")}`, fetchImpl);
+    if (status !== 200) failures.push(`${SITE}${sitePath("knowledge")}: HTTP ${status}`);
     else if (!/<title>[^<]*Knowledge/i.test(body)) {
       failures.push(
-        `${SITE}/knowledge: index page <title> does not mention Knowledge — SPA fallback?`,
+        `${SITE}${sitePath("knowledge")}: index page <title> does not mention Knowledge — SPA fallback?`,
       );
     }
   } catch (err) {
     fetchErrors.push(
-      `${SITE}/knowledge: fetch error: ${(err as Error).message}`,
+      `${SITE}${sitePath("knowledge")}: fetch error: ${(err as Error).message}`,
     );
   }
 

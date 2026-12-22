@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import type { Logger } from "pino";
+import { sitePath } from "./siteRoutes";
 import { logger as defaultLogger } from "./logger";
 import { announceWatchdogStarted } from "./startupSummary";
 import { createDailyClaim } from "./dailyClaim";
@@ -101,7 +102,7 @@ async function fetchText(
 export function parseFloorPlanSlugs(sitemapXml: string): string[] {
   const slugs = new Set<string>();
   const re = new RegExp(
-    `${SITE.replace(/[/.]/g, "\\$&")}/floor-plans/([a-z0-9-]+)`,
+    `${`${SITE}${sitePath("floorPlans")}`.replace(/[/.]/g, "\\$&")}/([a-z0-9-]+)`,
     "g",
   );
   for (let m; (m = re.exec(sitemapXml)); ) slugs.add(m[1]!);
@@ -129,7 +130,7 @@ export function evaluateFloorPlanPage(
   status: number,
   body: string,
 ): string | null {
-  const url = `${SITE}/floor-plans/${slug}`;
+  const url = `${SITE}${sitePath("floorPlans")}/${slug}`;
   if (status !== 200) return `${url}: HTTP ${status}`;
   const canonical = url;
   if (
@@ -185,31 +186,31 @@ export async function runFloorPlanChecks(
   // --- Hub page (/floor-plans) ---------------------------------------------
   checkedCount++;
   try {
-    const { status, body } = await fetchText(`${SITE}/floor-plans`, fetchImpl);
-    if (status !== 200) failures.push(`${SITE}/floor-plans: HTTP ${status}`);
+    const { status, body } = await fetchText(`${SITE}${sitePath("floorPlans")}`, fetchImpl);
+    if (status !== 200) failures.push(`${SITE}${sitePath("floorPlans")}: HTTP ${status}`);
     else {
-      const canonical = `${SITE}/floor-plans`;
+      const canonical = `${SITE}${sitePath("floorPlans")}`;
       if (
         !body.includes(`rel="canonical" href="${canonical}"`) &&
         !body.includes(`href="${canonical}" rel="canonical"`)
       ) {
         failures.push(
-          `${SITE}/floor-plans: canonical link missing or wrong — likely serving the SPA fallback (broken artifact.toml rewrite).`,
+          `${SITE}${sitePath("floorPlans")}: canonical link missing or wrong — likely serving the SPA fallback (broken artifact.toml rewrite).`,
         );
       } else if (!/"@type":\s*"ItemList"/.test(body)) {
-        failures.push(`${SITE}/floor-plans: ItemList JSON-LD missing.`);
+        failures.push(`${SITE}${sitePath("floorPlans")}: ItemList JSON-LD missing.`);
       }
     }
   } catch (err) {
     fetchErrors.push(
-      `${SITE}/floor-plans: fetch error: ${(err as Error).message}`,
+      `${SITE}${sitePath("floorPlans")}: fetch error: ${(err as Error).message}`,
     );
   }
 
   // --- Sampled slug pages ----------------------------------------------------
   const sample = sampleSlugs(slugs);
   for (const slug of sample) {
-    const url = `${SITE}/floor-plans/${slug}`;
+    const url = `${SITE}${sitePath("floorPlans")}/${slug}`;
     checkedCount++;
     try {
       const { status, body } = await fetchText(url, fetchImpl);
@@ -222,7 +223,7 @@ export async function runFloorPlanChecks(
 
   // --- Unknown slug → not-found stub with a REAL 404 (soft-404 guard) --------
   checkedCount++;
-  const notFoundUrl = `${SITE}/floor-plans/this-slug-does-not-exist-check`;
+  const notFoundUrl = `${SITE}${sitePath("floorPlans")}/this-slug-does-not-exist-check`;
   try {
     const { status, body } = await fetchText(notFoundUrl, fetchImpl);
     if (status !== 404) {

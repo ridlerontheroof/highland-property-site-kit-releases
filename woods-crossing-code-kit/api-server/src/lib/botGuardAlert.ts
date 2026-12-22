@@ -121,7 +121,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 2026-08-04 week-of-traffic re-check would have been impossible with a
  * tight sweep and the previous 2-day expiry. Do not shorten below ~30 days.
  */
-export const DAILY_COUNTER_RETENTION_DAYS = 45;
+export const DAILY_COUNTER_RETENTION_DAYS = 180;
 
 function utcDay(now: number): string {
   return new Date(now).toISOString().slice(0, 10);

@@ -9,4 +9,24 @@ const {configureDatabaseForTests}=await import("../packages/db/src/index.ts"); c
 const sends=[]; const {setMailTransportForTests}=await import("../api-server/src/lib/mailer.ts"); setMailTransportForTests(async(raw,to)=>{sends.push({raw,to})});
 let guestCardAttempts=0;const {setGuestCardAttemptForTests}=await import("../api-server/src/routes/leads.ts");setGuestCardAttemptForTests(async()=>{guestCardAttempts++;return true});
 const {default:app}=await import("../api-server/src/app.ts"); const server=app.listen(0,"127.0.0.1"); await new Promise(r=>server.once("listening",r));
-try{const port=server.address().port;const response=await fetch(`http://127.0.0.1:${port}/api/leads`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({type:"tour",unit:"101",firstName:"Ada",lastName:"Tester",email:"ada@example.invalid",phone:"555-0100",message:"Integration",elapsedMs:5000})});if(response.status!==201)throw new Error(`accepted lead returned ${response.status}: ${await response.text()}`);await new Promise(r=>setTimeout(r,50));const rows=(await pool.query("select * from leads where email=$1",["ada@example.invalid"])).rows;if(rows.length!==1)throw new Error("accepted lead was not persisted");if(sends.length<2||guestCardAttempts!==1)throw new Error("notification/guest-card asynchronous routing was not attempted");process.stdout.write("accepted-lead integration passed: selected runtime, G5, persistence, notification, guest-card\n")}finally{await new Promise(r=>server.close(r));await pool.end();await rm(selectedTemp,{recursive:true,force:true})}
+const lead=(fields={})=>fetch(`http://127.0.0.1:${server.address().port}/api/leads`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({type:"tour",unit:"101",firstName:"Ada",lastName:"Tester",email:"ada@example.invalid",phone:"555-0100",message:"Integration",elapsedMs:5000,...fields})});
+const saved=async()=>(await pool.query("select * from leads")).rows.length, settle=()=>new Promise(r=>setTimeout(r,50));
+try{
+  const response=await lead();
+  if(response.status!==201)throw new Error(`accepted lead returned ${response.status}: ${await response.text()}`);
+  await settle();
+  if(await saved()!==1)throw new Error("accepted lead was not persisted");
+  if(sends.length<2||guestCardAttempts!==1)throw new Error("notification/guest-card asynchronous routing was not attempted");
+
+  // An incomplete request must not use up a place in the daily limit.
+  if((await lead({phone:""})).status!==400)throw new Error("incomplete lead was accepted");
+  // A name that looks like an address must stay one quoted name, with one recipient.
+  if((await lead({firstName:"Eve <eve@evil.invalid>,",lastName:"X"})).status!==201)throw new Error("second lead was refused");
+  await settle();
+  const headers=sends.map(({raw})=>raw.split(/\r?\n\r?\n/)[0]).join("\n");
+  if(!headers.includes('"Eve <eve@evil.invalid>, X" <ada@example.invalid>'))throw new Error("a visitor's name was not quoted in the email headers");
+
+  const { count }=(await pool.query("select * from email_throttle_counters")).rows.find(({key})=>key.startsWith("public-intake:prospect:"));
+  if(count!==2)throw new Error("the daily intake counter is wrong");
+process.stdout.write("accepted-lead integration passed: selected runtime, G5, persistence, notification, guest-card, quoted names, daily count\n");
+}finally{await new Promise(r=>server.close(r));await pool.end();await rm(selectedTemp,{recursive:true,force:true})}

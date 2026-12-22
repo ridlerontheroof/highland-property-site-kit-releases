@@ -40,6 +40,7 @@ import {
 import { detectNearTermSkip, detectSlotFormatDrift } from "../lib/showingFormatAlert";
 import { recordSlotsFetchFailure } from "../lib/showingSlotsFailureAlert";
 import { auditRawSource, auditSourceLabel, sanitizeLeadSource } from "../lib/leadSource";
+import { admitPublicIntake } from "../lib/publicIntakeQuota";
 import { sendGeneralTourConfirmation } from "../lib/email";
 
 const router: IRouter = Router();
@@ -217,6 +218,7 @@ router.post("/showings/contact", showingLimiter, async (req, res) => {
       res.status(409).json({ error: "idv_required", hostedUrl: hostedShowingsUrl(listableUid) });
       return;
     }
+    if (!(await admitPublicIntake(req, res, "prospect"))) return;
     const source = sanitizeLeadSource(input.source);
     // Attribution audit line (one per booking attempt, PII-safe: raw values
     // that look like emails/phone numbers are redacted): what the browser
@@ -310,6 +312,7 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
       res.status(409).json({ error: "slot_taken", hostedUrl: hostedShowingsUrl(listableUid) });
       return;
     }
+    if (!(await admitPublicIntake(req, res, "booking"))) return;
     const booked = await bookShowing({
       listableUid,
       guestCardId: input.guestCardId,

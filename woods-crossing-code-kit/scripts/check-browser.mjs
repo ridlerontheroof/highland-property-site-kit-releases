@@ -1,0 +1,105 @@
+// Opens the finished build in Chromium and checks what only a browser can show. Optional:
+// it needs Playwright (`npm install -g playwright`), so it is not part of the release checks.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { loadSelected, root } from "./lib-selected-property.mjs";
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright")); } catch { throw new Error("check:browser needs Playwright. Install it, or set NODE_PATH to a folder that has it."); }
+
+const PORT = 4560, SITE = `http://127.0.0.1:${PORT}`;
+const { config, siteFacts } = await loadSelected();
+const { routes, paths, residents, reviews } = siteFacts;
+// Pages call the API at the address the build was given (VITE_API_URL). Answer those calls here.
+const units = [{ unit: "101", bedrooms: 1, bathrooms: 1, sqft: 700, rent: 1500, availableOn: "2030-01-05", photoUrl: null, listingUrl: null, videoUrl: null, photos: [], details: [], marketingTitle: null, description: null }];
+const answers = { "/api/availability": { units, updatedAt: new Date().toISOString() }, "/api/reviews/config": { enabled: false, mapsKey: null }, "/api/showings/slots": { days: [] } };
+const api = createServer((_req, res) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(answers["/api/availability"])); }).listen(PORT + 1, "127.0.0.1");
+const server = spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, PORT: String(PORT), VITE_API_URL: `http://127.0.0.1:${PORT + 1}` }, stdio: "ignore" });
+const browser = await chromium.launch();
+const problems = [];
+
+async function open(width, options = {}) {
+  const page = await browser.newPage({ viewport: { width, height: 800 }, ...options });
+  page.on("console", (message) => { if (message.type() === "error") problems.push(`${page.url()} at ${width}px: ${message.text().slice(0, 300)}`); });
+  page.on("pageerror", (error) => problems.push(`${page.url()} at ${width}px: ${error.message.slice(0, 300)}`));
+  await page.route("**/api/**", (route) => {
+    const body = answers[new URL(route.request().url()).pathname];
+    return body ? route.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } }) : route.fulfill({ status: 503, json: {} });
+  });
+  await page.route(/googletagmanager\.com|google\.com\/maps/, (route) => route.fulfill({ body: "", contentType: "text/html" }));
+  return page;
+}
+
+try {
+  for (let i = 0; ; i++) {
+    try { await fetch(SITE); break; } catch (error) { if (i > 80) throw error; await new Promise((done) => setTimeout(done, 50)); }
+  }
+
+  for (const options of [{}, { reducedMotion: "reduce" }]) {
+    const page = await open(1280, options);
+    for (const { path } of routes) {
+      await page.goto(SITE + path, { waitUntil: "networkidle" });
+      assert.equal(await page.locator("h1").count(), 1, `${path} after the page starts`);
+    }
+    await page.close();
+  }
+
+  for (const width of [1280, 1440]) {
+    const page = await open(width);
+    await page.goto(SITE);
+    const bar = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('header nav[aria-label="Main"] > a')].map((link) => ({ text: link.textContent, ...link.getBoundingClientRect().toJSON() }));
+      return { links, overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.ok(bar.links.every(({ height }) => height > 0), `the nav bar is hidden at ${width}px`);
+    assert.equal(bar.overflow, 0, `the page scrolls sideways at ${width}px`);
+    const middles = bar.links.map(({ top, height }) => top + height / 2);
+    assert.ok(Math.max(...middles) - Math.min(...middles) < 2 && bar.links.every(({ height }) => height < 48), `the nav bar wraps at ${width}px`);
+    if (residents) assert.ok(bar.links.at(-2).text.includes(residents.navLabel), "the resident portal is not the last link in the nav bar");
+    await page.close();
+  }
+
+  const phone = await open(390);
+  await phone.goto(SITE, { waitUntil: "networkidle" });
+  assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "the page scrolls sideways on a phone");
+  await phone.getByTestId("button-menu").click();
+  const menu = phone.locator('nav[aria-label="Menu"]');
+  if (residents) {
+    const portal = menu.getByRole("link", { name: residents.navLabel });
+    assert.ok(await portal.isVisible());
+    assert.equal(await portal.getAttribute("href"), residents.portalUrl);
+  }
+  await phone.keyboard.press("Escape");
+  assert.equal(await menu.isVisible(), false, "Escape does not close the menu");
+  await phone.close();
+
+  const page = await open(1280);
+  await page.goto(SITE + paths.privacy, { waitUntil: "networkidle" });
+  await page.evaluate(() => scrollTo({ top: 900, behavior: "instant" }));
+  await page.waitForTimeout(200);
+  await page.locator(`header a[href="${paths.contact}"]`).first().click();
+  await page.waitForURL(SITE + paths.contact);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => scrollY), 0, "a link must open the new page at the top");
+  await page.getByTestId("button-submit-lead").click();
+  assert.ok(await page.locator("form [aria-invalid=true]").count() > 0, "the contact form does not work after the page starts");
+  await page.goBack();
+  await page.waitForTimeout(500);
+  assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) < 5, "Back must return to the same place");
+  if (reviews) {
+    await page.goto(SITE + paths.reviews, { waitUntil: "networkidle" });
+    await page.locator('[data-reviews-state="failed"]').waitFor();
+  }
+  await page.close();
+
+  assert.deepEqual([...new Set(problems)], [], "browser errors");
+  process.stdout.write(`browser checks passed: ${routes.length} pages for ${config.property.slug}\n`);
+} finally {
+  await browser.close();
+  server.kill("SIGTERM");
+  api.close();
+}

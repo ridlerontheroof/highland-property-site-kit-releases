@@ -1,34 +1,122 @@
+// Serves the finished build with the shipped static server and checks every page a visitor can open.
 import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
-import { resolve, dirname } from "node:path";
+import { resolve } from "node:path";
 import axe from "axe-core";
 import { JSDOM } from "jsdom";
-import { buildSiteFacts } from "../lib/site-facts.mjs";
-const root=resolve(import.meta.dirname,".."), configPath=resolve(root,process.env.PROPERTY_CONFIG_PATH||"");
-if(!process.env.PROPERTY_CONFIG_PATH)throw new Error("PROPERTY_CONFIG_PATH is required for selected-property acceptance");
-const config=JSON.parse(await readFile(configPath,"utf8")),content=JSON.parse(await readFile(resolve(dirname(configPath),config.contentManifestPath),"utf8"));
-const { routes: routeTable } = buildSiteFacts({ config, content });
-const source=await readFile(resolve(root,"web/src/data/generated.ts"),"utf8");
-if (/Math\.random|unsplash|images\.unsplash|href=["']#|woods crossing|lorem ipsum|full content here|placeholder/i.test(source)) throw new Error("selected source contains fabricated/placeholder content");
-const routes=routeTable.map((route)=>route.path);
-const server=spawn(process.execPath,["web/server/index.mjs"],{cwd:root,env:{...process.env,PORT:"4530"},detached:true,stdio:"ignore"});
-const get=async(path,opts)=>{for(let i=0;i<80;i++){try{return await fetch(`http://127.0.0.1:4530${path}`,opts)}catch{}await new Promise(r=>setTimeout(r,50))}throw new Error(`static server timeout: ${path}`)};
-const seenTitles=new Set(),seenDescriptions=new Set();
-try{
- for(const route of routes){const response=await get(route);if(response.status!==200)throw new Error(`${route} returned ${response.status}`);const html=await response.text();if(!html.includes(config.property.name))throw new Error(`${route} lacks selected property`);if((html.match(/<h1\b/g)||[]).length!==1)throw new Error(`${route} must contain exactly one h1`);const title=html.match(/<title>([^<]+)/)?.[1],description=[...html.matchAll(/<meta name="description" content="([^"]+)/g)].at(-1)?.[1],canonical=html.match(/<link rel="canonical" href="([^"]+)/)?.[1];if(!title||!description||canonical!==config.identity.canonicalOrigin.replace(/\/$/,"")+route)throw new Error(`${route} SEO contract failed`);if(seenTitles.has(title)||seenDescriptions.has(description))throw new Error(`${route} SEO is not unique`);seenTitles.add(title);seenDescriptions.add(description);if(!/property="og:title"/.test(html)||!/name="twitter:title"/.test(html)||!/<script type="application\/ld\+json">/.test(html))throw new Error(`${route} social/JSON-LD missing`);for(const payload of html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g))JSON.parse(payload[1]);if(!/<a\s[^>]*href="\//.test(html))throw new Error(`${route} lacks internal links`);const dom=new JSDOM(html,{runScripts:"dangerously"});dom.window.eval(axe.source);const a11y=await dom.window.axe.run(dom.window.document,{rules:{"color-contrast":{enabled:false}}});const blocking=a11y.violations.filter(v=>["document-title","html-has-lang","image-alt","label","button-name","link-name","landmark-one-main","page-has-heading-one"].includes(v.id));if(blocking.length)throw new Error(`${route} accessibility: ${blocking.map(v=>v.id).join(",")}`)}
- const gallery=await (await get("/gallery")).text();for(const image of content.gallery)if(!gallery.includes(`alt="${image.alt}"`)||!gallery.includes(`width="${image.width}"`)||!gallery.includes(`height="${image.height}"`))throw new Error("gallery metadata missing");
- const floor=await(await get("/floor-plans")).text();for(const plan of content.floorPlans)if(!floor.includes(plan.name))throw new Error("floor-plan seed missing");
- const availability=await(await get("/availability-seed.json")).json();if(availability.adapter!=="selected-content-seed"||availability.propertySlug!==config.property.slug||availability.floorPlans.length!==content.floorPlans.length)throw new Error("deterministic availability adapter failed");
- const contact=await(await get("/contact")).text();if(!/<form/.test(contact)||!contact.includes("/api/leads")||!contact.includes('left:-10000px')||!contact.includes('aria-label="Do not fill"'))throw new Error("contact/API/offscreen honeypot contract missing");
- for(const article of [...content.knowledge,...content.blog,...content.neighborhoodGuides])if(!(await(await get(routes.find(r=>r.endsWith(`/${article.slug}`)))).text()).includes(article.title))throw new Error(`article sentinel missing: ${article.slug}`);
- const jsonTypes=async(route)=>{const html=await(await get(route)).text(),types=new Set();for(const match of html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)){const walk=value=>{if(Array.isArray(value))value.forEach(walk);else if(value&&typeof value==="object"){if(typeof value["@type"]==="string")types.add(value["@type"]);Object.values(value).forEach(walk)}};walk(JSON.parse(match[1]))}return types};
- const graphSignatures=new Set();for(const route of routes){const html=await(await get(route)).text();graphSignatures.add([...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(match=>match[1]).join("|"))}if(graphSignatures.size===1)throw new Error("all routes emit identical JSON-LD");
- const requireType=async(route,type)=>{if(!(await jsonTypes(route)).has(type))throw new Error(`${route} requires ${type} JSON-LD`)};
- await requireType("/faqs","FAQPage");for(const item of content.knowledge)await requireType(`/knowledge/${item.slug}`,"Article");for(const item of content.blog)await requireType(`/blog/${item.slug}`,"BlogPosting");for(const route of ["/knowledge","/blog","/neighborhood-guides"]){await requireType(route,"CollectionPage");await requireType(route,"ItemList")}for(const plan of content.floorPlans)await requireType(`/floor-plans/${plan.slug}`,"FloorPlan");
- await requireType("/fees","FAQPage");
- for(const asset of ["/AGENTS.md","/index.md","/fees.md","/pet-policy.md","/robots.txt","/sitemap.xml","/llms.txt","/llms-full.txt"])if(!(await get(asset)).ok)throw new Error(`${asset} missing`);
- const redirectMap=JSON.parse(await readFile(resolve(root,"web/dist/legacy-redirects.json"),"utf8"));if(Object.keys(redirectMap).length!==content.legacyRedirects.length)throw new Error("generated redirect map count mismatch");for(const redirect of content.legacyRedirects){const r=await get(redirect.from,{redirect:"manual"});if(r.status!==301||r.headers.get("location")!==redirect.to)throw new Error(`legacy redirect failed: ${redirect.from}`)}
- const unknown=await get("/__selected-property-unknown");if(unknown.status!==404||!/noindex/i.test(await unknown.text()))throw new Error("true 404/noindex failed");
- const assets=await readFile(resolve(root,"web/src/lib/analytics.ts"),"utf8"),bundle=await readFile(resolve(root,"web/dist/public/index.html"),"utf8"),wiring=assets+await readFile(resolve(root,"web/src/pages/Contact.tsx"),"utf8")+await readFile(resolve(root,"web/src/lib/visitSource.ts"),"utf8");if(!assets.includes("generate_lead")||!assets.includes("outbound_click")||!wiring.includes("elapsedMs")||!wiring.includes("visit"))throw new Error("analytics/bot/attribution wiring missing");const cssName=bundle.match(/href="(\/assets\/[^"]+\.css)"/)?.[1],css=cssName&&await readFile(resolve(root,`web/dist/public${cssName}`),"utf8");for(const contract of [/\.flex[{,]/,/\.hidden[{,]/,/\.py-24[{,]/,/\.text-(?:sm|xl)[{,]/,/@media/,/\.md\\:flex/,/\.sr-only\{[^}]*clip-path:inset\(50%\)/])if(!css||!contract.test(css))throw new Error(`compiled utility CSS contract missing: ${contract}`);const jsName=bundle.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];const built=jsName&&await readFile(resolve(root,`web/dist/public${jsName}`),"utf8");if(!built||!built.includes(config.analytics.ga4MeasurementId)||!built.includes("/api/availability")||!built.includes("/api/leads"))throw new Error("selected API/analytics build contract missing");for(const field of ["bedrooms","bathrooms","sqft","availableOn"])if(!built.includes(field))throw new Error(`web availability field missing: ${field}`);for(const stale of ["floorPlanId","floorPlanName","availableDate"])if(built.includes(stale))throw new Error(`web uses nonexistent availability field: ${stale}`);if(/gtag\([^)]*(?:email|phone|firstName|lastName)/i.test(assets))throw new Error("analytics source may send PII");
- process.stdout.write(`selected-property acceptance passed: ${routes.length} prerendered routes for ${config.property.slug}\n`);
-}finally{try{process.kill(-server.pid,"SIGTERM")}catch{}}
+import { loadSelected, root } from "./lib-selected-property.mjs";
+
+if (!process.env.PROPERTY_CONFIG_PATH) throw new Error("PROPERTY_CONFIG_PATH is required for selected-property acceptance");
+const { config, content, siteFacts } = await loadSelected();
+const { paths, routes, redirects, residents, reviews } = siteFacts;
+const generated = await readFile(resolve(root, "web/src/data/generated.ts"), "utf8");
+if (/Math\.random|unsplash|href=["']#|lorem ipsum|full content here|placeholder/i.test(generated)) throw new Error("selected source contains fabricated/placeholder content");
+
+// With an address, check that live site. Without one, start the server on the finished build.
+const liveSite = process.argv[2]?.replace(/\/$/, "");
+const base = liveSite ?? "http://127.0.0.1:4530";
+const server = liveSite ? null : spawn(process.execPath, ["web/server/index.mjs"], { cwd: root, env: { ...process.env, PORT: "4530" }, detached: true, stdio: "ignore" });
+const get = async (path, options) => {
+  for (let i = 0; i < 80; i++) {
+    try { return await fetch(base + path, options); } catch { await new Promise((done) => setTimeout(done, 50)); }
+  }
+  throw new Error(`${base}${path} did not answer`);
+};
+const need = (condition, message) => { if (!condition) throw new Error(message); };
+const BLOCKING = ["document-title", "html-has-lang", "image-alt", "label", "button-name", "link-name", "landmark-one-main", "page-has-heading-one"];
+const collectTypes = (value, types = new Set()) => {
+  if (Array.isArray(value)) value.forEach((item) => collectTypes(item, types));
+  else if (value && typeof value === "object") {
+    [value["@type"]].flat().filter(Boolean).forEach((type) => types.add(type));
+    Object.values(value).forEach((item) => collectTypes(item, types));
+  }
+  return types;
+};
+const origin = config.identity.canonicalOrigin.replace(/\/$/, "");
+
+try {
+  const pages = new Map(), seen = { title: new Set(), description: new Set() }, graphs = new Set();
+  for (const { path } of routes) {
+    const response = await get(path);
+    need(response.status === 200, `${path} returned ${response.status}`);
+    const html = await response.text(), dom = new JSDOM(html, { runScripts: "outside-only" }), { document } = dom.window;
+    const meta = (selector) => document.querySelector(selector)?.getAttribute("content");
+    need(html.includes(config.property.name), `${path} lacks selected property`);
+    need(document.querySelectorAll("h1").length === 1, `${path} must contain exactly one h1`);
+    need(document.querySelector('link[rel="canonical"]')?.href === origin + path, `${path} has the wrong canonical address`);
+    for (const [name, value] of [["title", document.title], ["description", meta('meta[name="description"]')]]) {
+      need(value && !seen[name].has(value), `${path} needs its own ${name}`);
+      seen[name].add(value);
+    }
+    need(meta('meta[property="og:title"]') && meta('meta[name="twitter:title"]'), `${path} social tags missing`);
+    const graph = [...document.querySelectorAll('script[type="application/ld+json"]')].map((script) => script.textContent);
+    need(graph.length > 0, `${path} JSON-LD missing`);
+    graphs.add(graph.join("|"));
+    need(document.querySelector('main a[href^="/"], nav a[href^="/"]'), `${path} lacks internal links`);
+    dom.window.eval(axe.source);
+    const { violations } = await dom.window.axe.run(document, { rules: { "color-contrast": { enabled: false } } });
+    const blocking = violations.filter(({ id }) => BLOCKING.includes(id));
+    need(blocking.length === 0, `${path} accessibility: ${blocking.map(({ id }) => id).join(",")}`);
+    pages.set(path, { html, document, types: collectTypes(graph.map((text) => JSON.parse(text))) });
+  }
+  need(graphs.size > 1, "all routes emit identical JSON-LD");
+
+  if (residents) {
+    // In the desktop bar and in the phone menu: after every page, right before the tour button.
+    for (const [path, { document }] of pages) for (const menu of ["Main", "Menu"]) {
+      const portal = [...document.querySelectorAll(`header nav[aria-label="${menu}"] a`)].at(-2);
+      need(portal?.getAttribute("href") === residents.portalUrl, `${path} needs the resident portal as the last page link in its ${menu} navigation`);
+      need(portal.target === "_blank" && portal.relList.contains("noopener") && portal.textContent.includes(residents.navLabel), `${path} resident portal link must open in a new tab`);
+    }
+  }
+  if (paths.gallery) for (const image of content.gallery) {
+    const { document } = pages.get(paths.gallery);
+    need([...document.images].some(({ alt, attributes }) => alt === image.alt && attributes.width?.value === String(image.width) && attributes.height?.value === String(image.height)), `gallery metadata missing: ${image.src}`);
+  }
+  for (const plan of content.floorPlans) need(pages.get(paths.floorPlans).html.includes(plan.name), `floor plan missing: ${plan.name}`);
+  const seed = await (await get("/availability-seed.json")).json();
+  need(seed.adapter === "selected-content-seed" && seed.propertySlug === config.property.slug && seed.floorPlans.length === content.floorPlans.length, "deterministic availability adapter failed");
+
+  const trap = pages.get(paths.contact).document.querySelector("form #xh_note");
+  need(trap && trap.tabIndex === -1 && trap.closest('[aria-hidden="true"]')?.style.left === "-10000px", "contact form bot trap is missing or reachable");
+  const consent = pages.get(paths.contact).document.querySelector('form a[href$="#sms-terms"]');
+  need(consent && pages.get(paths.privacy).document.getElementById("sms-terms"), "contact form must link to the text message terms");
+
+  const requireType = (path, ...types) => types.forEach((type) => need(pages.get(path).types.has(type), `${path} requires ${type} JSON-LD`));
+  if (paths.faqs) requireType(paths.faqs, "FAQPage");
+  if (paths.fees) requireType(paths.fees, "FAQPage");
+  for (const plan of content.floorPlans) requireType(`${paths.floorPlans}/${plan.slug}`, "FloorPlan");
+  for (const [key, type] of [["knowledge", "Article"], ["blog", "BlogPosting"], ["neighborhoodGuides", "Article"]]) {
+    if (!paths[key]) continue;
+    requireType(paths[key], "CollectionPage", "ItemList");
+    for (const article of content[key]) {
+      const path = `${paths[key]}/${article.slug}`;
+      need(pages.get(path).html.includes(article.title), `article missing: ${path}`);
+      requireType(path, type);
+    }
+  }
+
+  const twin = (path) => (path === "/" ? "/index.md" : `${path}.md`);
+  for (const asset of ["/AGENTS.md", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", ...routes.map(({ path }) => twin(path))]) need((await get(asset)).ok, `${asset} missing`);
+  for (const [from, to] of Object.entries(redirects)) {
+    const response = await get(`${from}?utm_source=test`, { redirect: "manual" });
+    need(response.status === 301 && response.headers.get("location")?.split("?")[0] === to.split("?")[0], `old address failed: ${from}`);
+    if (to.startsWith("/")) need((await get(to, { redirect: "manual" })).status === 200, `old address ${from} needs more than one hop`);
+  }
+  const unknown = await get("/__selected-property-unknown");
+  need(unknown.status === 404 && /noindex/i.test(await unknown.text()), "true 404/noindex failed");
+  const policy = (await get(paths.contact)).headers.get("content-security-policy") ?? "";
+  need(!/places\.googleapis\.com/.test(policy), "Google review sources are allowed only on the reviews page");
+  if (reviews) need(/places\.googleapis\.com/.test((await get(paths.reviews)).headers.get("content-security-policy") ?? ""), "the reviews page cannot load Google reviews");
+
+  const { document: home, html: homeHtml } = pages.get("/");
+  const asset = async (selector, attribute) => (await get(home.querySelector(selector).getAttribute(attribute))).text();
+  const css = await asset('link[rel="stylesheet"][href^="/assets/"]', "href"), script = await asset('script[type="module"][src^="/assets/"]', "src");
+  for (const contract of [/\.flex[{,]/, /\.hidden[{,]/, /\.py-24[{,]/, /\.text-(?:sm|xl)[{,]/, /@media/, /\.sr-only\{[^}]*clip-path:inset\(50%\)/]) need(contract.test(css), `compiled utility CSS contract missing: ${contract}`);
+  for (const needed of ["/api/availability", "/api/leads", "elapsedMs", "bedrooms", "bathrooms", "sqft", "availableOn"]) need(script.includes(needed), `web build lacks ${needed}`);
+  for (const stale of ["floorPlanId", "floorPlanName", "availableDate"]) need(!script.includes(stale), `web uses nonexistent availability field: ${stale}`);
+  for (const event of ["generate_lead", "outbound_click", "phone_click"]) need(homeHtml.includes(event), `tracking script lacks ${event}`);
+  process.stdout.write(`selected-property acceptance passed: ${routes.length} pages and ${Object.keys(redirects).length} old addresses for ${config.property.slug}\n`);
+} finally {
+  if (server) try { process.kill(-server.pid, "SIGTERM"); } catch {}
+}

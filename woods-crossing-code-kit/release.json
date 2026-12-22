@@ -13,7 +13,7 @@
   },
   "migration": {
     "from": "kit-v2.0.1",
-    "note": "Set kitVersion to kit-v2.2.0 in the property config and environment manifest, then add confirmed fees and pets to the content manifest; launch checks fail until both are complete. Illinois sites use the standard pet policy and every other state supplies its own. No secret or database migration is required. Version 2.1.0 is skipped because an unpublished candidate used that number. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "note": "Set kitVersion to kit-v2.2.0 in the property config and environment manifest. Add leasing.residentPortalUrl, nap.hours, the legal section, analytics.gtmContainerId and analytics.privacyWordingApproved to the property config, add VITE_GTM_CONTAINER_ID to the environment manifest, and add confirmed fees and pets to the content manifest; launch checks fail until these are complete. An existing live site must set routing.urlSet to \"legacy\" to keep its addresses. Move facts.officeHours to nap.hours. Illinois sites use the standard pet policy and every other state supplies its own. Only apartments posted to the website in AppFolio are listed, so check the posting settings first. No secret or database migration is required. Version 2.1.0 is skipped because an unpublished candidate used that number. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -24,9 +24,9 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Unit suites cover fee completeness, pet policy, city and state copy rules, and AI-readable drift. Integration suites build an Illinois fixture and exercise live and outage responses on the shipped static server. Publication requires the complete clean-checkout release suite."
+    "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API in live and outage conditions. Publication requires the complete clean-checkout release suite."
   },
-  "implementationDigest": "f1d588fe0847823d717d90f6986e3cade92f17c663905af1f8105d05f974cc9c",
+  "implementationDigest": "4fa4de54590254bb949f2983fab0d8aa00cf86cc598f472a19ad3b1533f0d0b6",
   "publication": {
     "status": "candidate",
     "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.2.0 tag. Never move or overwrite an existing tag."

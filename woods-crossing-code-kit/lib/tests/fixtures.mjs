@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 
+/** The day the tests pretend it is. */
+export const TODAY = "2030-01-02";
+
 const read = (name) => JSON.parse(readFileSync(new URL(`../../config/${name}`, import.meta.url), "utf8"));
 
 /** Fresh copies of the fictional release fixture. */

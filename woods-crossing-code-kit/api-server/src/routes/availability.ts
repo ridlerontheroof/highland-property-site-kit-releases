@@ -1,8 +1,10 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Response } from "express";
 import { fetchAvailability, type AvailabilityPayload } from "../lib/appfolio";
+import { failureCategory } from "../lib/availabilityBudget";
+import { carryUnreadMedia } from "../lib/mediaCarry";
 import { sendSeedStaleAlert } from "../lib/email";
 import bakedSeed from "../data/availabilitySeed.json";
-import { changedUnitUrls, inventoryChanged, notifyAvailabilityChanged } from "../lib/indexnow";
+import { inventoryChanged, notifyAvailabilityChanged } from "../lib/indexnow";
 import { logger } from "../lib/logger";
 import { getAvailabilityFixture } from "../lib/availabilityFixture";
 
@@ -15,12 +17,16 @@ const router: IRouter = Router();
  *
  * Responses are cached in memory for five minutes (AppFolio rate-limits to 7
  * requests per 15 seconds, so refreshes must never be per-visitor). If a
- * refresh fails we keep serving the last good snapshot; when nothing has ever
- * been fetched (or credentials are missing) the endpoint returns 503 and the
- * web app hides its live-availability UI.
+ * refresh fails we keep serving the last good snapshot for up to two hours.
+ * After that, or when nothing has ever been fetched, the endpoint returns 503
+ * and the web app says that the list is not available right now.
  */
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
+/** How long visitors may browse the last good list while refreshes fail. */
+export const BROWSING_GRACE_MS = 2 * 60 * 60 * 1000;
+/** How long a visitor waits on a first fetch before being told to try again. */
+export const COLD_REQUEST_CAP_MS = 700;
 const WARM_INTERVAL_MS = CACHE_TTL_MS - 30 * 1000;
 
 // Build-time baked seed: last-known availability committed into the bundle so
@@ -30,6 +36,7 @@ const SEED_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
 let cached: { payload: AvailabilityPayload; fetchedAt: number } | null = null;
 let inflight: Promise<AvailabilityPayload> | null = null;
+let mediaReadAt = new Map<string, number>();
 
 export type BakedSeedStatus = "used" | "stale" | "invalid" | "superseded" | "unevaluated";
 
@@ -51,10 +58,6 @@ export function getBakedSeedHealth(): BakedSeedHealth {
   return seedHealth;
 }
 
-function getCached(): { payload: AvailabilityPayload; fetchedAt: number } | null {
-  return cached;
-}
-
 export function seedCacheFromBakedSnapshot(now = Date.now()): boolean {
   const maxAgeHours = SEED_MAX_AGE_MS / (60 * 60 * 1000);
   if (cached) {
@@ -67,7 +70,7 @@ export function seedCacheFromBakedSnapshot(now = Date.now()): boolean {
     return false;
   }
   const updatedAt = Date.parse(seed.updatedAt);
-  if (!Number.isFinite(updatedAt)) {
+  if (!Number.isFinite(updatedAt) || updatedAt > now) {
     seedHealth = { status: "invalid", seedUpdatedAt: null, seedAgeHours: null, maxAgeHours };
     return false;
   }
@@ -78,12 +81,14 @@ export function seedCacheFromBakedSnapshot(now = Date.now()): boolean {
   }
   seedHealth = { status: "used", seedUpdatedAt: seed.updatedAt, seedAgeHours, maxAgeHours };
   cached = { payload: seed, fetchedAt: updatedAt };
+  mediaReadAt = new Map(seed.units.map((unit) => [unit.unit, updatedAt]));
   return true;
 }
 
 export function resetAvailabilityCacheForTests(): void {
   cached = null;
   inflight = null;
+  mediaReadAt = new Map();
   staleSeedAlertSent = false;
   seedHealth = {
     status: "unevaluated",
@@ -115,14 +120,17 @@ async function refreshAvailability(
   clientId: string,
   clientSecret: string,
 ): Promise<AvailabilityPayload> {
-  inflight ??= fetchAvailability(clientId, clientSecret).finally(() => { inflight = null; });
-  const payload = await inflight;
-  const previous = cached?.payload ?? null;
-  cached = { payload, fetchedAt: Date.now() };
-  if (inventoryChanged(previous, payload)) {
-    notifyAvailabilityChanged(logger, changedUnitUrls(previous, payload));
-  }
-  return payload;
+  inflight ??= (async () => {
+    const fetched = await fetchAvailability(clientId, clientSecret);
+    const previous = cached?.payload ?? null;
+    const { payload, readAt, carried } = carryUnreadMedia(fetched, previous, mediaReadAt, Date.now());
+    if (carried.length > 0) logger.warn({ units: carried }, "Kept the last good photos for homes whose listing page could not be read");
+    mediaReadAt = readAt;
+    cached = { payload, fetchedAt: Date.now() };
+    if (inventoryChanged(previous, payload)) notifyAvailabilityChanged(logger);
+    return payload;
+  })().finally(() => { inflight = null; });
+  return inflight;
 }
 
 export function startAvailabilityCacheWarmer(
@@ -147,7 +155,7 @@ export function startAvailabilityCacheWarmer(
       await refreshAvailability(clientId, clientSecret);
       log.info({ reason }, "Availability cache warmed");
     } catch (err) {
-      log.warn({ err, reason }, "Availability cache warm-up failed; keeping last good snapshot");
+      log.warn({ category: failureCategory(err), reason }, "Availability cache warm-up failed; keeping last good snapshot");
     }
   };
 
@@ -171,6 +179,27 @@ export async function getAvailabilitySnapshot(): Promise<AvailabilityPayload | n
   }
 }
 
+function sendSnapshot(res: Response, payload: AvailabilityPayload, freshness: "fresh" | "grace"): void {
+  res.set("Cache-Control", `public, max-age=30, stale-while-revalidate=${BROWSING_GRACE_MS / 1000}`);
+  res.set("X-Availability-Freshness", freshness);
+  res.json(payload);
+}
+
+function sendUnavailable(res: Response, body: { error: string; pending?: true }): void {
+  res.set("Cache-Control", "no-store").status(503).json(body);
+}
+
+/** The refreshed payload, or null when it takes longer than a visitor should wait. */
+async function withinColdCap(refresh: Promise<AvailabilityPayload>): Promise<AvailabilityPayload | null> {
+  let timer: NodeJS.Timeout | undefined;
+  const cap = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), COLD_REQUEST_CAP_MS); });
+  try {
+    return await Promise.race([refresh, cap]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 router.get("/availability", async (req, res) => {
   const fixture = getAvailabilityFixture();
   if (fixture) {
@@ -181,29 +210,34 @@ router.get("/availability", async (req, res) => {
   const clientSecret = process.env.APPFOLIO_CLIENT_SECRET;
 
   if (!clientId || !clientSecret) {
-    res.status(503).json({ error: "Availability feed is not configured" });
+    sendUnavailable(res, { error: "Availability feed is not configured" });
     return;
   }
 
-  if (cached) {
-    const fresh = Date.now() - cached.fetchedAt < CACHE_TTL_MS;
-    if (!fresh) {
-      refreshAvailability(clientId, clientSecret).catch((err) => {
-        req.log.warn({ err }, "Background availability refresh failed; keeping stale snapshot");
-      });
-    }
-    res.json(cached.payload);
+  const ageMs = cached ? Date.now() - cached.fetchedAt : Infinity;
+  if (cached && ageMs < CACHE_TTL_MS) {
+    sendSnapshot(res, cached.payload, "fresh");
+    return;
+  }
+
+  const refresh = refreshAvailability(clientId, clientSecret);
+  // Also covers a refresh that fails after this response was sent.
+  refresh.catch((err) => req.log.warn({ category: failureCategory(err) }, "Availability refresh failed"));
+  if (cached && ageMs < BROWSING_GRACE_MS) {
+    sendSnapshot(res, cached.payload, "grace");
     return;
   }
 
   try {
-    const payload = await refreshAvailability(clientId, clientSecret);
-    res.json(payload);
-  } catch (err) {
-    req.log.error({ err }, "Failed to refresh AppFolio availability");
-    const lastGood = getCached();
-    if (lastGood) { res.json(lastGood.payload); return; }
-    res.status(503).json({ error: "Availability feed is temporarily unavailable" });
+    const payload = await withinColdCap(refresh);
+    if (payload) {
+      sendSnapshot(res, payload, "fresh");
+      return;
+    }
+    res.set("Retry-After", "5");
+    sendUnavailable(res, { error: "Availability feed is warming up", pending: true });
+  } catch {
+    sendUnavailable(res, { error: "Availability feed is temporarily unavailable" });
   }
 });
 
