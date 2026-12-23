@@ -91,3 +91,16 @@ Known problems, found from a clean checkout of the tag on 2026-12-23. A project 
 - `check:no-workshop-fixtures` exists but is not part of `check:prepublish`, and it finds unmarked test files only
   with a list that is not in the kit.
 - The release notes list STD-2026-7 as new. The AI-readable code is the same as in `kit-v2.2.0`.
+
+## kit-v2.3.1
+
+| Item | Value |
+|---|---|
+| Tag object | `ba008061f247818fe8d283b8c585fd6ca5d4e866` |
+| Peeled commit | `276e92a8f598f2da5be223946f4fe0e56f5b82ae` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `d951b5640a1b3fd348644d5142563b11ceb86c67` |
+| Implementation digest | `70cf1f0614cd6924eae33765915262548440a8c8cc1e4c88949fbe4d53a3c37b` (266 release files) |
+| Owner approval | Approved by the owner on 2026-12-23 |
+
+Built on `kit-v2.3.0`. Version 2.2.1 is skipped: that candidate became this release after 2.3.0 was published.
+`pnpm release:prepare` passed from a clean checkout of the peeled commit on 2026-12-23.
