@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import axe from "axe-core";
 import { JSDOM } from "jsdom";
+import { LIVE_HEADING } from "../lib/ai-readable/live.mjs";
 import { loadSelected, root } from "./lib-selected-property.mjs";
 
 if (!process.env.PROPERTY_CONFIG_PATH) throw new Error("PROPERTY_CONFIG_PATH is required for selected-property acceptance");
@@ -105,7 +106,7 @@ try {
   }
   if (liveSite) {
     // The page and llms.txt must list the same apartments, read as a crawler without JavaScript reads them.
-    const page = await get(paths.availableUnits), html = await page.text(), listed = await (await get("/llms.txt")).text();
+    const page = await get(paths.availableUnits), html = await page.text(), listed = (await (await get("/llms.txt")).text()).split(LIVE_HEADING)[1]?.split("\n## ")[0] ?? "";
     need(page.headers.get("x-inventory-updated-at"), `${paths.availableUnits} arrived without the live apartment list`);
     for (const [, unit] of listed.matchAll(/^- Apartment (.+?): /gm)) need(html.includes(`>Apartment ${unit}<`) || html.includes(`Apartment <!-- -->${unit}<`), `${paths.availableUnits} does not list apartment ${unit}`);
   }
