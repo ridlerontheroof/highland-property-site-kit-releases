@@ -66,5 +66,7 @@ Wording in this release's metadata: `release.json` records publication status `c
 because it was written before the tag was made. This entry is the publication record.
 
 Reviews: when this tag was made, no security and privacy review and no independent outside review of its
-standards changes was on record. STD-2026-7 and STD-2026-8 were still proposed. Their records are in
+standards changes was on record, although the process rules then required both. Neither review has taken place
+since. On 2026-12-23 the owner decided that the owner's own review and approval is enough for current and future
+kit candidates and releases. The records of STD-2026-7 and STD-2026-8 are in
 `.agents/skills/property-site-onboarding/standards/changes/`.

@@ -10,7 +10,7 @@
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
     "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json",
-    "proposedChangeManifests": [
+    "changeManifests": [
       "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-7.json",
       "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-8.json"
     ]

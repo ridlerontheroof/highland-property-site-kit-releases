@@ -1,6 +1,6 @@
 {
   "changeId": "STD-2026-8",
-  "status": "PROPOSED",
+  "status": "APPROVED",
   "summary": "Workshop test files, made-up reviews included, never reach a kit release or a property's site.",
   "kitVersion": {
     "from": "kit-v2.0.1",
@@ -34,16 +34,16 @@
     },
     {
       "role": "security-privacy-reviewer",
-      "status": "PENDING",
-      "reviewer": "UNASSIGNED",
-      "reviewedAt": "PENDING",
-      "notes": "Defensive checks only. No new data, tracking or credentials."
+      "status": "NOT_REQUIRED",
+      "reviewer": null,
+      "reviewedAt": null,
+      "notes": "Not required. On 2026-12-23 the owner decided that the owner's own review and approval is enough for current and future kit candidates and releases. This review did not take place. Defensive checks only. No new data, tracking or credentials."
     }
   ],
   "independentExternalReview": {
-    "status": "PENDING",
-    "reviewer": "UNASSIGNED",
-    "reviewedAt": "PENDING",
-    "notes": "Required because one person holds both the standards owner and technical reviewer roles."
+    "status": "NOT_REQUIRED",
+    "reviewer": null,
+    "reviewedAt": null,
+    "notes": "Not required. On 2026-12-23 the owner decided that the owner's own review and approval is enough for current and future kit candidates and releases. This review did not take place."
   }
 }

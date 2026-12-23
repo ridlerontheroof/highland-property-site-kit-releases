@@ -1,6 +1,6 @@
 {
   "changeId": "STD-2026-7",
-  "status": "PROPOSED",
+  "status": "APPROVED",
   "summary": "AI-readable site files (llms.txt, llms-full.txt, AGENTS.md and a Markdown copy of each page) are generated from the site's own facts on every build, carry live apartments on each request, and stop the build when they drift.",
   "kitVersion": {
     "from": "kit-v2.0.1",
@@ -35,16 +35,16 @@
     },
     {
       "role": "security-privacy-reviewer",
-      "status": "PENDING",
-      "reviewer": "UNASSIGNED",
-      "reviewedAt": "PENDING",
-      "notes": "Live availability is public. The files hold no resident data, credentials or new tracking."
+      "status": "NOT_REQUIRED",
+      "reviewer": null,
+      "reviewedAt": null,
+      "notes": "Not required. On 2026-12-23 the owner decided that the owner's own review and approval is enough for current and future kit candidates and releases. This review did not take place. Live availability is public. The files hold no resident data, credentials or new tracking."
     }
   ],
   "independentExternalReview": {
-    "status": "PENDING",
-    "reviewer": "UNASSIGNED",
-    "reviewedAt": "PENDING",
-    "notes": "Required because one person holds both the standards owner and technical reviewer roles."
+    "status": "NOT_REQUIRED",
+    "reviewer": null,
+    "reviewedAt": null,
+    "notes": "Not required. On 2026-12-23 the owner decided that the owner's own review and approval is enough for current and future kit candidates and releases. This review did not take place."
   }
 }
