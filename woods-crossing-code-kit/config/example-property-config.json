@@ -1,6 +1,6 @@
 {
   "configVersion": "1",
-  "kitVersion": "kit-v2.2.1",
+  "kitVersion": "kit-v2.3.1",
   "environmentManifestPath": "release-environment-manifest.json",
   "contentManifestPath": "release-content-manifest.json",
   "property": {

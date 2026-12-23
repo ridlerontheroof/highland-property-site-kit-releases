@@ -12,8 +12,11 @@ import { TEST_FILE_HASHES } from "./test-file-list.mjs";
 const MARKERS = ["WORKSHOP-FIXTURE", "__workshopFixture"].map((marker) => Buffer.from(marker));
 export const SAMPLE_IMAGES = Object.freeze(["/images/example.svg", "/images/example-floor-plan.svg"]);
 
-/** The two files that must name the markers: this guard and its test. */
-const NAMES_MARKERS = new Set(["lib/release-guards/test-files.mjs", "lib/tests/finished-pages.test.mjs"]);
+/** The files that must name the markers: the two guards and their tests. */
+const NAMES_MARKERS = new Set([
+  "lib/release-guards/test-files.mjs", "lib/tests/finished-pages.test.mjs",
+  "lib/workshop-fixtures/index.mjs", "lib/tests/workshop-fixtures.test.mjs",
+]);
 /** Code for the optional Google reviews page. Neither file holds a review. */
 const REVIEW_CODE = new Set(["api-server/src/routes/reviews.ts", "web/src/pages/Reviews.tsx"]);
 const REVIEW_DATA = /(?:^|\/)(?:(?:data|content|fixtures)\/[^/]*(?:review|testimonial)[^/]*|(?:reviews|testimonials))\.(?:[cm]?[jt]sx?|json|csv)$/i;

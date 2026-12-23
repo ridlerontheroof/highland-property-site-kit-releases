@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
   "propertySlug": "example-property",
-  "kitVersion": "kit-v2.2.1",
+  "kitVersion": "kit-v2.3.1",
   "reviewStatus": "APPROVED",
   "reviewedBy": "Fictional release fixture reviewer",
   "reviewedAt": "2026-08-18T00:00:00Z",

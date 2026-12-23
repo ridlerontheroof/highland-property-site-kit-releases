@@ -1,12 +1,13 @@
 {
   "changeId": "STD-2026-8",
-  "status": "APPROVED",
+  "status": "RELEASED",
   "summary": "Workshop test files, made-up reviews included, never reach a kit release or a property's site.",
   "kitVersion": {
     "from": "kit-v2.0.1",
     "implementedIn": [
       "kit-v2.2.0",
-      "kit-v2.2.1"
+      "kit-v2.3.0",
+      "kit-v2.3.1"
     ]
   },
   "affectedChecks": [
@@ -15,8 +16,9 @@
   ],
   "implementationNotes": [
     "kit-v2.2.0 checks the finished site for marked files and the kit's sample images.",
-    "kit-v2.2.1 adds the check of the release itself, including any reviews or testimonials file, and of a project's own files.",
-    "kit-v2.2.1 also finds an unmarked test file by its SHA-256. The register of test files stays in the workshop project. None of those files is part of this repository.",
+    "kit-v2.3.0 adds the copy check and check:no-workshop-fixtures. kit-v2.3.1 makes that check part of check:prepublish.",
+    "kit-v2.3.1 adds the check of the release itself, including any reviews or testimonials file, and of a project's own files.",
+    "kit-v2.3.1 also finds an unmarked test file by its SHA-256. The register of test files stays in the workshop project. None of those files is part of this repository.",
     "The launcher accepts only a fixed list of files and carries no property files."
   ],
   "approvals": [

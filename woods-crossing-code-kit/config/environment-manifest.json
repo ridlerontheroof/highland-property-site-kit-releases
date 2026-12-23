@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
   "propertySlug": "example-property",
-  "kitVersion": "kit-v2.2.1",
+  "kitVersion": "kit-v2.3.1",
   "reviewStatus": "DRAFT",
   "entries": [
     { "name": "APPFOLIO_CLIENT_ID", "classification": "account-secret-link", "artifact": "api-server", "environment": "production", "required": true, "owner": "Property operator", "accountSecretName": "APPFOLIO_CLIENT_ID", "scopeVerified": false, "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Account credential scope must be reviewed before linking." },

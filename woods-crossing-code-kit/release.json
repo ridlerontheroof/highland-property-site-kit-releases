@@ -1,12 +1,12 @@
 {
   "kit": "@highland/property-site-kit",
-  "version": "2.2.1",
-  "tag": "kit-v2.2.1",
+  "version": "2.3.1",
+  "tag": "kit-v2.3.1",
   "released": null,
   "configVersion": "1",
   "standardsCompatibility": {
-    "manifestVersion": "1.2.0",
-    "baselineGuardsVersion": "2.2.1",
+    "manifestVersion": "3.0.0",
+    "baselineGuardsVersion": "2.3.1",
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
     "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json",
@@ -16,8 +16,8 @@
     ]
   },
   "migration": {
-    "from": "kit-v2.2.0",
-    "note": "Set kitVersion to kit-v2.2.1 in the property config and environment manifest. No other setting, secret, content or database change is required. The web service must be deployed with web/dist/server and its installed packages, as pnpm build and pnpm install leave them. A project moving from kit-v2.0.x also needs every step listed for kit-v2.2.0 in that release's release.json. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "from": "kit-v2.3.0",
+    "note": "Set kitVersion to kit-v2.3.1 in the property config and environment manifest. No other setting, secret, content or database change is required. The web service must be deployed with web/dist/server and its installed packages, as pnpm build and pnpm install leave them. A project moving from kit-v2.0.x also needs every step listed for kit-v2.2.0 in that release's release.json. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -30,10 +30,10 @@
     ],
     "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, release contents, live pages, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API with a live list, an empty list and an outage, reading the pages without JavaScript. Publication requires the complete clean-checkout release suite."
   },
-  "implementationDigest": "87c5e5faf6549ead3f6db3cf6bba8ce2a4e40c5d5780e5019062d53fc0033de2",
+  "implementationDigest": "f66b2f771301874d91258b5ad69473f308d009cb96f3d1c798630db130d433e7",
   "publication": {
     "status": "candidate",
-    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.2.1 tag. Never move or overwrite an existing tag."
+    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.3.1 tag. Never move or overwrite an existing tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",
@@ -53,5 +53,12 @@
     "blog",
     "neighborhoodGuides"
   ],
-  "baselineContract": "standards/baseline-guards.json"
+  "baselineContract": "standards/baseline-guards.json",
+  "standardsIncluded": [
+    "STD-2026-4",
+    "STD-2026-5",
+    "STD-2026-6",
+    "STD-2026-7",
+    "STD-2026-8"
+  ]
 }

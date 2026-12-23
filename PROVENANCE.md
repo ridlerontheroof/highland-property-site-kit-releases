@@ -70,3 +70,24 @@ standards changes was on record, although the process rules then required both. 
 since. On 2026-12-23 the owner decided that the owner's own review and approval is enough for current and future
 kit candidates and releases. The records of STD-2026-7 and STD-2026-8 are in
 `.agents/skills/property-site-onboarding/standards/changes/`.
+
+## kit-v2.3.0
+
+| Item | Value |
+|---|---|
+| Tag object | `3bc7139ed93927316f3542ee960e3db15c43c706` |
+| Peeled commit | `7e7d2f6e1f048085751cfa9c309b1a514f18daba` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `5fd2b1556a1ccd982a1568191407d01654300fd7` |
+| Implementation digest | `8e28559ae1953d40aa69503b236c35f84ff072c1483a5fd6a6493fd9d82be80f` (258 release files) |
+| Owner approval | Approved by the owner on 2026-12-23 |
+
+Built on `kit-v2.2.0`. Adds `STD-2026-8` (four-layer Workshop fixture quarantine and `check:no-workshop-fixtures` publish build gate), releases `STD-2026-4`, `STD-2026-5`, `STD-2026-6`, `STD-2026-7`, and `STD-2026-8`, and records the 2026-12-23 single-owner governance amendment. Full `pnpm check:kit-release` passed on 2026-12-23.
+
+Known problems, found from a clean checkout of the tag on 2026-12-23. A project should start from `kit-v2.3.1` instead.
+
+- `pnpm check:kit-release`, `pnpm release:prepare` and a type check before the first build fail, because
+  `web/src/data/generated.ts` and `web/src/data/selected-property.json` are missing from the tag. `pnpm build` works.
+- The property config must still say `kit-v2.2.0`. The config check refuses `kit-v2.3.0`.
+- `check:no-workshop-fixtures` exists but is not part of `check:prepublish`, and it finds unmarked test files only
+  with a list that is not in the kit.
+- The release notes list STD-2026-7 as new. The AI-readable code is the same as in `kit-v2.2.0`.
