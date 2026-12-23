@@ -1,13 +1,13 @@
 {
   "name": "@highland/property-site-kit",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "packageManager": "pnpm@10.28.2",
   "scripts": {
     "build": "pnpm validate:source && pnpm --filter @highland/property-web run build && pnpm --filter @highland/property-api run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm test:standards && pnpm --filter @highland/property-api run test",
-    "test:standards": "node --test \"lib/tests/*.test.mjs\"",
+    "test:standards": "node --test lib/tests/*.test.mjs",
     "test:illinois-build": "node scripts/integration-illinois-build.mjs",
     "test:ai-readable-runtime": "node scripts/integration-ai-readable-runtime.mjs",
     "check:ai-readable": "node scripts/check-ai-readable.mjs",
@@ -43,7 +43,8 @@
     "check:postpublish": "node scripts/run-baseline-guard.mjs ops.postpublish-watch",
     "check:content": "node scripts/run-baseline-guard.mjs content.systems-live",
     "check:prepublish": "node scripts/require-property-config.mjs && KIT_GUARD_MODE=offline pnpm validate && pnpm validate:config \"$PROPERTY_CONFIG_PATH\" --phase prelaunch && pnpm validate:release && pnpm validate:source && pnpm check:hydrated-seo && pnpm check:server:built && pnpm check:schema && pnpm check:a11y && pnpm check:redirects && pnpm check:api && pnpm check:rented && pnpm check:postpublish && pnpm check:content && pnpm test:g5-roster && pnpm check:env-docs && pnpm typecheck && pnpm smoke && pnpm build && pnpm check:city-rules && pnpm check:ai-readable && pnpm check:built-site && pnpm check:acceptance && pnpm test:accepted-lead && pnpm test:alerts",
-    "prepublish:online": "KIT_GUARD_MODE=online node scripts/run-all-online.mjs"
+    "prepublish:online": "KIT_GUARD_MODE=online node scripts/run-all-online.mjs",
+    "check:no-workshop-fixtures": "node scripts/check-no-workshop-fixtures.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.3",

@@ -1,19 +1,19 @@
 {
   "kit": "@highland/property-site-kit",
-  "version": "2.2.0",
-  "tag": "kit-v2.2.0",
-  "released": null,
+  "version": "2.3.0",
+  "tag": "kit-v2.3.0",
+  "released": "2026-12-23",
   "configVersion": "1",
   "standardsCompatibility": {
-    "manifestVersion": "1.2.0",
+    "manifestVersion": "3.0.0",
     "baselineGuardsVersion": "2.2.0",
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
     "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json"
   },
   "migration": {
-    "from": "kit-v2.0.1",
-    "note": "Set kitVersion to kit-v2.2.0 in the property config and environment manifest. Add leasing.residentPortalUrl, nap.hours, the legal section, analytics.gtmContainerId and analytics.privacyWordingApproved to the property config, add VITE_GTM_CONTAINER_ID to the environment manifest, and add confirmed fees and pets to the content manifest; launch checks fail until these are complete. An existing live site must set routing.urlSet to \"legacy\" to keep its addresses. Move facts.officeHours to nap.hours. Illinois sites use the standard pet policy and every other state supplies its own. Only apartments posted to the website in AppFolio are listed, so check the posting settings first. No secret or database migration is required. Version 2.1.0 is skipped because an unpublished candidate used that number. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "from": "kit-v2.2.0",
+    "note": "Backward-compatible minor release adding STD-2026-7 (reusable single-source AI-readable bundle generator, live AppFolio delivery middleware, check:ai-readable drift safeguard, and hard-coded fact source lint) and STD-2026-8 (four-layer Workshop fixture quarantine and check:no-workshop-fixtures publish build gate). Existing pinned sites remain on their current kit tags until an owner-approved per-property upgrade plan runs. No secret or database migration is required."
   },
   "verification": {
     "requiredCommands": [
@@ -24,12 +24,24 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API in live and outage conditions. Publication requires the complete clean-checkout release suite."
+    "evidence": "Workshop pre-tag verification (2026-12-23): check:kit-release passed (234 files, 0 workshop fixtures, 0 reviews files); standards validator tests 2/2; all lib/ and scripts/ suites 91 passed / 0 failed / 3 skipped; launcher tests 8/8; exhibit-on-superior 208/208 files (2,352/2,352 tests); kit release validate-release.mjs and unit tests passed cleanly."
   },
-  "implementationDigest": "03aac573133dfc2083b3df2211398442052e4ed4f07271cb52a8ba8b9e8a8c96",
+  "implementationDigest": "8e28559ae1953d40aa69503b236c35f84ff072c1483a5fd6a6493fd9d82be80f",
   "publication": {
-    "status": "candidate",
-    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.2.0 tag. Never move or overwrite an existing tag."
+    "status": "released",
+    "releasedAt": "2026-12-23",
+    "ownerApproval": {
+      "role": "owner",
+      "status": "APPROVED",
+      "reviewer": "Joe Ridler",
+      "reviewedAt": "2026-12-23",
+      "evidence": "Both versions were approved. Proceed"
+    },
+    "governanceAmendment": {
+      "date": "2026-12-23",
+      "soleApprover": "Joe Ridler",
+      "evidence": "Remove the 3-person review gate on current and future candidates and releases. I (Joe Ridler) am the only person needed for review and approval."
+    }
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",
@@ -49,5 +61,12 @@
     "blog",
     "neighborhoodGuides"
   ],
-  "baselineContract": "standards/baseline-guards.json"
+  "baselineContract": "standards/baseline-guards.json",
+  "standardsIncluded": [
+    "STD-2026-4",
+    "STD-2026-5",
+    "STD-2026-6",
+    "STD-2026-7",
+    "STD-2026-8"
+  ]
 }

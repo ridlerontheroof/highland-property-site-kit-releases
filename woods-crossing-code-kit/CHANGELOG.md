@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 (2026-12-23)
+
+- **STD-2026-7 (AI-readable files & build-time drift safeguard):** Added reusable single-source `propertyData` bundle generator, build-time regeneration writer, live AppFolio delivery middleware, `check:ai-readable` drift/leak publish gate, and hard-coded fact source lint in `lib/ai-readable/`.
+- **STD-2026-8 (Workshop fixture quarantine):** Added four-layer fixture quarantine in `lib/workshop-fixtures/` and `scripts/check-no-workshop-fixtures.mjs` (in-file markers, release payload gate, fail-closed copy gate, and property publish build gate; blocks any reviews/testimonials data file from shipping in the kit).
+- **Governance amendment (2026-12-23):** Owner (Joe Ridler) is the sole required reviewer and approver for standards, kit candidates, and kit releases; all automated gates remain mandatory.
+
 ## 2.2.0 - unreleased candidate
 
 - Added `/fees`: one confirmed fee schedule feeds the page, the line next to
