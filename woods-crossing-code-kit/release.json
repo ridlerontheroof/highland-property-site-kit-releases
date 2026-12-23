@@ -2,7 +2,7 @@
   "kit": "@highland/property-site-kit",
   "version": "2.3.1",
   "tag": "kit-v2.3.1",
-  "released": null,
+  "released": "2026-12-23",
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "3.0.0",
@@ -28,12 +28,14 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, release contents, live pages, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API with a live list, an empty list and an outage, reading the pages without JavaScript. Publication requires the complete clean-checkout release suite."
+    "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, release contents, live pages, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API with a live list, an empty list and an outage, reading the pages without JavaScript. The complete release suite passed from a clean checkout before this tag was made."
   },
-  "implementationDigest": "f66b2f771301874d91258b5ad69473f308d009cb96f3d1c798630db130d433e7",
+  "implementationDigest": "70cf1f0614cd6924eae33765915262548440a8c8cc1e4c88949fbe4d53a3c37b",
   "publication": {
-    "status": "candidate",
-    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.3.1 tag. Never move or overwrite an existing tag."
+    "status": "released",
+    "releasedAt": "2026-12-23",
+    "approval": "Approved by the owner on 2026-12-23. The owner's own review and approval is enough for a kit release.",
+    "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",

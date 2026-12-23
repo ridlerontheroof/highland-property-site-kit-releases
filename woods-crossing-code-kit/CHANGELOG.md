@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.3.1
+## 2.3.1 - 2026-12-23
 
 - The available apartments, floor plan and fees pages now carry the live
   apartments in the HTML that the server sends. Search engines and AI crawlers
