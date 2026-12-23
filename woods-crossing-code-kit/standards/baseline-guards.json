@@ -17,6 +17,7 @@
     { "id": "copy.city-state-rules", "command": "check:city-rules", "required": true },
     { "id": "ai-readable.current", "command": "check:ai-readable", "required": true },
     { "id": "ai-readable.live-inventory", "command": "test:ai-readable-runtime", "required": true },
+    { "id": "pages.live-inventory", "command": "test:live-pages-runtime", "required": true },
     { "id": "site.finished-pages", "command": "check:built-site", "required": true },
     { "id": "nav.resident-portal", "command": "check:acceptance", "required": true },
     { "id": "tracking.contract-1.9", "command": "test:standards", "required": true },

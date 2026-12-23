@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { FloorPlanImage } from "../components/FloorPlanImage";
 import { PageHeader } from "../components/PageHeader";
 import { RentDisclosure } from "../components/RentDisclosure";
-import { ScreeningNotice, UnitList } from "../components/UnitList";
+import { ListUpdated, ScreeningNotice, UnitList } from "../components/UnitList";
 import { verifiedContent } from "../data/generated";
 import { unitsForPlan, useAvailability } from "../lib/availability";
 import { planPath, planSize } from "../lib/format";
@@ -33,6 +33,7 @@ export default function FloorPlans() {
           </section>
         ))}
       </div>
+      <ListUpdated updatedAt={data?.updatedAt} />
     </div>
   );
 }

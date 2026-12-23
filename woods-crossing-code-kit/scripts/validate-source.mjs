@@ -48,7 +48,8 @@ const staticContracts = [
   ["scripts/build-selected-web.mjs", "check-ai-readable.mjs"],
   ["scripts/build-selected-web.mjs", "check-built-site.mjs"],
   ["scripts/build-selected-web.mjs", "check-city-rules.mjs"],
-  ["web/server/index.mjs", "createLlmsHandler"]
+  ["web/server/index.mjs", "createLlmsHandler"],
+  ["web/server/index.mjs", "createLivePages"]
 ];
 for (const [file, needle] of staticContracts) {
   const source = await readFile(resolve(root, file), "utf8");

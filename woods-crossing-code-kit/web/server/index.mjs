@@ -6,6 +6,7 @@
 //   3. Security headers — CSP (Report-Only until CSP_ENFORCE=1), HSTS, XFO, etc.
 //   4. Redirect flip    — 301 /amenities/ → /amenities (non-slash canonicals).
 //   5. Real 404s        — unknown paths get a prerendered 404 page with status 404.
+//   6. Live apartments  — pages that list apartments carry the current list in their HTML.
 //
 // Routing parity: the clean-URL rewrite table in artifact.toml is the single
 // source of truth. This server parses that table at startup.
@@ -25,6 +26,7 @@ import {
   EXTRA_FRAME_SRC_HOSTS,
 } from './csp-property.mjs';
 import { createLlmsHandler, resolveAlias } from './ai-readable.mjs';
+import { createInventorySource, createLivePages, loadRenderer, resolveApiOrigin } from './live-pages.mjs';
 import { addReviewsCsp } from '../../lib/google-reviews/index.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -234,6 +236,7 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
 const SHORT = 'public, max-age=300, must-revalidate';
 
 function cacheControlFor(urlPath) {
+  if (urlPath === 'live') return 'no-store';
   if (urlPath.startsWith('/assets/') || urlPath.startsWith('/images/')) return IMMUTABLE;
   const ext = path.extname(urlPath).toLowerCase();
   if (['.avif', '.webp', '.png', '.jpg', '.jpeg', '.svg', '.ico', '.woff', '.woff2'].includes(ext)) return IMMUTABLE;
@@ -319,6 +322,12 @@ app.use((req, res, next) => {
 });
 
 const llmsHandler = createLlmsHandler({ publicDir });
+const livePages = createLivePages({
+  publicDir,
+  buildInfo,
+  render: await loadRenderer(publicDir),
+  readInventory: createInventorySource({ apiOrigin: resolveApiOrigin(buildInfo) }),
+});
 
 app.get('/healthz', (_req, res) => res.type('text/plain').send('ok'));
 
@@ -417,6 +426,15 @@ app.use((req, res, next) => {
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     res.set('Cache-Control', 'public, max-age=3600');
     return res.redirect(301, target + qs);
+  }
+
+  // Pages that list apartments. If one cannot be drawn, the built page still opens.
+  if (livePages.has(urlPath)) {
+    return livePages.handle(req, res, urlPath).catch((error) => {
+      console.error(`Live page ${urlPath} failed: ${error.message}`);
+      res.set('X-Inventory-Apartments-Omitted', 'true');
+      return serveFile(req, res, path.join(publicDir, urlPath, 'index.html'), 200, 'live');
+    });
   }
 
   // Exact rewrite from artifact.toml

@@ -1,9 +1,10 @@
 import { type ReactNode } from "react";
 import { Link } from "wouter";
 import { resolveApply } from "../../../lib/leasing/index.mjs";
-import { siteFacts } from "../data/generated";
+import { config, siteFacts } from "../data/generated";
 import { type AvailableUnit, availableText } from "../lib/availability";
 import { ExternalLink } from "./ExternalLink";
+import { useListMissing } from "./LiveData";
 import { Button } from "./ui/button";
 
 const { paths, applyUrl, screeningNotice, motion } = siteFacts;
@@ -46,10 +47,21 @@ function NoUnits({ children, testId }: { children: ReactNode; testId: string }) 
   );
 }
 
+/** When the list was read. The wording of a date differs a little between browsers and the server. */
+export function ListUpdated({ updatedAt }: { updatedAt: string | undefined }) {
+  if (!updatedAt) return null;
+  return (
+    <p className="mt-4 text-sm text-muted-foreground" data-testid="list-updated">
+      List updated <time dateTime={updatedAt} suppressHydrationWarning>{new Date(updatedAt).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short", timeZone: config.nap.timezone })}</time>.
+    </p>
+  );
+}
+
 interface Props { units: AvailableUnit[]; isLoading: boolean; error: unknown; emptyText: string; details?: (unit: AvailableUnit) => ReactNode }
 
 export function UnitList({ units, isLoading, error, emptyText, details }: Props) {
-  if (isLoading) {
+  const listMissing = useListMissing();
+  if (isLoading && !listMissing) {
     return (
       <div className="p-8 md:p-12 text-center text-muted-foreground" role="status">
         Loading live availability...
@@ -57,7 +69,7 @@ export function UnitList({ units, isLoading, error, emptyText, details }: Props)
       </div>
     );
   }
-  if (error) return <NoUnits testId="unit-list-error">The live list cannot be loaded right now. This does not mean that no apartments are available. Contact the leasing office for current homes.</NoUnits>;
+  if (error || isLoading) return <NoUnits testId="unit-list-error">The live list cannot be loaded right now. This does not mean that no apartments are available. Contact the leasing office for current homes.</NoUnits>;
   if (units.length === 0) return <NoUnits testId="empty-units-state">{emptyText}</NoUnits>;
   return (
     <ul className="divide-y">
@@ -66,10 +78,12 @@ export function UnitList({ units, isLoading, error, emptyText, details }: Props)
           <div>
             <p className="font-medium text-lg mb-1">Apartment {unit.unit}</p>
             {details?.(unit)}
-            {unit.availableOn && <p className="text-sm text-muted-foreground">{availableText(unit.availableOn)}</p>}
+            {unit.availableOn && <p className="text-sm text-muted-foreground"><time dateTime={unit.availableOn} suppressHydrationWarning>{availableText(unit.availableOn)}</time></p>}
           </div>
           <div className="flex items-center justify-between gap-6 w-full sm:w-auto">
-            {typeof unit.rent === "number" && <p className="font-serif text-xl tracking-tight whitespace-nowrap" data-testid={`text-unit-rent-${unit.unit}`}>${unit.rent.toLocaleString("en-US")}</p>}
+            {typeof unit.rent === "number"
+              ? <p className="font-serif text-xl tracking-tight whitespace-nowrap" data-testid={`text-unit-rent-${unit.unit}`}>${unit.rent.toLocaleString("en-US")}</p>
+              : <p className="text-muted-foreground">Ask us for the rent</p>}
             <ApplyButton unit={unit} />
           </div>
         </li>

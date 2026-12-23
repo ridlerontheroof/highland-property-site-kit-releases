@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { FaqList } from "../components/FaqList";
 import { FeeTable } from "../components/FeeTable";
 import { NotFound } from "../components/NotFound";
+import { ListUpdated } from "../components/UnitList";
 import { config, siteFacts, verifiedContent } from "../data/generated";
 import { unitsForPlan, useAvailability } from "../lib/availability";
 import { longDate, planPath } from "../lib/format";
@@ -39,6 +40,7 @@ export default function Fees() {
             </li>
           ))}
         </ul>
+        <ListUpdated updatedAt={data?.updatedAt} />
       </section>
 
       {fees.sections.map((section) => (

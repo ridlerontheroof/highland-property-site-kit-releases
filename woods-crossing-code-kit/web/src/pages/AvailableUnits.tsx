@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { PageHeader } from "../components/PageHeader";
 import { RentDisclosure } from "../components/RentDisclosure";
-import { ScreeningNotice, UnitList } from "../components/UnitList";
+import { ListUpdated, ScreeningNotice, UnitList } from "../components/UnitList";
 import { config, siteFacts, verifiedContent } from "../data/generated";
 import { type AvailableUnit, unitsForPlan, useAvailability } from "../lib/availability";
 import { planPath, planSize } from "../lib/format";
@@ -34,7 +34,7 @@ export default function AvailableUnits() {
           details={(unit) => <UnitDetails unit={unit} />}
         />
       </section>
-      {data && <p className="mt-4 text-sm text-muted-foreground">List updated {new Date(data.updatedAt).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short", timeZone: config.nap.timezone })}.</p>}
+      <ListUpdated updatedAt={data?.updatedAt} />
       <p className="mt-8"><Link href={siteFacts.paths.floorPlans} className="text-primary underline">Compare all floor plans</Link></p>
     </div>
   );

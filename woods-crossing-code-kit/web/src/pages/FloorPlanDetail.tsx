@@ -2,7 +2,7 @@ import { Link, useParams } from "wouter";
 import { FloorPlanImage } from "../components/FloorPlanImage";
 import { NotFound } from "../components/NotFound";
 import { RentDisclosure } from "../components/RentDisclosure";
-import { ScreeningNotice, UnitList } from "../components/UnitList";
+import { ListUpdated, ScreeningNotice, UnitList } from "../components/UnitList";
 import { siteFacts, verifiedContent } from "../data/generated";
 import { unitsForPlan, useAvailability } from "../lib/availability";
 import { planSize } from "../lib/format";
@@ -34,6 +34,7 @@ export default function FloorPlanDetail() {
           <UnitList units={unitsForPlan(data?.units, plan)} isLoading={isLoading} error={error} emptyText="No homes with this floor plan are listed right now." />
         </section>
       </div>
+      <ListUpdated updatedAt={data?.updatedAt} />
     </div>
   );
 }

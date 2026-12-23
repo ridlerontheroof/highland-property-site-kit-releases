@@ -1,16 +1,17 @@
 import { renderToString } from "react-dom/server";
 import { Router } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
+import { LiveData, type LiveList } from "./components/LiveData";
 import { buildSeo, renderHeadTags } from "./lib/seo";
 
-export async function render(pathname: string) {
+/** The build draws every page without a list. The static server passes the live one (see web/server/live-pages.mjs). */
+export async function render(pathname: string, live?: LiveList) {
   const html = renderToString(
-    <QueryClientProvider client={new QueryClient()}>
+    <LiveData live={live}>
       <Router ssrPath={pathname}>
         <App />
       </Router>
-    </QueryClientProvider>,
+    </LiveData>,
   );
   return { html, head: renderHeadTags(buildSeo(pathname)) };
 }

@@ -1,15 +1,17 @@
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LIVE_DATA_ID } from "../../lib/live-pages.mjs";
 import { App } from "./App";
+import { LiveData } from "./components/LiveData";
 import "./index.css";
 
 const root = document.getElementById("root")!;
+const liveData = document.getElementById(LIVE_DATA_ID)?.textContent;
 const app = (
   <StrictMode>
-    <QueryClientProvider client={new QueryClient()}>
+    <LiveData live={liveData ? JSON.parse(liveData) : undefined}>
       <App />
-    </QueryClientProvider>
+    </LiveData>
   </StrictMode>
 );
 

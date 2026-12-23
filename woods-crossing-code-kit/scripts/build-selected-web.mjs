@@ -4,6 +4,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { buildAiReadableFiles, builtHtmlPath, readBuiltPages, siteOrigin, sourceDigest } from "../lib/ai-readable/generate.mjs";
+import { fillPage, livePagePaths } from "../lib/live-pages.mjs";
 import { SAMPLE_IMAGES } from "../lib/release-guards/test-files.mjs";
 import { trackingScript, trackingSettings } from "../lib/tracking/index.mjs";
 import { buildInfoPath, loadSelected, publicDir, root } from "./lib-selected-property.mjs";
@@ -51,11 +52,10 @@ for (const { path } of siteFacts.routes) {
   const { head, html } = await render(path);
   const file = builtHtmlPath(publicDir, path);
   await mkdir(dirname(file), { recursive: true });
-  // Function replacements keep "$" in fee amounts from being read as a pattern.
-  await writeFile(file, template.replace(/<title>.*?<\/title>/s, "").replace("</head>", () => `${head}</head>`).replace('<div id="root"></div>', () => `<div id="root">${html}</div>`));
+  await writeFile(file, fillPage(template.replace(/<title>.*?<\/title>/s, "").replace("</head>", () => `${head}</head>`), html));
 }
 const notFound = await render("/404");
-await writeFile(resolve(publicDir, "404.html"), template.replace(/<title>.*?<\/title>/s, "<title>Page not found</title>").replace("</head>", '<meta name="robots" content="noindex"></head>').replace('<div id="root"></div>', () => `<div id="root">${notFound.html}</div>`));
+await writeFile(resolve(publicDir, "404.html"), fillPage(template.replace(/<title>.*?<\/title>/s, "<title>Page not found</title>").replace("</head>", '<meta name="robots" content="noindex"></head>'), notFound.html));
 
 const origin = siteOrigin(config);
 const pages = await readBuiltPages({ publicDir, routes: siteFacts.routes, origin });
@@ -67,7 +67,7 @@ for (const [name, text] of Object.entries(buildAiReadableFiles({ config, content
 const { contact, availableUnits, reviews } = siteFacts.paths;
 await writeFile(resolve(root, "web/dist/legacy-redirects.json"), JSON.stringify(siteFacts.redirects, null, 2));
 await writeFile(resolve(publicDir, "availability-seed.json"), JSON.stringify({ adapter: "selected-content-seed", propertySlug: config.property.slug, floorPlans: content.floorPlans }, null, 2));
-await writeFile(buildInfoPath, JSON.stringify({ buildDate: today, sourceDigest: sourceDigest({ config, content }), origin, apiOrigin: process.env.VITE_API_URL || origin, contactPath: contact, unitsPath: availableUnits, reviewsPath: reviews ?? null, preview: siteFacts.preview, rentDisclosures: siteFacts.rentDisclosures }, null, 2));
+await writeFile(buildInfoPath, JSON.stringify({ buildDate: today, sourceDigest: sourceDigest({ config, content }), origin, apiOrigin: process.env.VITE_API_URL || origin, contactPath: contact, unitsPath: availableUnits, reviewsPath: reviews ?? null, livePaths: livePagePaths(siteFacts.routes), preview: siteFacts.preview, rentDisclosures: siteFacts.rentDisclosures }, null, 2));
 run(process.execPath, [resolve(root, "web/scripts/write-build-id.mjs")], process.env);
 process.stdout.write(`prerendered ${pages.length} selected routes with their AI-readable files\n`);
 

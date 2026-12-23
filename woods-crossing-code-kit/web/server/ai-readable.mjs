@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fetchInventory, insertLiveSection, renderLiveSection } from '../../lib/ai-readable/live.mjs';
+import { resolveApiOrigin } from './live-pages.mjs';
 
 /** One address for each file: other spellings and compressed names redirect to it. */
 export function resolveAlias(urlPath) {
@@ -22,7 +23,7 @@ export function createLlmsHandler({ publicDir, fetchImpl = fetch }) {
   } catch (error) {
     console.error(`Warning: no build-info.json (${error.code ?? error.message}); live apartments are unavailable in the llms files`);
   }
-  const apiOrigin = process.env.VITE_API_URL || buildInfo?.apiOrigin;
+  const apiOrigin = buildInfo && resolveApiOrigin(buildInfo);
 
   return async function handleLlms(req, res, urlPath, notFound) {
     const file = path.join(publicDir, urlPath);

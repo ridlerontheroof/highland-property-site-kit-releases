@@ -4,18 +4,18 @@ import { longDate } from "./format";
 
 export interface AvailableUnit {
   unit: string;
-  bedrooms: number;
-  bathrooms: number;
-  sqft: number;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  sqft: number | null;
   rent: number | null;
-  availableOn: string;
-  photoUrl?: string;
-  listingUrl?: string;
-  videoUrl?: string;
+  availableOn: string | null;
+  photoUrl?: string | null;
+  listingUrl?: string | null;
+  videoUrl?: string | null;
   photos?: string[];
   details?: string[];
-  marketingTitle?: string;
-  description?: string;
+  marketingTitle?: string | null;
+  description?: string | null;
 }
 
 export interface AvailabilityPayload {
@@ -26,6 +26,10 @@ export interface AvailabilityPayload {
 export const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 /** While the server is still collecting the list, it answers 503 and asks for another try in a few seconds. */
 const RETRIES = 4, RETRY_DELAY_MS = 5000;
+/** A list that came with the page is not asked for again right away. */
+const FRESH_MS = 60_000;
+
+export const AVAILABILITY_KEY = ["availability"];
 
 /** "Available now" or "Available August 1, 2026". */
 export function availableText(availableOn: string) {
@@ -35,13 +39,14 @@ export function availableText(availableOn: string) {
 
 export function useAvailability(enabled = true) {
   return useQuery<AvailabilityPayload>({
-    queryKey: ["availability"],
+    queryKey: AVAILABILITY_KEY,
     queryFn: async () => {
       const res = await fetch(`${apiBase}/api/availability`);
       if (!res.ok) throw new Error("Failed to fetch availability");
       return res.json();
     },
     enabled,
+    staleTime: FRESH_MS,
     retry: RETRIES,
     retryDelay: RETRY_DELAY_MS,
   });

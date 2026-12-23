@@ -15,10 +15,13 @@ const PORT = 4560, SITE = `http://127.0.0.1:${PORT}`;
 const { config, siteFacts } = await loadSelected();
 const { routes, paths, residents, reviews } = siteFacts;
 // Pages call the API at the address the build was given (VITE_API_URL). Answer those calls here.
-const units = [{ unit: "101", bedrooms: 1, bathrooms: 1, sqft: 700, rent: 1500, availableOn: "2030-01-05", photoUrl: null, listingUrl: null, videoUrl: null, photos: [], details: [], marketingTitle: null, description: null }];
+const units = [{ unit: "101", bedrooms: 1, bathrooms: 1, sqft: 700, rent: 1500, availableOn: "2030-01-05", photoUrl: null, listingUrl: null, videoUrl: null, photos: [], details: [], marketingTitle: null, description: null },
+  { unit: "102", bedrooms: null, bathrooms: null, sqft: null, rent: null, availableOn: null }];
 const answers = { "/api/availability": { units, updatedAt: new Date().toISOString() }, "/api/reviews/config": { enabled: false, mapsKey: null }, "/api/showings/slots": { days: [] } };
 const api = createServer((_req, res) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(answers["/api/availability"])); }).listen(PORT + 1, "127.0.0.1");
-const server = spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, CSP_ENFORCE: "1", PORT: String(PORT), VITE_API_URL: `http://127.0.0.1:${PORT + 1}` }, stdio: "ignore" });
+const serve = (port, apiPort) => spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, CSP_ENFORCE: "1", PORT: String(port), VITE_API_URL: `http://127.0.0.1:${apiPort}` }, stdio: "ignore" });
+// The second server cannot reach the availability API; the visitor's browser can.
+const server = serve(PORT, PORT + 1), cutOff = serve(PORT + 2, PORT + 3), CUT_OFF = `http://127.0.0.1:${PORT + 2}`;
 const browser = await chromium.launch();
 const problems = [];
 
@@ -37,7 +40,7 @@ async function open(width, options = {}) {
 
 try {
   for (let i = 0; ; i++) {
-    try { await fetch(SITE); break; } catch (error) { if (i > 80) throw error; await new Promise((done) => setTimeout(done, 50)); }
+    try { await Promise.all([fetch(SITE), fetch(CUT_OFF)]); break; } catch (error) { if (i > 80) throw error; await new Promise((done) => setTimeout(done, 50)); }
   }
 
   for (const options of [{}, { reducedMotion: "reduce" }]) {
@@ -48,6 +51,20 @@ try {
     }
     await page.close();
   }
+
+  const plain = await browser.newPage({ javaScriptEnabled: false });
+  await plain.goto(SITE + paths.availableUnits);
+  assert.ok(await plain.getByTestId("unit-row-101").isVisible() && await plain.getByTestId("list-updated").isVisible(), "apartments must show with JavaScript off");
+  await plain.close();
+  const list = await open(1280);
+  let asked = 0;
+  list.on("request", (request) => { if (request.url().endsWith("/api/availability")) asked += 1; });
+  await list.goto(SITE + paths.availableUnits, { waitUntil: "networkidle" });
+  assert.ok(await list.getByTestId("unit-row-102").isVisible(), "an apartment without a size or rent must still show");
+  assert.equal(asked, 0, "the browser must start from the list that came with the page");
+  await list.goto(CUT_OFF + paths.availableUnits);
+  await list.getByTestId("unit-row-101").waitFor();
+  await list.close();
 
   for (const width of [1280, 1440]) {
     const page = await open(width);
@@ -102,5 +119,6 @@ try {
 } finally {
   await browser.close();
   server.kill("SIGTERM");
+  cutOff.kill("SIGTERM");
   api.close();
 }
