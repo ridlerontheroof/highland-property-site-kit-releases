@@ -1,19 +1,23 @@
 {
   "kit": "@highland/property-site-kit",
-  "version": "2.2.0",
-  "tag": "kit-v2.2.0",
+  "version": "2.2.1",
+  "tag": "kit-v2.2.1",
   "released": null,
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "1.2.0",
-    "baselineGuardsVersion": "2.2.0",
+    "baselineGuardsVersion": "2.2.1",
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
-    "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json"
+    "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json",
+    "proposedChangeManifests": [
+      "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-7.json",
+      "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-8.json"
+    ]
   },
   "migration": {
-    "from": "kit-v2.0.1",
-    "note": "Set kitVersion to kit-v2.2.0 in the property config and environment manifest. Add leasing.residentPortalUrl, nap.hours, the legal section, analytics.gtmContainerId and analytics.privacyWordingApproved to the property config, add VITE_GTM_CONTAINER_ID to the environment manifest, and add confirmed fees and pets to the content manifest; launch checks fail until these are complete. An existing live site must set routing.urlSet to \"legacy\" to keep its addresses. Move facts.officeHours to nap.hours. Illinois sites use the standard pet policy and every other state supplies its own. Only apartments posted to the website in AppFolio are listed, so check the posting settings first. No secret or database migration is required. Version 2.1.0 is skipped because an unpublished candidate used that number. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "from": "kit-v2.2.0",
+    "note": "Set kitVersion to kit-v2.2.1 in the property config and environment manifest. No other setting, secret, content or database change is required. The web service must be deployed with web/dist/server and its installed packages, as pnpm build and pnpm install leave them. A project moving from kit-v2.0.x also needs every step listed for kit-v2.2.0 in that release's release.json. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -24,12 +28,12 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API in live and outage conditions. Publication requires the complete clean-checkout release suite."
+    "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, release contents, live pages, dependency versions, AppFolio outages, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API with a live list, an empty list and an outage, reading the pages without JavaScript. Publication requires the complete clean-checkout release suite."
   },
-  "implementationDigest": "03aac573133dfc2083b3df2211398442052e4ed4f07271cb52a8ba8b9e8a8c96",
+  "implementationDigest": "5524114156780aa33158eb1efd172ef1a20189695ae2a9d27737239715b9f533",
   "publication": {
     "status": "candidate",
-    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.2.0 tag. Never move or overwrite an existing tag."
+    "requirement": "Run pnpm release:prepare from a clean committed checkout, record the validated commit and evidence hashes, then create a new annotated kit-v2.2.1 tag. Never move or overwrite an existing tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",

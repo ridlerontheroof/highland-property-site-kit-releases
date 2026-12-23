@@ -1,26 +1,17 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { listSourceFiles } from "../lib/release-guards/source-files.mjs";
+import { releaseFileErrors } from "../lib/release-guards/test-files.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const excludedDirectories = new Set(["node_modules", "dist", ".git", "onboarding", ".cache", ".vite", ".turbo", "coverage"]);
 const excludedFiles = new Set(["release.json", "web/src/data/generated.ts", "web/src/data/selected-property.json"]);
-const files = [];
-async function collect(directory) {
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (excludedDirectories.has(entry.name)) continue;
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) await collect(path);
-    else if (!excludedFiles.has(relative(root, path))) files.push(relative(root, path));
-  }
-}
-await collect(root);
-files.sort();
+const files = (await listSourceFiles(root)).filter((file) => !excludedFiles.has(file));
 const hash = createHash("sha256");
 for (const file of files) {
   const bytes = await readFile(resolve(root, file));
-  hash.update(file.replaceAll("\\", "/"));
+  hash.update(file);
   hash.update("\0");
   hash.update(bytes);
   hash.update("\0");
@@ -28,7 +19,7 @@ for (const file of files) {
 const digest = hash.digest("hex");
 const release = JSON.parse(await readFile(resolve(root, "release.json"), "utf8"));
 const baseline = JSON.parse(await readFile(resolve(root, "standards/baseline-guards.json"), "utf8"));
-const errors = [];
+const errors = await releaseFileErrors(root);
 if (release.tag !== `kit-v${release.version}` || !/^\d+\.\d+\.\d+$/.test(release.version || "")) {
   errors.push("release tag/version must be a matching semantic pair (kit-vMAJOR.MINOR.PATCH)");
 }

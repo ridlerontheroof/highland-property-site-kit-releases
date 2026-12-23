@@ -5,9 +5,18 @@
  */
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { listSourceFiles } from "./source-files.mjs";
 
 const MARKERS = ["WORKSHOP-FIXTURE", "__workshopFixture"].map((marker) => Buffer.from(marker));
 export const SAMPLE_IMAGES = Object.freeze(["/images/example.svg", "/images/example-floor-plan.svg"]);
+
+/** The two files that must name the markers: this guard and its test. */
+const NAMES_MARKERS = new Set(["lib/release-guards/test-files.mjs", "lib/tests/finished-pages.test.mjs"]);
+/** Code for the optional Google reviews page. Neither file holds a review. */
+const REVIEW_CODE = new Set(["api-server/src/routes/reviews.ts", "web/src/pages/Reviews.tsx"]);
+const REVIEW_DATA = /(?:^|\/)(?:(?:data|content|fixtures)\/[^/]*(?:review|testimonial)[^/]*|(?:reviews|testimonials))\.(?:[cm]?[jt]sx?|json|csv)$/i;
+
+const isMarked = (bytes) => MARKERS.some((marker) => bytes.includes(marker));
 
 export const isFictional = (config) => new URL(config.identity.canonicalOrigin).hostname.endsWith(".invalid");
 
@@ -25,8 +34,23 @@ export async function testFileErrors({ config, content, publicDir }) {
   }
   for (const file of await listFiles(publicDir)) {
     const name = `/${path.relative(publicDir, file).split(path.sep).join("/")}`, bytes = await readFile(file);
-    if (MARKERS.some((marker) => bytes.includes(marker))) errors.push(`${name} is marked as a workshop test file`);
+    if (isMarked(bytes)) errors.push(`${name} is marked as a workshop test file`);
     if (!fictional && SAMPLE_IMAGES.includes(name)) errors.push(`${name} is a kit sample image`);
   }
   return errors;
+}
+
+/** Marked test files anywhere in a project's own files, before they can reach a build. */
+export async function sourceTestFileErrors(root) {
+  const errors = [];
+  for (const name of await listSourceFiles(root)) {
+    if (!NAMES_MARKERS.has(name) && isMarked(await readFile(path.join(root, name)))) errors.push(`${name} is marked as a workshop test file`);
+  }
+  return errors;
+}
+
+/** A release also carries no reviews or testimonials. Each property supplies its own from an approved source. */
+export async function releaseFileErrors(root) {
+  const reviews = (await listSourceFiles(root)).filter((name) => REVIEW_DATA.test(name) && !REVIEW_CODE.has(name));
+  return [...await sourceTestFileErrors(root), ...reviews.map((name) => `${name} looks like a reviews or testimonials file, which a release may not contain`)];
 }

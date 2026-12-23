@@ -4,11 +4,11 @@ import { extname, relative, resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { builtHtmlPath } from "../lib/ai-readable/generate.mjs";
 import { findLeaks, heldArticles } from "../lib/publishing/index.mjs";
-import { testFileErrors } from "../lib/release-guards/test-files.mjs";
+import { sourceTestFileErrors, testFileErrors } from "../lib/release-guards/test-files.mjs";
 import { visibleIdErrors } from "../lib/release-guards/visible-ids.mjs";
 import { keywordSplitErrors } from "../lib/seo/keyword-split.mjs";
 import { directTagErrors } from "../lib/tracking/index.mjs";
-import { loadSelected, publicDir } from "./lib-selected-property.mjs";
+import { loadSelected, publicDir, root } from "./lib-selected-property.mjs";
 
 const { config, allContent, content, today, siteFacts } = await loadSelected();
 const draft = process.env.CONTENT_PHASE === "build";
@@ -38,6 +38,7 @@ const emptyErrors = pages.filter(({ html }) => /data-empty-section/.test(html)).
 const errors = [
   ...visibleIdErrors({ config, pages, allowConfirm: draft }),
   ...await testFileErrors({ config, content, publicDir }),
+  ...await sourceTestFileErrors(root),
   ...findLeaks(heldArticles(allContent, today), files),
   ...directTagErrors(files),
   ...keywordSplitErrors({ sisterProperties: config.seo.sisterProperties, pages }),

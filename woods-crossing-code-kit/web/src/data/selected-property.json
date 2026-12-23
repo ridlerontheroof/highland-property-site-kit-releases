@@ -1,6 +1,6 @@
 {
   "config": {
-    "kitVersion": "kit-v2.2.0",
+    "kitVersion": "kit-v2.2.1",
     "property": {
       "name": "Example Property Apartments",
       "shortName": "Example Property",

@@ -1,0 +1,49 @@
+{
+  "changeId": "STD-2026-8",
+  "status": "PROPOSED",
+  "summary": "Workshop test files, made-up reviews included, never reach a kit release or a property's site.",
+  "kitVersion": {
+    "from": "kit-v2.0.1",
+    "implementedIn": [
+      "kit-v2.2.0",
+      "kit-v2.2.1"
+    ]
+  },
+  "affectedChecks": [
+    "site.finished-pages",
+    "validate:release"
+  ],
+  "implementationNotes": [
+    "kit-v2.2.0 checks the finished site for marked files and the kit's sample images.",
+    "kit-v2.2.1 adds the check of the release itself, including any reviews or testimonials file, and of a project's own files.",
+    "The register of test files stays in the workshop project. None of those files is part of this repository.",
+    "The launcher accepts only a fixed list of files and carries no property files."
+  ],
+  "approvals": [
+    {
+      "role": "standards-owner",
+      "status": "APPROVED",
+      "reviewer": "Highland property-site standards owner",
+      "reviewedAt": "2026-12-22"
+    },
+    {
+      "role": "technical-reviewer",
+      "status": "APPROVED",
+      "reviewer": "Highland property-site standards owner",
+      "reviewedAt": "2026-12-22"
+    },
+    {
+      "role": "security-privacy-reviewer",
+      "status": "PENDING",
+      "reviewer": "UNASSIGNED",
+      "reviewedAt": "PENDING",
+      "notes": "Defensive checks only. No new data, tracking or credentials."
+    }
+  ],
+  "independentExternalReview": {
+    "status": "PENDING",
+    "reviewer": "UNASSIGNED",
+    "reviewedAt": "PENDING",
+    "notes": "Required because one person holds both the standards owner and technical reviewer roles."
+  }
+}

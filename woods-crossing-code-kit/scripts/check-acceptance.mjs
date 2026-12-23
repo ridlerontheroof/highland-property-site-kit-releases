@@ -103,6 +103,12 @@ try {
     need(response.status === 301 && response.headers.get("location")?.split("?")[0] === to.split("?")[0], `old address failed: ${from}`);
     if (to.startsWith("/")) need((await get(to, { redirect: "manual" })).status === 200, `old address ${from} needs more than one hop`);
   }
+  if (liveSite) {
+    // The page and llms.txt must list the same apartments, read as a crawler without JavaScript reads them.
+    const page = await get(paths.availableUnits), html = await page.text(), listed = await (await get("/llms.txt")).text();
+    need(page.headers.get("x-inventory-updated-at"), `${paths.availableUnits} arrived without the live apartment list`);
+    for (const [, unit] of listed.matchAll(/^- Apartment (.+?): /gm)) need(html.includes(`>Apartment ${unit}<`) || html.includes(`Apartment <!-- -->${unit}<`), `${paths.availableUnits} does not list apartment ${unit}`);
+  }
   const unknown = await get("/__selected-property-unknown");
   need(unknown.status === 404 && /noindex/i.test(await unknown.text()), "true 404/noindex failed");
   const policy = (await get(paths.contact)).headers.get("content-security-policy") ?? "";

@@ -9,6 +9,10 @@ import { buildAiReadableFiles, builtHtmlPath, factLines, readBuiltPages, siteOri
 import { LIVE_HEADING } from "./live.mjs";
 
 const TEMPLATE_MARKERS = [/\{\{[^}]+\}\}/, /<%[\s\S]*?%>/, /\[CONFIRM[^\]]*\]/i, /\[TODO[^\]]*\]/i, /<!--[\s\S]*?-->/, /\\n/, /\bundefined\b/, /\[object Object\]/, /\bNaN\b/];
+/** "Apartment 204", but not "an apartment 10 minutes from the park". */
+const UNIT_NUMBER = /\b(?:unit|apt\.?|apartment)\s+#?\d+[a-z]?\b(?![-/,.]\d|[\s-]+(?:min|mile|block|step|bed|bath|sq|hour|day|week|month|year|percent))/i;
+/** Pet limits may appear only when the property's approved pet policy says them. */
+const PET_LIMITS = /\b(?:breed\s+restrictions?|weight\s+limits?|restricted\s+breeds?)\b/gi;
 const AI_FILES = ["/llms.txt", "/llms-full.txt", "/AGENTS.md"];
 
 async function listFiles(directory) {
@@ -62,6 +66,13 @@ export async function checkAiReadable({ config, content, siteFacts, publicDir, b
     for (const section of siteFacts.fees.sections) for (const { label, value } of section.lines) if (!feesPage.includes(label) || !feesPage.includes(value)) errors.push(`/fees does not show "${label}: ${value}"`);
     const description = pages.find((page) => page.path === siteFacts.paths.fees).description;
     if (description.includes("$")) errors.push("/fees description must not contain dollar amounts, which go stale in search results");
+  }
+
+  const petPolicy = JSON.stringify(siteFacts.pets ?? "").toLowerCase();
+  for (const [name, text] of Object.entries(expected)) {
+    const unit = text.replaceAll(config.nap.streetAddress, "").match(UNIT_NUMBER);
+    if (unit) errors.push(`${name} names "${unit[0]}"; only the live list may name an apartment, so no resident's home is published`);
+    for (const [phrase] of text.matchAll(PET_LIMITS)) if (!petPolicy.includes(phrase.toLowerCase())) errors.push(`${name} says "${phrase}", which is not in the approved pet policy`);
   }
 
   const banned = [...(config.seo.competitorNames ?? []), ...(config.seo.bannedTerms ?? [])];

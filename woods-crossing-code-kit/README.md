@@ -159,6 +159,13 @@ The static server reads live apartments from `VITE_API_URL` for each request to
 `llms.txt` and `llms-full.txt`. If that fails, the file says the list is
 unavailable and the response carries `X-Inventory-Apartments-Omitted: true`.
 
+The same server draws the available apartments, floor plan and fees pages with
+the live list for each visit, so they work without JavaScript. It reads one list
+at a time and keeps it for 10 seconds. It needs the server bundle in
+`web/dist/server` and the installed packages, and it does not start without them.
+`pnpm test:live-pages-runtime` checks these pages with a list, an empty list and
+no answer.
+
 ## Create and validate property configuration
 
 ```sh

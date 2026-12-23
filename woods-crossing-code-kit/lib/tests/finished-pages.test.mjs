@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { addReviewsCsp } from "../google-reviews/index.mjs";
-import { testFileErrors } from "../release-guards/test-files.mjs";
+import { releaseFileErrors, sourceTestFileErrors, testFileErrors } from "../release-guards/test-files.mjs";
 import { visibleIdErrors } from "../release-guards/visible-ids.mjs";
 import { keywordSplitErrors } from "../seo/keyword-split.mjs";
 import { directTagErrors } from "../tracking/index.mjs";
@@ -44,6 +44,25 @@ test("kit test material cannot reach a real property's site", async () => {
     assert.match((await testFileErrors({ config, content, publicDir })).join("\n"), /a\.js is marked as a workshop test file/);
   } finally {
     await rm(publicDir, { recursive: true, force: true });
+  }
+});
+
+test("a release carries no marked test file and no reviews", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "kit-release-files-"));
+  const add = async (name, text = "") => { await mkdir(path.dirname(path.join(root, name)), { recursive: true }); await writeFile(path.join(root, name), text); };
+  try {
+    await add("api-server/src/routes/reviews.ts");
+    await add("node_modules/x/reviews.json");
+    assert.deepEqual(await releaseFileErrors(root), []);
+    await add("web/public/a.png", Buffer.concat([Buffer.from([137, 80, 78, 71]), Buffer.from("tEXtComment\0WORKSHOP-FIXTURE")]));
+    await add("content/data.json", '{"__workshopFixture": true}');
+    assert.deepEqual(await sourceTestFileErrors(root), ["content/data.json is marked as a workshop test file", "web/public/a.png is marked as a workshop test file"]);
+    for (const name of ["content/resident-reviews.json", "web/src/data/testimonials.ts", "lib/reviews.mjs"]) {
+      await add(name);
+      assert.ok((await releaseFileErrors(root)).some((error) => error.startsWith(`${name} looks like a reviews`)), name);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 

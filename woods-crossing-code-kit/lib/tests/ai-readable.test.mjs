@@ -68,6 +68,13 @@ test("template leftovers and banned terms fail", async () => {
   assert.match(await checkSite(({ config }) => { config.seo.bannedTerms = ["Example City"]; }), /banned term/);
 });
 
+test("a resident's apartment and pet limits outside the approved policy stay out", async () => {
+  const withFaq = (answer) => checkSite(({ content }) => { content.faqs.push({ question: "Question?", answer }); });
+  assert.match(await withFaq("Ask for the resident of apartment 204."), /names "apartment 204"/);
+  assert.match(await withFaq("A weight limit applies."), /"weight limit", which is not in the approved pet policy/);
+  assert.doesNotMatch(await withFaq("An apartment 10 minutes from the park, or an apartment 2-bed plan."), /names "/);
+});
+
 test("live apartments are added per request with the required monthly charge", () => {
   const options = { origin: "https://example.invalid", rentDisclosures: { 2: "Plus a $22 monthly utility fee." } };
   const inventory = { updatedAt: "2030-01-02T03:04:05.000Z", units: [{ unit: "12", bedrooms: 2, bathrooms: 1.5, sqft: 1987, rent: 2345, availableOn: "2030-04-05" }, { unit: "14", bedrooms: null, bathrooms: null, sqft: null, rent: null, availableOn: null }] };

@@ -2,7 +2,7 @@
 import type { SiteFacts, VerifiedContent } from "./siteTypes";
 export interface PublicConfig { kitVersion:string; property:{name:string;shortName:string;slug:string}; identity:{canonicalOrigin:string;domains:string[];legacyOrigins:string[]}; nap:{streetAddress:string;locality:string;region:string;postalCode:string;country:string;phone:string;phoneDisplay?:string;timezone:string;hours?:Array<{days:string[];opens:string;closes:string}>}; brand:any; leasing:any; seo:{defaultTitleSuffix:string;defaultDescription:string;ogSiteName:string}; analytics:{ga4MeasurementId:string;utmStorageKey:string} }
 export const config:PublicConfig={
-  "kitVersion": "kit-v2.2.0",
+  "kitVersion": "kit-v2.2.1",
   "property": {
     "name": "Example Property Apartments",
     "shortName": "Example Property",

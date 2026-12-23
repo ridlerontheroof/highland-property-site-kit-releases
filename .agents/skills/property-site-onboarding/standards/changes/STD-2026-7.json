@@ -1,0 +1,50 @@
+{
+  "changeId": "STD-2026-7",
+  "status": "PROPOSED",
+  "summary": "AI-readable site files (llms.txt, llms-full.txt, AGENTS.md and a Markdown copy of each page) are generated from the site's own facts on every build, carry live apartments on each request, and stop the build when they drift.",
+  "kitVersion": {
+    "from": "kit-v2.0.1",
+    "implementedIn": [
+      "kit-v2.2.0",
+      "kit-v2.2.1"
+    ]
+  },
+  "affectedChecks": [
+    "ai-readable.current",
+    "ai-readable.live-inventory",
+    "pages.live-inventory"
+  ],
+  "implementationNotes": [
+    "Every sitemap page must be in llms-full.txt. The kit has no way to exclude one.",
+    "The kit writes robots.txt itself, so it has no before-and-after comparison.",
+    "kit-v2.2.1 adds the resident apartment number check and the pet limit check for every state.",
+    "kit-v2.2.1 also puts the live apartments in the pages themselves."
+  ],
+  "approvals": [
+    {
+      "role": "standards-owner",
+      "status": "APPROVED",
+      "reviewer": "Highland property-site standards owner",
+      "reviewedAt": "2026-12-22"
+    },
+    {
+      "role": "technical-reviewer",
+      "status": "APPROVED",
+      "reviewer": "Highland property-site standards owner",
+      "reviewedAt": "2026-12-22"
+    },
+    {
+      "role": "security-privacy-reviewer",
+      "status": "PENDING",
+      "reviewer": "UNASSIGNED",
+      "reviewedAt": "PENDING",
+      "notes": "Live availability is public. The files hold no resident data, credentials or new tracking."
+    }
+  ],
+  "independentExternalReview": {
+    "status": "PENDING",
+    "reviewer": "UNASSIGNED",
+    "reviewedAt": "PENDING",
+    "notes": "Required because one person holds both the standards owner and technical reviewer roles."
+  }
+}

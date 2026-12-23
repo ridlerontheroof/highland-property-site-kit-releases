@@ -1,6 +1,30 @@
 # Changelog
 
-## 2.2.0 - unreleased candidate
+## 2.2.1
+
+- The available apartments, floor plan and fees pages now carry the live
+  apartments in the HTML that the server sends. Search engines and AI crawlers
+  that do not run JavaScript used to see "Loading live availability..." there.
+- Each of these pages shows when the list was last updated, and the response has
+  the same `X-Inventory-Updated-At` header as `llms.txt`.
+- When the live list cannot be read, the page says so right away and never says
+  that nothing is available. The browser keeps trying and shows the list when it
+  arrives. The response carries `X-Inventory-Apartments-Omitted: true`.
+- These pages are no longer stored by browsers or caches, so a rented apartment
+  is gone within seconds of leaving the availability list.
+- Fixed the available apartments page, which failed in the browser when AppFolio
+  left out an apartment's size. An apartment without a rent now says "Ask us for
+  the rent" instead of showing nothing.
+- `llms.txt` and the pages now also find the availability API when
+  `VITE_API_URL` is only a path, such as `/`.
+- The release check refuses marked workshop test files and any reviews or
+  testimonials file. The build also checks the project's own files for them, not
+  only the finished site.
+- The AI-readable check refuses an apartment number outside the live list, and
+  breed or weight limits that are not in the approved pet policy, in every state.
+- The live-site check compares the apartments on the page with `llms.txt`.
+
+## 2.2.0 - 2026-12-22
 
 - Added `/fees`: one confirmed fee schedule feeds the page, the line next to
   every rent, structured data and the AI-readable files. There are no default

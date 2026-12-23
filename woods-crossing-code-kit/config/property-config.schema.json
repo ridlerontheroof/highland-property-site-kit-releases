@@ -7,7 +7,7 @@
   "required": ["configVersion", "kitVersion", "environmentManifestPath", "contentManifestPath", "property", "identity", "nap", "brand", "leasing", "appfolio", "seo", "analytics", "email", "secrets"],
   "properties": {
     "configVersion": { "const": "1" },
-    "kitVersion": { "const": "kit-v2.2.0" },
+    "kitVersion": { "const": "kit-v2.2.1" },
     "environmentManifestPath": { "type": "string", "minLength": 1 },
     "contentManifestPath": { "type": "string", "minLength": 1 },
     "property": {

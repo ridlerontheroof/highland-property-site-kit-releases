@@ -64,3 +64,7 @@ Built on `kit-v2.0.1`. Version 2.1.0 is skipped because an unpublished candidate
 
 Wording in this release's metadata: `release.json` records publication status `candidate` and no release date,
 because it was written before the tag was made. This entry is the publication record.
+
+Reviews: when this tag was made, no security and privacy review and no independent outside review of its
+standards changes was on record. STD-2026-7 and STD-2026-8 were still proposed. Their records are in
+`.agents/skills/property-site-onboarding/standards/changes/`.
