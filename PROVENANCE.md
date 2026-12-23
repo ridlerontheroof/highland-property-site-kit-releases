@@ -64,3 +64,15 @@ Built on `kit-v2.0.1`. Version 2.1.0 is skipped because an unpublished candidate
 
 Wording in this release's metadata: `release.json` records publication status `candidate` and no release date,
 because it was written before the tag was made. This entry is the publication record.
+
+## kit-v2.3.0
+
+| Item | Value |
+|---|---|
+| Tag object | `3bc7139ed93927316f3542ee960e3db15c43c706` |
+| Peeled commit | `7e7d2f6e1f048085751cfa9c309b1a514f18daba` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `5fd2b1556a1ccd982a1568191407d01654300fd7` |
+| Implementation digest | `8e28559ae1953d40aa69503b236c35f84ff072c1483a5fd6a6493fd9d82be80f` (258 release files) |
+| Owner approval | Joe Ridler (2026-12-23): "Both versions were approved. Proceed" |
+
+Built on `kit-v2.2.0`. Adds `STD-2026-8` (four-layer Workshop fixture quarantine and `check:no-workshop-fixtures` publish build gate), releases `STD-2026-4`, `STD-2026-5`, `STD-2026-6`, `STD-2026-7`, and `STD-2026-8`, and records the 2026-12-23 single-owner governance amendment (Joe Ridler). Full `pnpm check:kit-release` passed on 2026-12-23.
