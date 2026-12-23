@@ -9,8 +9,8 @@ import { buildAiReadableFiles, builtHtmlPath, factLines, readBuiltPages, siteOri
 import { LIVE_HEADING } from "./live.mjs";
 
 const TEMPLATE_MARKERS = [/\{\{[^}]+\}\}/, /<%[\s\S]*?%>/, /\[CONFIRM[^\]]*\]/i, /\[TODO[^\]]*\]/i, /<!--[\s\S]*?-->/, /\\n/, /\bundefined\b/, /\[object Object\]/, /\bNaN\b/];
-/** "Apartment 204", but not "an apartment 10 minutes from the park". */
-const UNIT_NUMBER = /\b(?:unit|apt\.?|apartment)\s+#?\d+[a-z]?\b(?![-/,.]\d|[\s-]+(?:min|mile|block|step|bed|bath|sq|hour|day|week|month|year|percent))/i;
+/** "Apartment 204" or "Unit A-104", but not "an apartment 10 minutes from the park". */
+const UNIT_NUMBER = /\b(?:unit|apt\.?|apartment)\s+#?(?:\d+[a-z]?|[a-z]-?\d+[a-z]?)\b(?![-/,.]\d|[\s-]+(?:min|mile|block|step|bed|bath|sq|hour|day|week|month|year|percent))/i;
 /** Pet limits may appear only when the property's approved pet policy says them. */
 const PET_LIMITS = /\b(?:breed\s+restrictions?|weight\s+limits?|restricted\s+breeds?)\b/gi;
 const AI_FILES = ["/llms.txt", "/llms-full.txt", "/AGENTS.md"];

@@ -90,6 +90,20 @@ test("optional parts stay off until the config turns them on", () => {
   assert.deepEqual(reviewsConfigResponse({ enabled: true }, "key"), { enabled: true, mapsKey: "key" });
 });
 
+test("a Cook County site cannot launch without its screening notice", () => {
+  const at = (locality, region, countyName, notice) => ({ config }) => {
+    Object.assign(config.nap, { locality, region });
+    config.legal.countyName = countyName;
+    if (notice) config.leasing.preFeeScreeningNotice = notice;
+  };
+  const message = /preFeeScreeningNotice must be on before launch/;
+  for (const place of [["Evanston", "IL", "Cook"], ["Skokie", "Illinois", "Cook County"], ["Chicago", "IL", "Lake"], ["Evanston", "IL", undefined]]) assert.match(check(at(...place)), message, place.join());
+  assert.match(check(at("Evanston", "IL", "Cook", { enabled: false })), message);
+  assert.doesNotMatch(check(at("Evanston", "IL", "Cook", { enabled: true, body: "How we screen applicants." })), message);
+  assert.doesNotMatch(check(at("Evanston", "IL", "Cook"), { launching: false }), message);
+  for (const place of [["Highland Park", "IL", "Lake"], ["Evanston", "WY", "Uinta"], ["Cook City", "UT", "Cook"]]) assert.doesNotMatch(check(at(...place)), message, place.join());
+});
+
 test("the reviews page brings its Google wording into both legal pages", () => {
   const { paths, legal } = facts(({ config }) => { config.reviews = { enabled: true, placeId: "ChIJfixture0000", mapsCid: "123" }; });
   assert.equal(paths.reviews, "/reviews");

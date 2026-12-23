@@ -98,7 +98,8 @@ async function resolveListableUid(unit: string): Promise<string | null> {
   return match?.listingUrl ? listableUidFromListingUrl(match.listingUrl) : null;
 }
 
-const UnitQuery = z.string().min(1).max(10);
+/** AppFolio unit names can be as long as "1450 East 23rd St - Unit 12". */
+const UnitQuery = z.string().min(1).max(60);
 
 router.get("/showings/slots", showingLimiter, async (req, res) => {
   const parsed = UnitQuery.safeParse(req.query.unit);
@@ -170,7 +171,7 @@ const ContactBody = z.object({
       const digits = v.replace(/\D/g, "");
       return digits.length >= 10 && digits.length <= 15;
     }, "invalid phone"),
-  unit: z.string().min(1).max(10),
+  unit: UnitQuery,
   // Visit-scoped attribution label from the web app (UTM capture). Loose cap
   // here; sanitizeLeadSource() is the real gate and falls back to the default.
   source: z.string().max(200).optional(),
@@ -269,7 +270,7 @@ router.post("/showings/contact", showingLimiter, async (req, res) => {
 });
 
 const BookBody = z.object({
-  unit: z.string().min(1).max(10),
+  unit: UnitQuery,
   guestCardId: z.string().min(1).max(100),
   // Optional since 2026-07-26: AppFolio no longer issues X-JWT; bookings
   // authorize via guest_card_id alone. Forwarded when present.

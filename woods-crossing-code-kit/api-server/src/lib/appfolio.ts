@@ -38,7 +38,6 @@ const APPFOLIO_BASE = `https://${APPFOLIO_DB}.appfolio.com/api/v2/reports`;
 // Exact property name used for AppFolio's filters[property_list] and for
 // row-level filtering in isPropertyRow(). Maps to property-config
 // appfolio.propertyName. Set via APPFOLIO_PROPERTY_NAME env var.
-// The substring match is lowercased for case-insensitive comparison.
 const _APPFOLIO_PROPERTY_NAME = process.env.APPFOLIO_PROPERTY_NAME?.trim();
 if (!_APPFOLIO_PROPERTY_NAME) {
   throw new Error(
@@ -48,8 +47,9 @@ if (!_APPFOLIO_PROPERTY_NAME) {
 }
 /** Exact property name for the AppFolio listings filter (e.g. "Example Property"). */
 const APPFOLIO_PROPERTY_NAME = _APPFOLIO_PROPERTY_NAME;
-/** Lowercase substring for tolerant row-level filtering. */
-const PROPERTY_MATCH = APPFOLIO_PROPERTY_NAME.toLowerCase();
+/** Capital letters and extra spaces do not matter when names are compared. */
+const nameKey = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+const PROPERTY_MATCH = nameKey(APPFOLIO_PROPERTY_NAME);
 
 export interface AvailableUnit {
   /** Apartment number as AppFolio writes it. */
@@ -117,6 +117,12 @@ function toNumber(value: unknown): number | null {
   return null;
 }
 
+/** AppFolio sends 0 for a rent or a size that nobody filled in. */
+const toPositive = (value: unknown): number | null => {
+  const n = toNumber(value);
+  return n !== null && n > 0 ? n : null;
+};
+
 function toDateString(value: unknown): string | null {
   if (typeof value !== "string" || value.trim() === "") return null;
   const d = new Date(value);
@@ -124,10 +130,17 @@ function toDateString(value: unknown): string | null {
   return d.toISOString().slice(0, 10);
 }
 
-/** True when the row belongs to this property. */
+/**
+ * True when the row belongs to this property. The whole name must match: one
+ * property's name can be part of another's ("Oak Apts" and "Big Oak Apts"), and
+ * a site must never list the other property's homes.
+ */
 export function isPropertyRow(row: Row): boolean {
+  const name = pick(row, ["=propertyname"]);
+  if (typeof name === "string") return nameKey(name) === PROPERTY_MATCH;
+  // This column holds the name and the address: "Oak Apts - 1 Oak St Springfield".
   const prop = pick(row, ["property"], ["group", "id"]);
-  if (typeof prop === "string") return prop.toLowerCase().includes(PROPERTY_MATCH);
+  if (typeof prop === "string") return nameKey(prop) === PROPERTY_MATCH || nameKey(prop).startsWith(`${PROPERTY_MATCH} - `);
   // When the report is already filtered upstream some views omit the property
   // column entirely; in that case keep the row.
   return prop === undefined;
@@ -167,8 +180,8 @@ export function normalizeRow(row: Row): AvailableUnit | null {
     unit,
     bedrooms,
     bathrooms,
-    sqft: toNumber(pick(row, ["sqft", "squarefeet", "squarefootage"])),
-    rent: toNumber(pick(row, ["advertisedrent", "marketrent", "rent"], ["deposit", "historical", "monthlease", "noleaseterm"])),
+    sqft: toPositive(pick(row, ["sqft", "squarefeet", "squarefootage"])),
+    rent: toPositive(pick(row, ["advertisedrent", "marketrent", "rent"], ["deposit", "historical", "monthlease", "noleaseterm"])),
     availableOn,
     photoUrl: null,
     listingUrl: null,
@@ -181,39 +194,38 @@ export function normalizeRow(row: Row): AvailableUnit | null {
 }
 
 export interface ListingMedia {
+  /** Apartment number, only when the address on the card spells it "Apt. 101". */
+  unit: string | null;
   photoUrl: string | null;
-  listingUrl: string | null;
+  listingUrl: string;
 }
 
+const listingUrlFor = (uid: string) => `https://${APPFOLIO_DB}.appfolio.com/listings/detail/${uid}`;
+
 /**
- * Parse the public AppFolio listings page into a map of apartment number →
- * cover photo + listing detail URL.
+ * Parse the public AppFolio listings page into a map of listing UID → cover
+ * photo + listing detail URL. The UID is the same as the unit's "rentable_uid"
+ * in the Unit Directory. The address on a card is written in many ways
+ * ("- 8J", "1W", "Unit H-1", "#03"), so it cannot identify the apartment.
  */
 export function parseListingsHtml(html: string): Map<string, ListingMedia> {
   const media = new Map<string, ListingMedia>();
-  const linkRe = /href="(\/listings\/detail\/([a-f0-9-]+))"/g;
-  const firstSeen = new Map<string, { path: string; start: number }>();
+  const linkRe = /href="\/listings\/detail\/([a-f0-9-]+)"/gi;
+  const firstSeen = new Map<string, number>();
   let lm: RegExpExecArray | null;
   while ((lm = linkRe.exec(html)) !== null) {
-    const [, detailPath, uid] = lm;
-    if (!firstSeen.has(uid)) firstSeen.set(uid, { path: detailPath, start: lm.index });
+    const uid = lm[1].toLowerCase();
+    if (!firstSeen.has(uid)) firstSeen.set(uid, lm.index);
   }
-  const cards = [...firstSeen.values()].sort((a, b) => a.start - b.start);
-  for (let i = 0; i < cards.length; i++) {
-    const segment = html.slice(cards[i].start, cards[i + 1]?.start ?? html.length);
-    const unitMatch = segment.match(/Apt\.?\s*([0-9]+)/);
-    if (!unitMatch) continue;
-    const unit = unitMatch[1];
-    const photoMatch = segment.match(
-      /data-original="(https:\/\/images\.cdn\.appfolio\.com\/[^"]+)"/,
-    );
-    if (!media.has(unit) && photoMatch) {
-      media.set(unit, {
-        photoUrl: photoMatch[1],
-        listingUrl: `https://${APPFOLIO_DB}.appfolio.com${cards[i].path}`,
-      });
-    }
-  }
+  const cards = [...firstSeen].sort((a, b) => a[1] - b[1]);
+  cards.forEach(([uid, start], i) => {
+    const segment = html.slice(start, cards[i + 1]?.[1] ?? html.length);
+    media.set(uid, {
+      unit: segment.match(/\bApt\.?\s*([A-Za-z0-9][A-Za-z0-9-]*)/)?.[1] ?? null,
+      photoUrl: segment.match(/data-original="(https:\/\/images\.cdn\.appfolio\.com\/[^"]+)"/)?.[1] ?? null,
+      listingUrl: listingUrlFor(uid),
+    });
+  });
   return media;
 }
 
@@ -232,19 +244,19 @@ const EXCLUDED_PHOTO_IDS = new Set<string>();
 
 export function parseDetailPhotos(html: string): string[] {
   const galleryRe =
-    /https:\/\/images\.cdn\.appfolio\.com\/([^"'\s>]*)\/images\/([a-f0-9-]+)\/(?:medium|large)\.jpg/gi;
+    /https:\/\/images\.cdn\.appfolio\.com\/([^"'\s>]*)\/images\/([a-f0-9-]+)\/(?:medium|large)\.(jpe?g|png|webp)/gi;
   const seenIds = new Set<string>();
   const photos: string[] = [];
   let m: RegExpExecArray | null;
   while ((m = galleryRe.exec(html)) !== null) {
-    const [, db, id] = m;
+    const [, db, id, type] = m;
     if (!seenIds.has(id) && !EXCLUDED_PHOTO_IDS.has(id.toLowerCase())) {
       seenIds.add(id);
-      photos.push(`https://images.cdn.appfolio.com/${db}/images/${id}/large.jpg`);
+      photos.push(`https://images.cdn.appfolio.com/${db}/images/${id}/large.${type}`);
     }
   }
   const marketingRe =
-    /https:\/\/images\.cdn\.appfolio\.com\/[^"'\s>]*leads_marketing_photos\/([a-f0-9-]+)\/original\.jpg/g;
+    /https:\/\/images\.cdn\.appfolio\.com\/[^"'\s>]*leads_marketing_photos\/([a-f0-9-]+)\/original\.(?:jpe?g|png|webp)/gi;
   const seen = new Set<string>();
   let mm: RegExpExecArray | null;
   while ((mm = marketingRe.exec(html)) !== null) {
@@ -400,10 +412,14 @@ interface DetailInfo {
   strippedFeeCopy: string[];
 }
 
-async function fetchPage(url: string, label: string, signal: AbortSignal): Promise<string> {
-  const res = await fetch(url, { headers: { Accept: "text/html" }, signal });
+/** AppFolio answers with a redirect or "not found" when a home has no live public listing. */
+class NotListedError extends Error {}
+
+async function fetchPage(url: string, label: string, signal: AbortSignal, redirect: RequestRedirect = "follow"): Promise<string> {
+  const res = await fetch(url, { headers: { Accept: "text/html" }, signal, redirect });
   if (!res.ok) {
     void res.body?.cancel().catch(() => {});
+    if ((res.status >= 300 && res.status < 400) || res.status === 404 || res.status === 410) throw new NotListedError(`AppFolio ${label} is not live: status ${res.status}`);
     throw new Error(`AppFolio ${label} failed: status ${res.status}`);
   }
   const html = await res.text();
@@ -412,7 +428,7 @@ async function fetchPage(url: string, label: string, signal: AbortSignal): Promi
 }
 
 async function fetchDetailInfo(listingUrl: string, signal: AbortSignal): Promise<DetailInfo> {
-  const html = await fetchPage(listingUrl, "listing detail page", signal);
+  const html = await fetchPage(listingUrl, "listing detail page", signal, "manual");
   const strippedFeeCopy: string[] = [];
   return {
     photos: parseDetailPhotos(html),
@@ -593,15 +609,25 @@ interface UnitMarketing {
   posted: Set<string>;
   /** Unit → YouTube video URL, when set. */
   videos: Map<string, string>;
+  /** Unit → UID of its public listing page. */
+  uids: Map<string, string>;
+  /** False when no unit in the directory belongs to the configured property. */
+  propertyFound: boolean;
 }
 
+const isYes = (value: unknown) => value === true || (typeof value === "string" && value.trim().toLowerCase() === "yes");
+const LISTING_UID_RE = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+
 async function fetchUnitMarketing(auth: string, signal: AbortSignal): Promise<UnitMarketing> {
-  const marketing: UnitMarketing = { posted: new Set(), videos: new Map() };
+  const marketing: UnitMarketing = { posted: new Set(), videos: new Map(), uids: new Map(), propertyFound: false };
   for (const row of await reportRows(`${APPFOLIO_BASE}/unit_directory.json`, auth, "{}", signal)) {
+    if (!isPropertyRow(row)) continue;
+    marketing.propertyFound = true;
     const unit = unitName(row);
-    if (!unit || !isPropertyRow(row)) continue;
-    const posted = pick(row, ["postedtowebsite"]);
-    if (posted === true || (typeof posted === "string" && posted.trim().toLowerCase() === "yes")) marketing.posted.add(unit);
+    if (!unit) continue;
+    if (isYes(pick(row, ["postedtowebsite"]))) marketing.posted.add(unit);
+    const uid = pick(row, ["=rentableuid"]);
+    if (typeof uid === "string" && LISTING_UID_RE.test(uid.trim().toLowerCase())) marketing.uids.set(unit, uid.trim().toLowerCase());
     const video = pick(row, ["youtube"]);
     if (typeof video === "string" && video.trim().startsWith("https://")) marketing.videos.set(unit, video.trim());
   }
@@ -623,35 +649,56 @@ async function fetchWithinBudget(auth: string, signal: AbortSignal): Promise<Ava
     reportRows(`${APPFOLIO_BASE}/unit_vacancy.json`, auth,
       JSON.stringify({ level_of_detail: "detail_view", unit_visibility: "active" }), child));
 
-  const vacant = rows
-    .filter(isPropertyRow)
+  const propertyRows = rows.filter(isPropertyRow);
+  const vacant = propertyRows
     .map(normalizeRow)
     .filter((u): u is AvailableUnit => u !== null && !isTourUnitName(u.unit))
     .sort((a, b) => a.unit.localeCompare(b.unit, "en", { numeric: true }));
+  // The Unit Vacancy report also says which homes are posted.
+  const postedInVacancy = new Set(propertyRows.filter((row) => isYes(pick(row, ["postedtowebsite"]))).map(unitName));
 
   const [listings, directory] = await Promise.allSettled([
     availabilityStage("listings", BUDGET.posting, signal, fetchListingMedia),
     availabilityStage("directory", BUDGET.posting, signal, (child) => fetchUnitMarketing(auth, child)),
   ]);
   signal.throwIfAborted();
-  const media = listings.status === "fulfilled" ? listings.value : new Map<string, ListingMedia>();
+  const cards = listings.status === "fulfilled" ? listings.value : new Map<string, ListingMedia>();
   const marketing = directory.status === "fulfilled" ? directory.value : null;
 
-  // Advertise only homes the leasing team posted to the website: either the
-  // directory says so or the home is on the public listings page. When neither
-  // source tells us, fail so the last good list keeps serving.
-  if (!marketing && media.size === 0) {
+  // A misspelled property name must not tell visitors that nothing is available.
+  if (marketing && !marketing.propertyFound) {
+    throw new Error("Invalid AppFolio property name: no unit in the Unit Directory belongs to it");
+  }
+
+  /** The home's card on the public listings page. Its UID decides; the address only when the directory is down. */
+  const cardFor = (unit: string): ListingMedia | undefined => {
+    const uid = marketing?.uids.get(unit);
+    if (uid) return cards.get(uid);
+    const sameName = [...cards.values()].filter((card) => card.unit === unit);
+    return sameName.length === 1 ? sameName[0] : undefined;
+  };
+
+  // Advertise only homes the leasing team posted to the website: a report says
+  // so or the home is on the public listings page. When the reports do not
+  // tell us and the listings page has homes we cannot name, fail so the last
+  // good list keeps serving.
+  if (!marketing && postedInVacancy.size === 0 && (cards.size === 0 || [...cards.values()].some((card) => !card.unit))) {
     throw new Error("AppFolio posted-to-website sources unavailable; keeping last snapshot");
   }
-  const units = vacant.filter((u) => media.has(u.unit) || marketing?.posted.has(u.unit));
+  const units = vacant.filter((u) => cardFor(u.unit) || marketing?.posted.has(u.unit) || postedInVacancy.has(u.unit));
 
   const unread = new Set<string>();
+  const listingPages = new Map<string, string>();
   for (const unit of units) {
-    const listing = media.get(unit.unit);
-    unit.photoUrl = listing?.photoUrl ?? null;
-    unit.listingUrl = listing?.listingUrl ?? null;
+    const card = cardFor(unit.unit);
+    const uid = marketing?.uids.get(unit.unit);
+    unit.photoUrl = card?.photoUrl ?? null;
+    unit.listingUrl = card?.listingUrl ?? null;
     unit.videoUrl = marketing?.videos.get(unit.unit) ?? null;
-    if (unit.listingUrl || listings.status === "rejected") unread.add(unit.unit);
+    // Not on the listings page: its own page is used only once it is seen to be live.
+    const page = card?.listingUrl ?? (uid ? listingUrlFor(uid) : null);
+    if (page) listingPages.set(unit.unit, page);
+    if (page || !marketing || listings.status === "rejected") unread.add(unit.unit);
   }
 
   // Photos and listing text are optional. One page at a time stays polite to
@@ -659,11 +706,12 @@ async function fetchWithinBudget(auth: string, signal: AbortSignal): Promise<Ava
   await availabilityStage("enrichment", BUDGET.enrichment, signal, async (optional) => {
     for (const unit of units) {
       if (optional.aborted) return;
-      if (!unit.listingUrl) continue;
-      const listingUrl = unit.listingUrl;
+      const listingUrl = listingPages.get(unit.unit);
+      if (!listingUrl) continue;
       try {
         const info = await availabilityStage("detail", BUDGET.detail, optional, (child) => fetchDetailInfo(listingUrl, child));
         optional.throwIfAborted();
+        unit.listingUrl = listingUrl;
         unit.photos = info.photos;
         unit.details = info.details;
         unit.marketingTitle = info.marketingTitle;
@@ -672,8 +720,13 @@ async function fetchWithinBudget(auth: string, signal: AbortSignal): Promise<Ava
         unread.delete(unit.unit);
         if (info.strippedFeeCopy.length > 0) void reportStrippedFeeCopy(unit.unit, info.strippedFeeCopy);
         recordFeeCopyCheck(info.strippedFeeCopy.length > 0 ? "stripped" : "clean");
-      } catch {
-        recordFeeCopyCheck("failed");
+      } catch (error) {
+        if (error instanceof NotListedError) {
+          // AppFolio said that there is no live listing, so no link and no old photos.
+          unit.listingUrl = null;
+          unit.photoUrl = null;
+          unread.delete(unit.unit);
+        } else recordFeeCopyCheck("failed");
       }
     }
   }).catch(() => {});

@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.3.2 - 2026-12-23
+
+Problems found by running the kit's own code on a real AppFolio account, read only.
+
+- Every posted apartment now gets its own apply link, photos and tour booking.
+  The kit used to find an apartment's public listing by reading "Apt. 101" in
+  the address, but most properties write it another way ("- 8J", "1W",
+  "Unit H-1", "#03"). Those apartments had only the property's general apply
+  link. The listing is now found by the ID that AppFolio gives the apartment.
+- An apartment that is posted but not yet on the public listings page gets its
+  link once its own page is seen to be live, and loses it when AppFolio says the
+  listing is gone.
+- A site no longer lists apartments of another property whose name contains its
+  own name ("Oak Apts" and "Big Oak Apts"). `appfolio.propertyName` must be the
+  whole name.
+- A misspelled property name is reported as an error. It used to say that no
+  apartments were available.
+- When the Unit Directory report is down, the Unit Vacancy report says which
+  apartments are posted, and they keep their last good links and photos.
+- Apartment names longer than 10 characters work in tour requests and in the
+  contact form.
+- A rent or size of 0 in AppFolio counts as not filled in, so no page says "$0".
+- Listing photos in JPEG and PNG files are no longer left out of the gallery.
+- A property in Cook County, Illinois cannot launch without
+  `leasing.preFeeScreeningNotice`. The kit showed the notice only when it was on
+  and never said that it was missing.
+- The AI-readable check also refuses a saved apartment name such as "Unit A-104".
+
 ## 2.3.1 - 2026-12-23
 
 - The available apartments, floor plan and fees pages now carry the live

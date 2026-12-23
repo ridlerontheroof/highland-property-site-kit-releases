@@ -120,6 +120,7 @@ chosen from `nap.locality` and `nap.region` and scan every built page and file.
 |---|---|---|
 | `leasing.residentPortalUrl` | none | Required to launch. Adds "Resident Portal" as the last page link in the nav bar and phone menu, the residents page and the footer link. |
 | `leasing.applyUrl` | none | Where Apply goes when no apartment is listed. Without it, Apply opens the waitlist form. |
+| `leasing.preFeeScreeningNotice` | off | The screening notice shown before every apply link. A property in Cook County, Illinois cannot launch without it. |
 | `routing.urlSet` | `standard` | Page addresses. `legacy` keeps the addresses of a site built on an earlier kit. |
 | `scheduleTour.enabled` | off | The tour page. It books in AppFolio when `appfolio.tourUnitName` matches one unit, and otherwise emails the leasing inbox. |
 | `reviews.enabled` | off | The Google reviews page. Needs the property's `placeId` and `mapsCid`. |

@@ -3,6 +3,7 @@ import { feeScheduleErrors } from "./fees/index.mjs";
 import { footerErrors } from "./footer/index.mjs";
 import { reviewsErrors, reviewsWarnings } from "./google-reviews/index.mjs";
 import { hoursErrors } from "./hours/index.mjs";
+import { screeningNoticeErrors } from "./jurisdiction/index.mjs";
 import { leasingErrors } from "./leasing/index.mjs";
 import { legalErrors } from "./legal/index.mjs";
 import { motionErrors } from "./motion/index.mjs";
@@ -46,6 +47,7 @@ export function propertyErrors({ config, content, launching, today, registry }) 
   ];
   if (config.nap.hours && content.facts?.officeHours) errors.push("office hours are set twice; keep nap.hours and remove facts.officeHours from the content manifest");
   if (launching) {
+    errors.push(...screeningNoticeErrors(config));
     if (isPreview(config)) errors.push("siteMode is preview; a test site can never launch");
     if (config.analytics.privacyWordingApproved !== true) errors.push("analytics.privacyWordingApproved must be true before launch");
     errors.push(...trackingIdErrors({ analytics: config.analytics, slug: config.property.slug, registry }), ...renterLanguageErrors(publishedContent(content, today)));

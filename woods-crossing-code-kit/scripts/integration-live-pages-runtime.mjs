@@ -86,6 +86,10 @@ try {
   await withSite({ units: [], updatedAt }, async (get) => {
     const page = await open(get, paths.availableUnits);
     assert.match(page.text, /No apartments are listed right now/);
+    // Apply and the waitlist stay on the page when nothing is listed.
+    if (siteFacts.applyUrl) assert.equal(page.main.querySelector('[data-testid="link-apply-property"]').getAttribute("href"), siteFacts.applyUrl);
+    assert.equal(page.main.querySelector('[data-testid="link-join-waitlist"], [data-testid="link-apply-waitlist"]').getAttribute("href"), paths.contact);
+    if (siteFacts.screeningNotice) assert.ok(page.text.includes(siteFacts.screeningNotice.body));
     assert.equal(page.response.headers.get("x-inventory-updated-at"), updatedAt);
   });
 

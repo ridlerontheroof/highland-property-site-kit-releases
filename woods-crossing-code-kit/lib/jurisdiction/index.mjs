@@ -46,6 +46,24 @@ export function resolvePropertyLocation(config = {}) {
   return { locality: squash(config.nap.locality), localityKey, region: squash(config.nap.region), regionCode };
 }
 
+/**
+ * Cook County, Illinois (Just Housing Amendment): applicants are told how they
+ * are screened before they pay an application fee. The address decides, so a
+ * wrong or missing county name cannot switch the rule off in these cities.
+ */
+const COOK_COUNTY_CITIES = new Set(["chicago", "evanston"]);
+export function needsScreeningNotice(config) {
+  if (normalizeRegionCode(config.nap?.region) !== "IL") return false;
+  const county = String(config.legal?.countyName ?? "").trim().replace(/\s+county$/i, "").toLowerCase();
+  return county === "cook" || COOK_COUNTY_CITIES.has(normalizeLocality(config.nap?.locality));
+}
+
+/** Without the notice a site in such a place would launch with nothing said before Apply. */
+export function screeningNoticeErrors(config) {
+  if (!needsScreeningNotice(config) || config.leasing?.preFeeScreeningNotice?.enabled === true) return [];
+  return ["leasing.preFeeScreeningNotice must be on before launch: Cook County, Illinois requires the screening criteria to be shown before an application fee is paid"];
+}
+
 const BREED_ALT = `(?:${[
   "pit\\s*bulls?", "rottweilers?", "dobermans?(?:\\s+pinschers?)?", "german\\s+shepherds?",
   "siberian\\s+husk(?:y|ies)", "husk(?:y|ies)", "alaskan\\s+malamutes?", "malamutes?", "akitas?",

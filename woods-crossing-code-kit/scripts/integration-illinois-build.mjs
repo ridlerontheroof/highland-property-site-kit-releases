@@ -45,7 +45,9 @@ try {
     const draft = await run("validate-config.mjs", (content) => { content[key] = null; }, [resolve(temp, "property-config.json")]);
     assert.ok(draft.ok, draft.output);
   }
-  process.stdout.write("Illinois build passed: standard pet policy published; rule-breaking copy and missing fees stop the build\n");
+  const notice = await run("validate-config.mjs", () => {}, [resolve(temp, "property-config.json"), "--phase", "prelaunch"]);
+  assert.match(notice.output, /preFeeScreeningNotice must be on before launch/);
+  process.stdout.write("Illinois build passed: standard pet policy published; rule-breaking copy, missing fees and a missing screening notice stop the build\n");
 } finally {
   await Promise.all(generated.map((file, index) => writeFile(file, originals[index])));
   await rm(temp, { recursive: true, force: true });

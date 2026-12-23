@@ -15,7 +15,7 @@ const requiredObjects = ["property", "identity", "nap", "brand", "leasing", "app
 const g5Roster = {APPFOLIO_CLIENT_ID:["api-server","account-secret-link"],APPFOLIO_CLIENT_SECRET:["api-server","account-secret-link"],DATABASE_URL:["api-server","property-secret"],GMAIL_APP_PASSWORD:["api-server","property-secret"],GMAIL_SMTP_USER:["api-server","non-secret"],LEASING_INBOX_EMAIL:["api-server","non-secret"],SEED_ALERT_EMAIL:["api-server","non-secret"],INDEXNOW_KEY:["api-server","property-secret"],SESSION_SECRET:["api-server","property-secret"],VITE_API_URL:["web","non-secret"],VITE_GA4_MEASUREMENT_ID:["web","non-secret"],VITE_GTM_CONTAINER_ID:["web","non-secret"],VITE_UTM_STORAGE_KEY:["web","non-secret"]};
 
 if (config.configVersion !== "1") errors.push("configVersion must be \"1\"");
-if (config.kitVersion !== "kit-v2.3.1") errors.push("kitVersion must pin kit-v2.3.1");
+if (config.kitVersion !== "kit-v2.3.2") errors.push("kitVersion must pin kit-v2.3.2");
 if (typeof config.environmentManifestPath !== "string" || config.environmentManifestPath.trim() === "") errors.push("environmentManifestPath must be a non-empty path");
 if (config.environmentManifestPath) {
   const manifestPath = resolve(dirname(path), config.environmentManifestPath);

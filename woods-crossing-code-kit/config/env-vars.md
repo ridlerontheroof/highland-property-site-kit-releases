@@ -16,7 +16,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 | `APPFOLIO_CLIENT_SECRET` | ✅ | Yes | `secrets.required` | AppFolio Reports API OAuth client secret |
 | `APPFOLIO_DATABASE` | No | **Yes** | `appfolio.database` | AppFolio database name (subdomain prefix, e.g. `propertymanagement`). Visible in your AppFolio portal URL. **No default — missing throws on startup.** |
 | `PROPERTY_TIMEZONE` | No | **Yes** | `nap.timezone` | IANA timezone for slot times and date formatting, e.g. `America/Denver`. Falls back to `America/Chicago` if unset — always set explicitly to avoid booking-time errors. |
-| `APPFOLIO_PROPERTY_NAME` | No | **Yes** | `appfolio.propertyName` | Exact property name for AppFolio filters and row matching, e.g. `Example Property` |
+| `APPFOLIO_PROPERTY_NAME` | No | **Yes** | `appfolio.propertyName` | The whole property name exactly as AppFolio writes it, e.g. `Example Property`. Part of a name does not match |
 | `APPFOLIO_LEAD_SOURCE_DEFAULT` | No | **Yes** | `appfolio.leadSourceDefault` | Default AppFolio lead-source label, e.g. `Website (ExampleProperty)` |
 | `SITE_URL` | No | **Yes** | `identity.canonicalOrigin` | Canonical www production URL, e.g. `https://www.example-property.invalid`. Used by apex check, IndexNow, SEO digest, snapshot fetcher, and post-publish watcher. |
 | `ALLOWED_ORIGIN` | No | **Yes** | `identity.canonicalOrigin` | Web app's production HTTPS origin for CORS (same as SITE_URL unless API is on a separate subdomain) |

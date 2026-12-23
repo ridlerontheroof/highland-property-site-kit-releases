@@ -10,7 +10,7 @@ const { nap } = config;
 export default function Contact() {
   // Set after the first render, so it matches the page the server sent.
   const [unit, setUnit] = useState<string | null>(null);
-  useEffect(() => setUnit(new URLSearchParams(window.location.search).get("unit")?.slice(0, 10) || null), []);
+  useEffect(() => setUnit(new URLSearchParams(window.location.search).get("unit")?.slice(0, 60) || null), []);
 
   return (
     <div className="py-24 px-4 md:px-8 max-w-4xl mx-auto w-full">

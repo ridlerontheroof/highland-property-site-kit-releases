@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, afterEach, before, beforeEach, it, mock } from "node:test";
-import { down, listingsPage, html, mockAppFolio } from "../test/appfolioMock";
+import { directory, down, json, listingUid, mockAppFolio } from "../test/appfolioMock";
 
 const { default: app } = await import("../app");
 const { BROWSING_GRACE_MS, getAvailabilitySnapshot, resetAvailabilityCacheForTests } = await import("./availability");
@@ -85,7 +85,7 @@ it("keeps a home's photos when its listing page cannot be read, unless the listi
   await get("/api/availability");
   await new Promise((done) => setTimeout(done, 50));
   assert.deepEqual((await getAvailabilitySnapshot())!.units.map((u) => u.photos), photos);
-  upstream.listings = () => html(listingsPage("102", "101"));
+  upstream.directory = () => json({ results: [directory("101", { rentable_uid: listingUid(2) }), directory("102", { rentable_uid: listingUid(1) })] });
   mock.timers.reset();
   later(12 * 60_000);
   await get("/api/availability");
