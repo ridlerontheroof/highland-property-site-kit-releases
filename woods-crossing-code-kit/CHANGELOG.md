@@ -17,9 +17,9 @@
   the rent" instead of showing nothing.
 - `llms.txt` and the pages now also find the availability API when
   `VITE_API_URL` is only a path, such as `/`.
-- The release check refuses marked workshop test files and any reviews or
-  testimonials file. The build also checks the project's own files for them, not
-  only the finished site.
+- The release check refuses workshop test files, with or without their marker,
+  and any reviews or testimonials file. The build also checks the project's own
+  files for test files, not only the finished site.
 - The AI-readable check refuses an apartment number outside the live list, and
   breed or weight limits that are not in the approved pet policy, in every state.
 - The live-site check compares the apartments on the page with `llms.txt`.

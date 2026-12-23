@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { addReviewsCsp } from "../google-reviews/index.mjs";
+import { TEST_FILE_HASHES } from "../release-guards/test-file-list.mjs";
 import { releaseFileErrors, sourceTestFileErrors, testFileErrors } from "../release-guards/test-files.mjs";
 import { visibleIdErrors } from "../release-guards/visible-ids.mjs";
 import { keywordSplitErrors } from "../seo/keyword-split.mjs";
@@ -41,13 +43,13 @@ test("kit test material cannot reach a real property's site", async () => {
     assert.match(errors, /sample image/);
     assert.match(errors, /"fixture"/);
     await writeFile(path.join(publicDir, "a.js"), "/* WORKSHOP-FIXTURE */");
-    assert.match((await testFileErrors({ config, content, publicDir })).join("\n"), /a\.js is marked as a workshop test file/);
+    assert.match((await testFileErrors({ config, content, publicDir })).join("\n"), /a\.js is a workshop test file/);
   } finally {
     await rm(publicDir, { recursive: true, force: true });
   }
 });
 
-test("a release carries no marked test file and no reviews", async () => {
+test("a release carries no test file and no reviews", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "kit-release-files-"));
   const add = async (name, text = "") => { await mkdir(path.dirname(path.join(root, name)), { recursive: true }); await writeFile(path.join(root, name), text); };
   try {
@@ -56,7 +58,11 @@ test("a release carries no marked test file and no reviews", async () => {
     assert.deepEqual(await releaseFileErrors(root), []);
     await add("web/public/a.png", Buffer.concat([Buffer.from([137, 80, 78, 71]), Buffer.from("tEXtComment\0WORKSHOP-FIXTURE")]));
     await add("content/data.json", '{"__workshopFixture": true}');
-    assert.deepEqual(await sourceTestFileErrors(root), ["content/data.json is marked as a workshop test file", "web/public/a.png is marked as a workshop test file"]);
+    assert.deepEqual(await sourceTestFileErrors(root), ["content/data.json is a workshop test file", "web/public/a.png is a workshop test file"]);
+    assert.equal(TEST_FILE_HASHES.size, 171);
+    TEST_FILE_HASHES.add(createHash("sha256").update("unmarked").digest("hex").slice(0, 12));
+    await add("web/public/renamed.woff2", "unmarked");
+    assert.ok((await sourceTestFileErrors(root)).includes("web/public/renamed.woff2 is a workshop test file"));
     for (const name of ["content/resident-reviews.json", "web/src/data/testimonials.ts", "lib/reviews.mjs"]) {
       await add(name);
       assert.ok((await releaseFileErrors(root)).some((error) => error.startsWith(`${name} looks like a reviews`)), name);

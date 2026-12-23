@@ -3,9 +3,11 @@
  * Fictional properties use an `.invalid` address, which can never go live, so
  * only they may use the kit's sample images.
  */
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { listSourceFiles } from "./source-files.mjs";
+import { TEST_FILE_HASHES } from "./test-file-list.mjs";
 
 const MARKERS = ["WORKSHOP-FIXTURE", "__workshopFixture"].map((marker) => Buffer.from(marker));
 export const SAMPLE_IMAGES = Object.freeze(["/images/example.svg", "/images/example-floor-plan.svg"]);
@@ -16,7 +18,7 @@ const NAMES_MARKERS = new Set(["lib/release-guards/test-files.mjs", "lib/tests/f
 const REVIEW_CODE = new Set(["api-server/src/routes/reviews.ts", "web/src/pages/Reviews.tsx"]);
 const REVIEW_DATA = /(?:^|\/)(?:(?:data|content|fixtures)\/[^/]*(?:review|testimonial)[^/]*|(?:reviews|testimonials))\.(?:[cm]?[jt]sx?|json|csv)$/i;
 
-const isMarked = (bytes) => MARKERS.some((marker) => bytes.includes(marker));
+const isTestFile = (bytes) => MARKERS.some((marker) => bytes.includes(marker)) || TEST_FILE_HASHES.has(createHash("sha256").update(bytes).digest("hex").slice(0, 12));
 
 export const isFictional = (config) => new URL(config.identity.canonicalOrigin).hostname.endsWith(".invalid");
 
@@ -34,17 +36,17 @@ export async function testFileErrors({ config, content, publicDir }) {
   }
   for (const file of await listFiles(publicDir)) {
     const name = `/${path.relative(publicDir, file).split(path.sep).join("/")}`, bytes = await readFile(file);
-    if (isMarked(bytes)) errors.push(`${name} is marked as a workshop test file`);
+    if (isTestFile(bytes)) errors.push(`${name} is a workshop test file`);
     if (!fictional && SAMPLE_IMAGES.includes(name)) errors.push(`${name} is a kit sample image`);
   }
   return errors;
 }
 
-/** Marked test files anywhere in a project's own files, before they can reach a build. */
+/** Test files anywhere in a project's own files, before they can reach a build. */
 export async function sourceTestFileErrors(root) {
   const errors = [];
   for (const name of await listSourceFiles(root)) {
-    if (!NAMES_MARKERS.has(name) && isMarked(await readFile(path.join(root, name)))) errors.push(`${name} is marked as a workshop test file`);
+    if (!NAMES_MARKERS.has(name) && isTestFile(await readFile(path.join(root, name)))) errors.push(`${name} is a workshop test file`);
   }
   return errors;
 }
