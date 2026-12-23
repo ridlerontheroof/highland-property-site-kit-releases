@@ -32,8 +32,9 @@
   },
   "implementationDigest": "42125974973f2d2bac391bce7ff3a14baa99ebe3153b5e5f9c1f0edc7a1d065e",
   "publication": {
-    "status": "candidate",
-    "approval": "Waiting for the owner. The owner's own review and approval is enough for a kit release.",
+    "status": "released",
+    "releasedAt": "2026-12-23",
+    "approval": "Approved by the owner on 2026-12-23. The owner's own review and approval is enough for a kit release.",
     "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
   },
   "previousRelease": {
