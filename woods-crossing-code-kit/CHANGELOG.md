@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.4.1 - 2026-12-25
+
+Set `kitVersion` to `kit-v2.4.1`. **Any site on 2.4.0 or earlier with online
+booking needs this fix.**
+
+- Fixed: a booked tour was not recognised. A real AppFolio booking returns
+  `start_at` as property time without an offset (`2026/12/30 16:45`). 2.4.0 read
+  it in the server's time zone, so on a UTC server the visitor was told the
+  booking was being checked. It is now read in the property's time zone, with or
+  without seconds. ISO values with an offset are still read. A value without an
+  offset is never read in the server's time zone.
+- Success is still shown only when the returned time is the requested one. A
+  different, missing or unreadable time, an impossible date, a time the spring
+  clock change skips or text with anything extra stays "being checked". In the
+  hour the fall change repeats, either reading is accepted.
+- 2.3.2 and earlier never compare the returned time; upgrading adds that check.
+- The setup checklist now has a step to read the property's AppFolio Showing
+  Settings for automatic cancellation of unconfirmed tours.
+
 ## 2.4.0 - 2026-12-25
 
 Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.

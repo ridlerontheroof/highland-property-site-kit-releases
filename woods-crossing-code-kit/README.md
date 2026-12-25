@@ -160,9 +160,12 @@ accessibility details.
   `--time "YYYY/MM/DD HH:mm" --email <address> --phone <number> --confirm` to book.
   It books once; cancel the appointment in AppFolio afterwards.
 - **Each new property needs one owner-approved real test booking before launch.**
-  The site reads AppFolio's start time from `start_at` or `showing.start_at`, and
-  shows "being checked" when neither matches. Only a real booking confirms that
-  the property's AppFolio answers this way.
+  The site reads AppFolio's start time from `start_at` or `showing.start_at`, as
+  property time or ISO time with an offset, and shows "being checked" when it
+  does not match. Only a real booking confirms that the property's AppFolio
+  answers this way.
+- Before launching online booking, check AppFolio's Showing Settings (setup
+  checklist step 17 in `config/env-vars.md`).
 
 ## Legal pages
 

@@ -17,7 +17,7 @@ it("makes a single real test booking and cannot run twice", async () => {
     const url = String(input);
     if (url.includes("/availabilities")) return json({ prospect_scheduled_showing_duration: 30, availabilities_by_date: [{ date: "2030-02-04", timeslots: [{ time, agent_id: 7 }] }] });
     if (url.endsWith("/api/guest_cards")) { writes.push("card"); return json({ guest_card_id: 1 }); }
-    if (url.endsWith("/api/showings")) { writes.push("showing"); return json({ start_at: time }); }
+    if (url.endsWith("/api/showings")) { writes.push("showing"); return json({ start_at: "2030/02/04 10:00" }, { status: 201 }); }
     return appfolio(input, init);
   });
   const ask = { unit: "101", time: "2030/02/04 10:00", email: "owner@example.invalid", phone: "5550100100" };

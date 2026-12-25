@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 
 export interface PropertyConfig {
   configVersion: "1";
-  kitVersion: "kit-v2.4.0";
+  kitVersion: "kit-v2.4.1";
   environmentManifestPath: string;
   contentManifestPath: string;
   property: { name: string; shortName: string; slug: string };
@@ -76,7 +76,7 @@ export function validateKitV2EnvironmentManifest(manifest: any): void {
 function assertConfig(value: unknown): asserts value is PropertyConfig {
   if (!value || typeof value !== "object") throw new Error("Property configuration must be a JSON object");
   const config = value as Partial<PropertyConfig>;
-  if (config.configVersion !== "1" || config.kitVersion !== "kit-v2.4.0") throw new Error("Property configuration does not pin kit-v2.4.0/config v1");
+  if (config.configVersion !== "1" || config.kitVersion !== "kit-v2.4.1") throw new Error("Property configuration does not pin kit-v2.4.1/config v1");
   if (!config.environmentManifestPath) throw new Error("environmentManifestPath is required");
   if (!config.contentManifestPath) throw new Error("contentManifestPath is required");
   if (!config.property?.name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.property.slug)) throw new Error("Property name and valid slug are required");

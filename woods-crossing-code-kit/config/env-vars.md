@@ -105,7 +105,12 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 13. Set `NODE_ENV=production` and `CSP_ENFORCE=1` once `check:csp` passes cleanly
 14. Record each fee's `source` and `approvedBy` in the content file.
 15. Before launch, make one owner-approved real test booking (`pnpm book:test-tour`). It confirms that the
-    property's AppFolio returns the booked start time as `start_at` or `showing.start_at`
+    property's AppFolio returns the booked start time in `start_at` or `showing.start_at`, as property time
+    (`YYYY/MM/DD HH:mm`) or as ISO time with an offset
 16. Run `pnpm audit`. Fix what a minor or patch update fixes, and record what is left before publishing.
     Known on 2026-12-25: `parse5` through `jsdom` (high), fixed only by a major upgrade; it reads the
     site's own built pages during checks, never a visitor's input.
+17. For online booking, read (do not change) the property's **Showing Settings** in AppFolio. If
+    "Automatically cancel showings 1 hour before the scheduled time if the prospect has not confirmed via
+    text" is on, the tour form and the booked screen must tell renters to reply to the text. The owner
+    approves the wording for each site. The kit has no setting for this wording yet.

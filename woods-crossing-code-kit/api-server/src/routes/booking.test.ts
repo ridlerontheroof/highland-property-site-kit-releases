@@ -15,6 +15,8 @@ const call = client(server);
 after(() => server.close());
 
 const TIME = "2030-02-04T10:00:00-06:00", SLOT = "2030/02/04 10:00";
+/** As the real AppFolio answered: status 201, property time without an offset. */
+const answered = (body: object) => json(body, { status: 201 });
 let db: Awaited<ReturnType<typeof testDatabase>>;
 let writes: string[] = [], mail: string[] = [];
 let showing: () => Response | Promise<Response>;
@@ -22,7 +24,7 @@ let showing: () => Response | Promise<Response>;
 beforeEach(async () => {
   db = await testDatabase();
   writes = []; mail = [];
-  showing = () => json({ start_at: TIME });
+  showing = () => answered({ start_at: SLOT });
   resetAvailabilityCacheForTests();
   setMailTransportForTests(async (raw) => { mail.push(raw); });
   mockAppFolio();
@@ -53,15 +55,22 @@ it("books once for one request key and reports success only for the same start t
   assert.equal(count("showing"), 1);
 });
 
+it("accepts an ISO start time that carries an offset", async () => {
+  showing = () => answered({ start_at: TIME });
+  assert.equal((await book("key-000010")).body.status, "booked");
+});
+
 it("accepts the start time from showing.start_at", async () => {
-  showing = () => json({ showing: { start_at: TIME } });
+  showing = () => answered({ showing: { start_at: SLOT } });
   assert.equal((await book("key-000009")).body.status, "booked");
 });
 
 for (const [name, answer] of [
-  ["another time", () => json({ start_at: "2030-02-04T11:00:00-06:00" })],
+  ["another time", () => answered({ start_at: "2030/02/04 11:00" })],
+  ["an unreadable time", () => answered({ start_at: "2030/02/04 10:00 CST" })],
+  ["an ISO time without an offset", () => answered({ start_at: "2030-02-04T10:00:00" })],
   ["no time", () => json({})],
-  ["the time only under another name", () => json({ startAt: TIME })],
+  ["the time only under another name", () => answered({ startAt: SLOT })],
   ["a server error", () => new Response("down", { status: 503 })],
   ["no answer", () => Promise.reject(new Error("timed out"))],
 ] as const) {
@@ -112,7 +121,7 @@ it("reuses a guest card only for the same email and phone, and never returns its
 });
 
 it("if the database fails right after the AppFolio call, leasing is still emailed", async () => {
-  for (const [key, answer, subject] of [["key-db-001", () => json({}), /BOOKING BEING CHECKED/], ["key-db-002", () => json({ start_at: TIME }), /BOOKED IN APPFOLIO, BUT NOT RECORDED/]] as const) {
+  for (const [key, answer, subject] of [["key-db-001", () => json({}), /BOOKING BEING CHECKED/], ["key-db-002", () => answered({ start_at: SLOT }), /BOOKED IN APPFOLIO, BUT NOT RECORDED/]] as const) {
     db = await testDatabase();
     mail = [];
     showing = async () => { await db.breakAll(); return answer(); };

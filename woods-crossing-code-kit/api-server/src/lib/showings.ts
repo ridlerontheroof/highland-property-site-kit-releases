@@ -214,6 +214,44 @@ export function slotTimeToDate(slotTime: string, timeZone = PROPERTY_TIMEZONE): 
   return new Date(utc);
 }
 
+/** How a real booking answered (2026-12-25): property wall time, with no offset. Seconds are optional. */
+const RETURNED_WALL_RE = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?$/;
+/** ISO 8601 that says its own offset. */
+const RETURNED_ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,9})?)?(?:Z|([+-])(\d{2}):?(\d{2}))$/;
+
+/** The fields as if they were UTC, or null when there is no such date or time. */
+function calendarTime(fields: (string | undefined)[]): number | null {
+  const [y, mo, d, h, mi, s] = fields.map((field) => Number(field ?? 0));
+  const utc = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+  const read = [utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(), utc.getUTCHours(), utc.getUTCMinutes(), utc.getUTCSeconds()];
+  return [y, mo, d, h, mi, s].every((value, i) => value === read[i]) ? utc.getTime() : null;
+}
+
+/**
+ * Every instant a start time returned by AppFolio can mean, in milliseconds.
+ * A value without an offset is property time, never the server's time. Empty
+ * when it cannot be read: any other format, an impossible date, or a time the
+ * spring clock change skips. Two instants in the hour the fall change repeats.
+ */
+export function returnedStartTimes(value: unknown, timeZone = PROPERTY_TIMEZONE): number[] {
+  if (typeof value !== "string") return [];
+  const wall = RETURNED_WALL_RE.exec(value);
+  if (wall) {
+    const asUtc = calendarTime(wall.slice(1));
+    if (asUtc === null) return [];
+    // The offsets in force a day before and after cover both sides of a clock change.
+    const offsets = [-86_400_000, 86_400_000].map((shift) => wallTimeAsUtc(new Date(asUtc + shift), timeZone) - (asUtc + shift));
+    return [...new Set(offsets.map((offset) => asUtc - offset))].filter((instant) => wallTimeAsUtc(new Date(instant), timeZone) === asUtc);
+  }
+  const iso = RETURNED_ISO_RE.exec(value);
+  if (!iso) return [];
+  const [, y, mo, d, h, mi, s, fraction, sign, offsetHours, offsetMinutes] = iso;
+  const asUtc = calendarTime([y, mo, d, h, mi, s]);
+  if (asUtc === null || Number(offsetHours ?? 0) > 14 || Number(offsetMinutes ?? 0) > 59) return [];
+  const offset = (sign === "-" ? -1 : 1) * (Number(offsetHours ?? 0) * 60 + Number(offsetMinutes ?? 0)) * 60_000;
+  return [asUtc + Math.floor(Number(fraction ?? 0) * 1000) - offset];
+}
+
 /** The zone-local wall-clock fields of `date`, re-encoded as a UTC timestamp. */
 function wallTimeAsUtc(date: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -584,10 +622,10 @@ export async function bookShowing(input: BookShowingInput): Promise<BookedShowin
   }
   const data = (await res.json().catch(() => ({}))) as Json;
   const showing = (data.showing ?? {}) as Json;
-  // The two places a booking answer is read from. No real booking has confirmed either yet.
+  // A real booking answered 201 with `start_at`; `showing.start_at` is kept as a second place.
   const returned = data.start_at ?? showing.start_at;
   return {
-    confirmed: typeof returned === "string" && Date.parse(returned) === start.getTime(),
+    confirmed: returnedStartTimes(returned).includes(start.getTime()),
     startAt: start.toISOString(),
     endAt: end.toISOString(),
     fullAddress:
