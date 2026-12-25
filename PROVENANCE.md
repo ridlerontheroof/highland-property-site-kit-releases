@@ -123,3 +123,18 @@ address in AppFolio is written with "Apt." and a number. A project should start 
 code was also run on one real AppFolio account, read only: all 138 posted apartments at 47 properties were listed
 and matched to their own listing. The answers of the public listings pages were stand-ins in that test. A test
 booking and Google reviews were not tested.
+
+## kit-v2.4.0
+
+| Item | Value |
+|---|---|
+| Tag object | `4d733a512929032a1e217245e5c012f7db28473c` |
+| Peeled commit | `f1685395a5e2d9e3d2b1ae6cc15dc32034c23263` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `25839617a8bec083a8944edee25470e17b2bac05` |
+| Implementation digest | `714063f3fc10b0c42c1b9ccd9001c98a791e555eb058c996ea8ec2c039e60dd2` |
+| Owner approval | Approved by the owner on 2026-12-25 |
+| Accepted advisory | GHSA-wp8c-jm64-5g84 (high): parse5 7.3.0 through jsdom 26.1.0. Build and test tools only. Accepted for this release by the owner on December 25, 2026, to be revisited in the next kit release. |
+
+On December 25, 2026, a real test booking at The Main Evanston was created in AppFolio with the requested start time.
+Which response field carried the time is not yet recorded here; it will follow from that project's report. Each new
+property still needs its own owner-approved test booking before launch.
