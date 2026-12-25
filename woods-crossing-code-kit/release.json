@@ -28,12 +28,13 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Candidate, not released. Unit and route tests cover reading the booked start time from the answer a real booking gave, on servers set to different time zones, across both clock changes and for a property outside Central time, with wrong, missing and unreadable times, together with everything kit-v2.4.0 covered. The required commands must pass on the candidate commit before any tag."
+    "evidence": "Unit and route tests cover reading the booked start time from the answer a real booking gave, on servers set to different time zones, across both clock changes and for a property outside Central time, with wrong, missing and unreadable times, together with everything kit-v2.4.0 covered. The required commands passed before the tag."
   },
   "implementationDigest": "166704d74748eee59fd43b2d5db87de625fcbc333c7b772046f20a02d3f05cb6",
   "publication": {
-    "status": "candidate",
-    "approval": "The tag and the push need the owner's approval.",
+    "status": "released",
+    "releasedAt": "2026-12-25",
+    "approval": "Approved by Joe Ridler on 2026-12-25. The owner’s own review and approval is enough for a kit release.",
     "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
   },
   "previousRelease": {
