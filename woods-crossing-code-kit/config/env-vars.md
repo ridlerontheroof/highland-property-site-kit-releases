@@ -39,6 +39,11 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 | `CONFIRMATION_EMAIL_GLOBAL_DAILY_MAX` | No | No | — | Max total confirmations per day (default: 300) |
 | `PUBLIC_PROSPECT_DAILY_MAX` | No | No | — | Most leads and new tour contacts accepted from the website per UTC day (default: 30). Later requests get a 429 and are told to call. |
 | `PUBLIC_BOOKING_DAILY_MAX` | No | No | — | Most tour bookings accepted from the website per UTC day (default: 20) |
+| `RENTER_BOOKING_DAILY_MAX` | No | No | — | Most tour booking attempts for one email address per UTC day (default: 3) |
+| `MAIL_STANDIN_SMTP` | No | No | — | Preview and test runs only: `127.0.0.1:<port>` of a mail catcher. Other addresses are ignored. |
+| `APPFOLIO_STANDIN` | No | No | — | Preview and test runs only: `http://127.0.0.1:<port>` of a pretend AppFolio. Other addresses are ignored. |
+| `KIT_TEST_RUN` | No | No | — | Set to `1` by the kit's own test scripts, so they are never treated as the live site |
+| `TOUR_CLOSED_DATES`, `TOUR_MINIMUM_NOTICE_HOURS` | No | No | `scheduleTour.closedDates`, `scheduleTour.minimumNoticeHours` | Days with no tours, and how far ahead a tour must be booked |
 | `TOUR_UNIT_NAMES` | No | No | `appfolio.tourUnitName` | Name of the hidden AppFolio unit used for general tours. Default: the property config, then `Tour` or `General Tour` |
 | `GENERAL_TOUR_CONFIRMATION_EMAIL` | No | No | — | Set to `1` to send the site's own email for a general tour. Leave it off when AppFolio sends one. |
 | `GOOGLE_MAPS_BROWSER_KEY` | No | With reviews | — | Browser key for the Google reviews page. Limit it to this website's address and to the Maps JavaScript API and Places UI Kit. Without it the page shows links to Google. |
@@ -81,7 +86,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 > missing. `pnpm validate:config <config> --phase golive` checks the reviewed
 > environment manifest, which must list every required variable.
 
-1. Provision PostgreSQL, apply `packages/db/migrations/0001_leads.sql`, and link its `DATABASE_URL` secret
+1. Provision PostgreSQL and link its `DATABASE_URL` secret. The API creates any missing table from `packages/db/migrations/` when it starts
 2. Create `APPFOLIO_CLIENT_ID` + `APPFOLIO_CLIENT_SECRET` in AppFolio Admin → Integrations
 3. Create a dedicated Gmail account for the property, enable 2FA, generate app password
 4. Add all Replit Secrets in the api-server artifact's Secrets panel
@@ -92,5 +97,6 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 9. Generate an IndexNow key, host `<key>.txt`, set `INDEXNOW_KEY`
 10. Set `VITE_API_URL`, `VITE_GTM_CONTAINER_ID`, `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` in both artifacts
 11. Fill in `web/server/csp-property.mjs` (run `check:csp` → paste the listed hashes)
-12. Test with `NODE_ENV=development` first (emails send, CSP is report-only)
+12. Test with `NODE_ENV=development` first (CSP is report-only). Preview and test runs never send email,
+    alerts or AppFolio writes; to see the mail, point `MAIL_STANDIN_SMTP` at a mail catcher on this computer
 13. Set `NODE_ENV=production` and `CSP_ENFORCE=1` once `check:csp` passes cleanly

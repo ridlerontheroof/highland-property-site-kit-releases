@@ -1,6 +1,6 @@
 {
   "name": "@highland/property-site-kit",
-  "version": "2.3.2",
+  "version": "2.4.0",
   "private": true,
   "packageManager": "pnpm@10.28.2",
   "scripts": {
@@ -24,7 +24,7 @@
     "validate:source": "node scripts/validate-source.mjs",
     "validate:release": "node scripts/validate-release.mjs",
     "release:prepare": "node scripts/release.mjs",
-    "check:kit-release": "pnpm test && pnpm test:neutrality-boundary && pnpm test:illinois-build && PROPERTY_CONFIG_PATH=config/example-property-config.json pnpm check:prepublish",
+    "check:kit-release": "pnpm test && pnpm test:neutrality-boundary && pnpm test:illinois-build && KIT_TEST_RUN=1 GMAIL_APP_PASSWORD=kit-release-stand-in PROPERTY_CONFIG_PATH=config/example-property-config.json pnpm check:prepublish",
     "smoke": "node scripts/smoke.mjs",
     "smoke:production": "node scripts/smoke-production.mjs",
     "check:acceptance": "node scripts/check-acceptance.mjs && pnpm test:ai-readable-runtime && pnpm test:live-pages-runtime && pnpm test:availability-runtime && pnpm test:redirect-map-startup",
@@ -33,6 +33,7 @@
     "test:redirect-map-startup": "node scripts/integration-redirect-map-startup.mjs",
     "test:accepted-lead": "node --import tsx scripts/integration-accepted-lead.mjs",
     "test:alerts": "node --import tsx scripts/integration-alerts.mjs",
+    "book:test-tour": "node --import tsx api-server/scripts/book-test-tour.ts",
     "bootstrap:config": "node scripts/bootstrap-config.mjs",
     "check:hydrated-seo": "node scripts/run-baseline-guard.mjs head.per-url",
     "check:server:built": "node scripts/run-baseline-guard.mjs index.real-404",
@@ -43,7 +44,8 @@
     "check:rented": "node scripts/run-baseline-guard.mjs appfolio.feed-health",
     "check:postpublish": "node scripts/run-baseline-guard.mjs ops.postpublish-watch",
     "check:content": "node scripts/run-baseline-guard.mjs content.systems-live",
-    "check:prepublish": "node scripts/require-property-config.mjs && KIT_GUARD_MODE=offline pnpm validate && pnpm validate:config \"$PROPERTY_CONFIG_PATH\" --phase prelaunch && pnpm validate:release && pnpm validate:source && pnpm check:hydrated-seo && pnpm check:server:built && pnpm check:schema && pnpm check:a11y && pnpm check:redirects && pnpm check:api && pnpm check:rented && pnpm check:postpublish && pnpm check:content && pnpm test:g5-roster && pnpm check:env-docs && pnpm typecheck && pnpm smoke && pnpm build && node scripts/check-no-workshop-fixtures.mjs --source web --build web/dist && pnpm check:city-rules && pnpm check:ai-readable && pnpm check:built-site && pnpm check:acceptance && pnpm test:accepted-lead && pnpm test:alerts",
+    "check:mail-settings": "node scripts/check-mail-settings.mjs",
+    "check:prepublish": "node scripts/require-property-config.mjs && node scripts/check-mail-settings.mjs && KIT_GUARD_MODE=offline pnpm validate && pnpm validate:config \"$PROPERTY_CONFIG_PATH\" --phase prelaunch && pnpm validate:release && pnpm validate:source && pnpm check:hydrated-seo && pnpm check:server:built && pnpm check:schema && pnpm check:a11y && pnpm check:redirects && pnpm check:api && pnpm check:rented && pnpm check:postpublish && pnpm check:content && pnpm test:g5-roster && pnpm check:env-docs && pnpm typecheck && pnpm smoke && pnpm build && node scripts/check-no-workshop-fixtures.mjs --source web --build web/dist && pnpm check:city-rules && pnpm check:ai-readable && pnpm check:built-site && pnpm check:acceptance && pnpm test:accepted-lead && pnpm test:alerts",
     "prepublish:online": "KIT_GUARD_MODE=online node scripts/run-all-online.mjs",
     "check:no-workshop-fixtures": "node scripts/check-no-workshop-fixtures.mjs"
   },

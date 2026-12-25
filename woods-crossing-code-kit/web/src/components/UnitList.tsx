@@ -82,7 +82,7 @@ export function UnitList({ units, isLoading, error, emptyText, details }: Props)
           </div>
           <div className="flex items-center justify-between gap-6 w-full sm:w-auto">
             {typeof unit.rent === "number"
-              ? <p className="font-serif text-xl tracking-tight whitespace-nowrap" data-testid={`text-unit-rent-${unit.unit}`}>${unit.rent.toLocaleString("en-US")}</p>
+              ? <p className="font-serif text-xl tracking-tight whitespace-nowrap" data-testid={`text-unit-rent-${unit.unit}`}>${unit.rent.toLocaleString("en-US")}*</p>
               : <p className="text-muted-foreground">Ask us for the rent</p>}
             <ApplyButton unit={unit} />
           </div>

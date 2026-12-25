@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { FloorPlanImage } from "../components/FloorPlanImage";
 import { PageHeader } from "../components/PageHeader";
+import { PriceFootnote, pricesFor, StartingPrice } from "../components/Prices";
 import { RentDisclosure } from "../components/RentDisclosure";
 import { ListUpdated, ScreeningNotice, UnitList } from "../components/UnitList";
 import { verifiedContent } from "../data/generated";
@@ -9,6 +10,7 @@ import { planPath, planSize } from "../lib/format";
 
 export default function FloorPlans() {
   const { data, isLoading, error } = useAvailability();
+  const prices = pricesFor(verifiedContent.floorPlans, data);
   return (
     <div className="py-24 px-4 md:px-8 max-w-7xl mx-auto w-full">
       <PageHeader title="Floor Plans">Compare layouts and see which homes are open now.</PageHeader>
@@ -21,6 +23,7 @@ export default function FloorPlans() {
               <div>
                 <h2 className="text-3xl font-serif mb-2"><Link href={planPath(plan)} className="hover:text-primary transition-colors">{plan.name}</Link></h2>
                 <p className="text-muted-foreground text-lg">{planSize(plan)}</p>
+                <StartingPrice price={prices.plans[plan.id]} />
               </div>
             </div>
             <div className="lg:col-span-7 border rounded-sm overflow-hidden bg-card">
@@ -33,6 +36,7 @@ export default function FloorPlans() {
           </section>
         ))}
       </div>
+      <PriceFootnote checkedOn={prices.checkedOn} />
       <ListUpdated updatedAt={data?.updatedAt} />
     </div>
   );

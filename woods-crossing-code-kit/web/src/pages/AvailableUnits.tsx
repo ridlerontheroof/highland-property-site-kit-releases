@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { PageHeader } from "../components/PageHeader";
+import { PriceFootnote } from "../components/Prices";
 import { RentDisclosure } from "../components/RentDisclosure";
 import { ListUpdated, ScreeningNotice, UnitList } from "../components/UnitList";
 import { config, siteFacts, verifiedContent } from "../data/generated";
@@ -34,6 +35,7 @@ export default function AvailableUnits() {
           details={(unit) => <UnitDetails unit={unit} />}
         />
       </section>
+      <PriceFootnote checkedOn={data?.units.some((unit) => typeof unit.rent === "number") ? data.updatedAt : null} />
       <ListUpdated updatedAt={data?.updatedAt} />
       <p className="mt-8"><Link href={siteFacts.paths.floorPlans} className="text-primary underline">Compare all floor plans</Link></p>
     </div>

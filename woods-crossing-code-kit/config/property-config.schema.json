@@ -7,7 +7,7 @@
   "required": ["configVersion", "kitVersion", "environmentManifestPath", "contentManifestPath", "property", "identity", "nap", "brand", "leasing", "appfolio", "seo", "analytics", "email", "secrets"],
   "properties": {
     "configVersion": { "const": "1" },
-    "kitVersion": { "const": "kit-v2.3.2" },
+    "kitVersion": { "const": "kit-v2.4.0" },
     "environmentManifestPath": { "type": "string", "minLength": 1 },
     "contentManifestPath": { "type": "string", "minLength": 1 },
     "property": {
@@ -43,7 +43,7 @@
     "routing": { "type": "object", "additionalProperties": false, "properties": { "urlSet": { "description": "\"standard\" is the default for a new property. A site built on kit-v2.0 keeps its addresses with \"legacy\".", "enum": ["standard", "legacy"] } } },
     "legal": { "description": "Values for the privacy, terms and accessibility pages. Launch needs status \"approved\", confirmationsResolved true, countyName and effectiveDate.", "type": "object", "required": ["status"], "properties": { "status": { "enum": ["draft", "pending-legal-review", "approved"] }, "confirmationsResolved": { "type": "boolean" }, "stateName": { "type": "string" }, "countyName": { "type": "string" }, "effectiveDate": { "type": "string", "format": "date" } } },
     "footer": { "type": "object", "additionalProperties": false, "properties": { "theme": { "enum": ["dark", "light"] }, "ownershipStatement": { "description": "False hides the ownership line.", "type": "boolean" } } },
-    "scheduleTour": { "$ref": "#/$defs/switch" },
+    "scheduleTour": { "type": "object", "additionalProperties": false, "required": ["enabled"], "properties": { "enabled": { "type": "boolean" }, "closedDates": { "description": "Days with no tours.", "type": "array", "items": { "type": "string", "format": "date" } }, "minimumNoticeHours": { "description": "How far ahead a tour must be booked.", "type": "number", "minimum": 0 } } },
     "maps": { "$ref": "#/$defs/switch" },
     "reviews": { "description": "Live Google reviews page. Off unless enabled is true.", "type": "object", "additionalProperties": false, "required": ["enabled"], "properties": { "enabled": { "type": "boolean" }, "placeId": { "type": "string" }, "mapsCid": { "type": "string", "pattern": "^[0-9]+$" }, "ratingAtOnboarding": { "type": "number", "minimum": 0, "maximum": 5 }, "ratingCheckedOn": { "type": "string", "format": "date" } } },
     "motion": { "description": "Optional motion. Everything is off by default.", "type": "object", "additionalProperties": false, "properties": { "curtain": { "type": "boolean" }, "magneticCta": { "type": "boolean" }, "menuFromButton": { "type": "boolean" }, "skeletons": { "type": "boolean" }, "buttonProgress": { "type": "boolean" } } },

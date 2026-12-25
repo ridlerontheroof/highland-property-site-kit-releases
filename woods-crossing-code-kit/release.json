@@ -1,12 +1,12 @@
 {
   "kit": "@highland/property-site-kit",
-  "version": "2.3.2",
-  "tag": "kit-v2.3.2",
-  "released": "2026-12-23",
+  "version": "2.4.0",
+  "tag": "kit-v2.4.0",
+  "released": "2026-12-25",
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "3.0.0",
-    "baselineGuardsVersion": "2.3.2",
+    "baselineGuardsVersion": "2.4.0",
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
     "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json",
@@ -16,8 +16,8 @@
     ]
   },
   "migration": {
-    "from": "kit-v2.3.1",
-    "note": "Set kitVersion to kit-v2.3.2 in the property config and environment manifest. No secret, content or database change is required. appfolio.propertyName must now be the whole property name exactly as AppFolio writes it; capital letters do not matter. A property in Cook County, Illinois needs leasing.preFeeScreeningNotice on before launch. The web service must be deployed with web/dist/server and its installed packages, as pnpm build and pnpm install leave them. A project moving from kit-v2.0.x also needs every step listed for kit-v2.2.0 in that release's release.json. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "from": "kit-v2.3.2",
+    "note": "Set kitVersion to kit-v2.4.0 in the property config and environment manifest. No new secret is required. The API now creates the tables in packages/db/migrations/0002_delivery_and_booking.sql when it starts, so its database user must be allowed to create tables, or apply that file by hand. Email, alerts and AppFolio writes now happen only on a published, non-preview site (REPLIT_DEPLOYMENT=1 and NODE_ENV=production); after publishing, confirm that /api/healthz answers \"mail\": \"live\". The publish check now fails when a mail setting is missing. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -28,14 +28,13 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Unit suites cover property rules, addresses, fees, pets, legal pages, tracking, built-page checks, release contents, live pages, dependency versions, AppFolio outages, apartment and property name matching, the Cook County screening notice, tour-unit matching, intake limits and email headers. Integration suites build an Illinois fixture and exercise the shipped static server and API with a live list, an empty list and an outage, reading the pages without JavaScript. The complete release suite passed from a clean checkout before this tag was made."
+    "evidence": "Candidate, not released. Unit and route tests cover the company names, starting and interim prices, the structured-data price guard, preview and test runs, mail settings, lead delivery, and booking safety, each guard with a failing case. The required commands must pass on the candidate commit before any tag."
   },
-  "implementationDigest": "42125974973f2d2bac391bce7ff3a14baa99ebe3153b5e5f9c1f0edc7a1d065e",
+  "implementationDigest": "b5e97b98eb403894a32db646aca1fa52a3259ed2677b8603a12eafdd4589da43",
   "publication": {
-    "status": "released",
-    "releasedAt": "2026-12-23",
-    "approval": "Approved by the owner on 2026-12-23. The owner's own review and approval is enough for a kit release.",
-    "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
+    "status": "candidate",
+    "approval": "Joe Ridler approved building this release on 2026-12-25. The tag and the push need his separate approval.",
+    "record": "After tagging, record the tag object, commit and digest in PROVENANCE.md on the main branch. Never move or overwrite a tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",

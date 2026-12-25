@@ -79,7 +79,7 @@ test("live apartments are added per request with the required monthly charge", (
   const options = { origin: "https://example.invalid", rentDisclosures: { 2: "Plus a $22 monthly utility fee." } };
   const inventory = { updatedAt: "2030-01-02T03:04:05.000Z", units: [{ unit: "12", bedrooms: 2, bathrooms: 1.5, sqft: 1987, rent: 2345, availableOn: "2030-04-05" }, { unit: "14", bedrooms: null, bathrooms: null, sqft: null, rent: null, availableOn: null }] };
   const live = renderLiveSection(inventory, options);
-  assert.match(live, /- Apartment 12: two-bedroom, 1\.5 bath, 1,987 sq ft, \$2,345 per month \(plus a \$22 monthly utility fee\), available 2030-04-05/);
+  assert.match(live, /- Apartment 12: two-bedroom, 1\.5 bath, 1,987 sq ft, \$2,345\* per month \(plus a \$22 monthly utility fee\), available 2030-04-05/);
   assert.match(live, /- Apartment 14: ask the leasing office for rent, ask the leasing office for the move-in date/);
   assert.match(renderLiveSection({ ...inventory, units: [] }, options), /No apartments are listed right now/);
   assert.match(renderLiveSection(null, options), /does not mean that no apartments are available/);

@@ -7,6 +7,8 @@ import bakedSeed from "../data/availabilitySeed.json";
 import { inventoryChanged, notifyAvailabilityChanged } from "../lib/indexnow";
 import { logger } from "../lib/logger";
 import { getAvailabilityFixture } from "../lib/availabilityFixture";
+import { claimFlag, hasFlag } from "../lib/siteFlags";
+import { forSite, isTestListing } from "../lib/testListing";
 
 const router: IRouter = Router();
 
@@ -33,6 +35,29 @@ const WARM_INTERVAL_MS = CACHE_TTL_MS - 30 * 1000;
 // a cold-started autoscale instance can answer instantly while the first live
 // AppFolio fetch completes. Seeds older than 48h are ignored.
 const SEED_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+
+/** Interim prices are retired for good by the first real listing (KP-49). */
+let firstListingSeen = false;
+async function noteFirstListing(payload: AvailabilityPayload): Promise<void> {
+  if (firstListingSeen || !process.env.DATABASE_URL || !payload.units.some((unit) => !isTestListing(unit))) return;
+  await claimFlag("first-listing");
+  firstListingSeen = true;
+}
+
+/** Undefined when the database cannot say, and then no interim price is shown. */
+async function interimRetired(): Promise<boolean | undefined> {
+  if (firstListingSeen) return true;
+  if (!process.env.DATABASE_URL) return undefined;
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), 500); });
+  try {
+    return await Promise.race([hasFlag("first-listing"), late]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 let cached: { payload: AvailabilityPayload; fetchedAt: number } | null = null;
 let inflight: Promise<AvailabilityPayload> | null = null;
@@ -90,6 +115,7 @@ export function resetAvailabilityCacheForTests(): void {
   inflight = null;
   mediaReadAt = new Map();
   staleSeedAlertSent = false;
+  firstListingSeen = false;
   seedHealth = {
     status: "unevaluated",
     seedUpdatedAt: null,
@@ -128,6 +154,7 @@ async function refreshAvailability(
     mediaReadAt = readAt;
     cached = { payload, fetchedAt: Date.now() };
     if (inventoryChanged(previous, payload)) notifyAvailabilityChanged(logger);
+    void noteFirstListing(payload).catch((err) => logger.warn({ err }, "The first listing could not be recorded"));
     return payload;
   })().finally(() => { inflight = null; });
   return inflight;
@@ -168,21 +195,23 @@ export function startAvailabilityCacheWarmer(
 export async function getAvailabilitySnapshot(): Promise<AvailabilityPayload | null> {
   const fixture = getAvailabilityFixture();
   if (fixture) return fixture;
-  if (cached) return cached.payload;
+  if (cached) return forSite(cached.payload);
   const clientId = process.env.APPFOLIO_CLIENT_ID;
   const clientSecret = process.env.APPFOLIO_CLIENT_SECRET;
   if (!clientId || !clientSecret) return null;
   try {
-    return await refreshAvailability(clientId, clientSecret);
+    return forSite(await refreshAvailability(clientId, clientSecret));
   } catch {
     return null;
   }
 }
 
-function sendSnapshot(res: Response, payload: AvailabilityPayload, freshness: "fresh" | "grace"): void {
+async function sendSnapshot(res: Response, snapshot: AvailabilityPayload, freshness: "fresh" | "grace"): Promise<void> {
+  const payload = forSite(snapshot);
+  const retired = payload.units.length === 0 ? await interimRetired() : undefined;
   res.set("Cache-Control", `public, max-age=30, stale-while-revalidate=${BROWSING_GRACE_MS / 1000}`);
   res.set("X-Availability-Freshness", freshness);
-  res.json(payload);
+  res.json(retired === undefined ? payload : { ...payload, interimRetired: retired });
 }
 
 function sendUnavailable(res: Response, body: { error: string; pending?: true }): void {
@@ -216,7 +245,7 @@ router.get("/availability", async (req, res) => {
 
   const ageMs = cached ? Date.now() - cached.fetchedAt : Infinity;
   if (cached && ageMs < CACHE_TTL_MS) {
-    sendSnapshot(res, cached.payload, "fresh");
+    await sendSnapshot(res, cached.payload, "fresh");
     return;
   }
 
@@ -224,14 +253,14 @@ router.get("/availability", async (req, res) => {
   // Also covers a refresh that fails after this response was sent.
   refresh.catch((err) => req.log.warn({ category: failureCategory(err) }, "Availability refresh failed"));
   if (cached && ageMs < BROWSING_GRACE_MS) {
-    sendSnapshot(res, cached.payload, "grace");
+    await sendSnapshot(res, cached.payload, "grace");
     return;
   }
 
   try {
     const payload = await withinColdCap(refresh);
     if (payload) {
-      sendSnapshot(res, payload, "fresh");
+      await sendSnapshot(res, payload, "fresh");
       return;
     }
     res.set("Retry-After", "5");

@@ -49,13 +49,16 @@ interface Props {
   send: (payload: LeadPayload) => Promise<string>;
   initialMessage?: string;
   chooseType?: boolean;
+  /** Instant booking: no request-form wording and no message box. */
+  booking?: boolean;
+  submitDisabled?: boolean;
   /** Extra fields above the contact details, such as a tour time. */
   children?: ReactNode;
 }
 
 const TEXT_FIELDS = [["firstName", "First Name", "text", "given-name"], ["lastName", "Last Name", "text", "family-name"], ["email", "Email", "email", "email"], ["phone", "Phone", "tel", "tel"]] as const;
 
-export function LeadForm({ type, submitLabel, send, initialMessage = "", chooseType, children }: Props) {
+export function LeadForm({ type, submitLabel, send, initialMessage = "", chooseType, booking, submitDisabled, children }: Props) {
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const firstInputAt = useRef<number | null>(null);
   const form = useForm<LeadValues>({
@@ -85,7 +88,7 @@ export function LeadForm({ type, submitLabel, send, initialMessage = "", chooseT
       <div className="p-12 border bg-primary/5 text-center rounded-sm" role="status">
         <h2 className="text-2xl font-serif text-primary mb-4">Thank You</h2>
         <p className="text-muted-foreground">{confirmation}</p>
-        <Button onClick={() => setConfirmation(null)} variant="outline" className="mt-8">Send Another Request</Button>
+        <Button onClick={() => setConfirmation(null)} variant="outline" className="mt-8">{booking ? "Book Another Tour" : "Send Another Request"}</Button>
       </div>
     );
   }
@@ -125,23 +128,25 @@ export function LeadForm({ type, submitLabel, send, initialMessage = "", chooseT
         </div>
       )}
 
-      <div className="space-y-3">
-        <Label htmlFor="message">Message (Optional)</Label>
-        <Textarea id="message" rows={5} {...form.register("message")} data-testid="input-message" />
-      </div>
+      {!booking && (
+        <div className="space-y-3">
+          <Label htmlFor="message">Message (Optional)</Label>
+          <Textarea id="message" rows={5} {...form.register("message")} data-testid="input-message" />
+        </div>
+      )}
 
       <p className="text-sm text-muted-foreground" data-testid="text-consent">
-        By sending this form, you agree that {property.name} may call, text or email you about your request. Agreeing is not a condition of renting. Message and data rates may apply. Reply STOP to stop texts. See our{" "}
+        By sending this form, you agree that {property.name} may call, text or email you about your {booking ? "tour" : "request"}. Agreeing is not a condition of renting. Message and data rates may apply. Reply STOP to stop texts. See our{" "}
         <a href={`${paths.privacy}#sms-terms`} className="text-primary underline">SMS terms</a>.
       </p>
 
-      <Button type="submit" size="lg" className={`w-full md:w-auto ${motion.buttonProgress ? "button-progress" : ""}`} disabled={mutation.isPending} aria-busy={mutation.isPending} data-testid="button-submit-lead">
+      <Button type="submit" size="lg" className={`w-full md:w-auto ${motion.buttonProgress ? "button-progress" : ""}`} disabled={mutation.isPending || submitDisabled} aria-busy={mutation.isPending} data-testid="button-submit-lead">
         {mutation.isPending ? "Sending..." : submitLabel}
       </Button>
 
       {mutation.isError && (
         <p className="text-sm text-destructive" role="alert">
-          Something went wrong and your request was not sent. Please try again or call <a href={telHref(nap.phone)} className="underline">{nap.phoneDisplay ?? nap.phone}</a>.
+          Something went wrong and your {booking ? "tour was not booked" : "request was not sent"}. Please try again or call <a href={telHref(nap.phone)} className="underline">{nap.phoneDisplay ?? nap.phone}</a>.
         </p>
       )}
     </form>

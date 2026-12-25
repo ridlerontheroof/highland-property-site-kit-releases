@@ -1,3 +1,4 @@
+import { COMPANY_LEGAL_NAME, COMPANY_NAME } from "../../../lib/company/index.mjs";
 import { config, siteFacts, verifiedContent } from "../data/generated";
 import type { Article, ArticleCollection, Faq, FloorPlan, PageKey } from "../data/siteTypes";
 import { ARTICLE_HUBS } from "./articles";
@@ -19,6 +20,7 @@ interface PageSeo { title: string; description: string; jsonLd?: Record<string, 
 const provider = {
   "@type": ["ApartmentComplex", "LocalBusiness"],
   name,
+  parentOrganization: { "@type": "Organization", name: COMPANY_NAME, legalName: COMPANY_LEGAL_NAME },
   url: ORIGIN,
   telephone: nap.phone,
   address: { "@type": "PostalAddress", streetAddress: nap.streetAddress, addressLocality: nap.locality, addressRegion: nap.region, postalCode: nap.postalCode, addressCountry: nap.country },

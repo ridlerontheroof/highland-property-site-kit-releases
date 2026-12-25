@@ -8,6 +8,8 @@ import { leasingErrors } from "./leasing/index.mjs";
 import { legalErrors } from "./legal/index.mjs";
 import { motionErrors } from "./motion/index.mjs";
 import { petPolicyErrors } from "./pets/index.mjs";
+import { tourRuleErrors } from "./tour-rules/index.mjs";
+import { interimPriceErrors, interimPriceWarnings } from "./prices/index.mjs";
 import { heldArticles, isPreview, publishedContent, renterLanguageErrors } from "./publishing/index.mjs";
 import { residentPortalErrors } from "./residents/index.mjs";
 import { URL_SETS } from "./routes/public-urls.mjs";
@@ -21,6 +23,7 @@ function switchErrors(config) {
   if (config.routing?.urlSet !== undefined && !URL_SETS.includes(config.routing.urlSet)) errors.push(`routing.urlSet must be ${URL_SETS.join(" or ")}`);
   if (config.siteMode !== undefined && !["live", "preview"].includes(config.siteMode)) errors.push("siteMode must be live or preview");
   for (const key of ["maps", "scheduleTour"]) if (config[key] !== undefined && typeof config[key]?.enabled !== "boolean") errors.push(`${key}.enabled must be true or false`);
+  errors.push(...tourRuleErrors(config.scheduleTour));
   return errors;
 }
 
@@ -41,6 +44,7 @@ export function propertyErrors({ config, content, launching, today, registry }) 
     ...motionErrors(config.motion),
     ...sisterPropertyErrors(config.seo),
     ...travelErrors(content.travelFacts, today),
+    ...interimPriceErrors(content, today),
     ...articleErrors(content, new Set((content.travelFacts ?? []).map((fact) => fact.id))),
     ...(launching || content.fees ? feeScheduleErrors(content.fees) : []),
     ...(launching || content.pets ? petPolicyErrors({ config, content }) : []),
@@ -60,6 +64,7 @@ export function propertyErrors({ config, content, launching, today, registry }) 
 export function propertyWarnings({ config, content, today, registry }) {
   return [
     ...travelWarnings(content.travelFacts, today),
+    ...interimPriceWarnings(content, today),
     ...reviewsWarnings(config.reviews, today),
     ...heldArticles(content, today).map((article) => `article "${article.title}" is ${article.hold ? "held" : `scheduled for ${article.publishOn}`} and will not be published`),
     ...(!config.leasing.applyUrl ? ["leasing.applyUrl is not set, so Apply opens the waitlist form when no apartment is listed"] : []),

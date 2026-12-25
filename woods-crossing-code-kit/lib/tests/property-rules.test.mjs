@@ -113,7 +113,8 @@ test("the reviews page brings its Google wording into both legal pages", () => {
 test("the footer names the owner and links only to pages that exist", () => {
   const { footer, paths } = facts();
   assert.match(footer.ownership, /own and manage/);
-  assert.match(footer.copyright, /© 2030 Highland/);
+  assert.equal(footer.copyright, "© 2030 Highland Real Estate Partners LLC. All rights reserved.");
+  assert.equal(footer.ownership, "Highland Partners is proud to own and manage this community.");
   const live = new Set(Object.values(paths));
   for (const { href } of footer.legalLinks) assert.ok(live.has(href.split("#")[0]), href);
 });

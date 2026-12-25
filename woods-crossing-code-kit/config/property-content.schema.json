@@ -22,6 +22,11 @@
       "type": "array",
       "items": { "type": "object", "additionalProperties": false, "required": ["id", "place", "mode", "minutes", "source", "measuredOn"], "properties": { "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }, "place": { "$ref": "#/$defs/text" }, "mode": { "enum": ["walk", "transit", "bike", "drive"] }, "minutes": { "type": "number", "exclusiveMinimum": 0 }, "distance": { "$ref": "#/$defs/text" }, "source": { "$ref": "#/$defs/text" }, "measuredOn": { "type": "string", "format": "date" }, "category": { "$ref": "#/$defs/text" } } }
     },
+    "interimPrices": {
+      "description": "Starting prices to show before the first apartment is listed. They stop at expiresOn and are retired for good once a real listing appears.",
+      "type": "object", "additionalProperties": false, "required": ["checkedOn", "expiresOn", "plans"],
+      "properties": { "checkedOn": { "type": "string", "format": "date" }, "expiresOn": { "type": "string", "format": "date" }, "plans": { "description": "Monthly base rent by floor plan id.", "type": "object", "minProperties": 1, "additionalProperties": { "type": "number", "exclusiveMinimum": 0 } } }
+    },
     "fees": {
       "description": "Confirmed charges for this property. Null in a draft; required to launch. Enter 0, or text, for a charge the property does not make.",
       "type": ["object", "null"], "additionalProperties": false,

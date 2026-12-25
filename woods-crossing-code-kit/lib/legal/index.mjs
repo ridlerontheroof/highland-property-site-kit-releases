@@ -227,7 +227,7 @@ export const ACCESSIBILITY_NOTE = "Features can differ from home to home. Ask th
 function accessibilitySections(legal, features) {
   return [
     { id: "website", heading: "Website accessibility", body: [
-      `${legal.name} and Highland Real Estate Partners work to provide property information and leasing pathways that are usable by people with a wide range of abilities and assistive technologies. If you encounter a barrier, tell Highland which page or feature you were using and the type of assistance you need. Highland will make reasonable efforts to provide the information or service through an accessible alternative.`,
+      `${legal.name} and Highland Partners work to provide property information and leasing pathways that are usable by people with a wide range of abilities and assistive technologies. If you encounter a barrier, tell Highland which page or feature you were using and the type of assistance you need. Highland will make reasonable efforts to provide the information or service through an accessible alternative.`,
     ] },
     features?.length && { id: "building", heading: "Building accessibility", body: [
       `The features confirmed at ${legal.name} are:`,

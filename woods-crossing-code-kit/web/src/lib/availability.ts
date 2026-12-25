@@ -21,6 +21,8 @@ export interface AvailableUnit {
 export interface AvailabilityPayload {
   units: AvailableUnit[];
   updatedAt: string;
+  /** False only while the server knows that no real apartment has ever been listed. */
+  interimRetired?: boolean;
 }
 
 export const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");

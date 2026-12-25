@@ -46,9 +46,8 @@ asserts static `/api` returns 404 rather than SPA HTML, and probes API endpoints
 
 ## Database and outbound mail
 
-`DATABASE_URL` is a required property secret for prelaunch. Apply
-`packages/db/migrations/0001_leads.sql` to the property's PostgreSQL database
-before accepting traffic. The runtime uses a real `pg` pool through Drizzle;
+`DATABASE_URL` is a required property secret for prelaunch. The API creates any
+missing table from `packages/db/migrations/` when it starts. The runtime uses a real `pg` pool through Drizzle;
 an accepted non-bot lead fails explicitly with a 500 if the database is absent
 or unavailable. `pnpm test:accepted-lead` uses a pg-compatible in-memory pool to
 exercise the real route, persisted row, and asynchronous notification routing.
@@ -122,7 +121,7 @@ chosen from `nap.locality` and `nap.region` and scan every built page and file.
 | `leasing.applyUrl` | none | Where Apply goes when no apartment is listed. Without it, Apply opens the waitlist form. |
 | `leasing.preFeeScreeningNotice` | off | The screening notice shown before every apply link. A property in Cook County, Illinois cannot launch without it. |
 | `routing.urlSet` | `standard` | Page addresses. `legacy` keeps the addresses of a site built on an earlier kit. |
-| `scheduleTour.enabled` | off | The tour page. It books in AppFolio when `appfolio.tourUnitName` matches one unit, and otherwise emails the leasing inbox. |
+| `scheduleTour.enabled` | off | The tour page. It books a listed apartment in AppFolio, or the hidden tour unit named by `appfolio.tourUnitName`, and otherwise emails the leasing inbox. |
 | `reviews.enabled` | off | The Google reviews page. Needs the property's `placeId` and `mapsCid`. |
 | `maps.enabled` | off | A Google map that loads only when a visitor asks for it. |
 | `motion.*` | off | `curtain`, `magneticCta`, `menuFromButton`, `skeletons`, `buttonProgress`. All stay still for visitors who ask for less motion. |
@@ -133,6 +132,20 @@ A section with no published content has no page, no link and no sitemap entry.
 Articles accept `publishOn` and `hold`. Travel times need a source and a date.
 `facts.accessibleFeatures` and a floor plan's `accessibilityNote` add confirmed
 accessibility details.
+
+## Prices, mail and tour booking
+
+- Starting prices come from the live list. To show prices before the first
+  listing, add `interimPrices` to the content file:
+  `{ "checkedOn": "YYYY-MM-DD", "expiresOn": "YYYY-MM-DD", "plans": { "<floor plan id>": 1500 } }`.
+- Email, alerts and AppFolio writes happen only on the published site. After
+  publishing, `/api/healthz` should answer `"mail": "live"` and
+  `"leadDelivery": { "status": "ok" }`.
+- `scheduleTour.closedDates` and `scheduleTour.minimumNoticeHours` limit tour times.
+- The owner makes the one real test booking from the property project:
+  `pnpm book:test-tour -- --unit <name>` lists open times. Add
+  `--time "YYYY/MM/DD HH:mm" --email <address> --phone <number> --confirm` to book.
+  It books once; cancel the appointment in AppFolio afterwards.
 
 ## Legal pages
 

@@ -18,15 +18,15 @@ import { sendLeadNotification } from "./email";
  *   is written before the next sweep can run (sweeps never overlap).
  * - Grace period: leads younger than GRACE_MS are skipped so the sweep never
  *   races the in-flight request-path send (which would double-email the team).
- * - Retry budget: leads older than MAX_AGE_MS are abandoned (still visible for
- *   audit via their NULL notified_at) so a permanently failing send can't spam
+ * - Retry budget: leads older than MAX_AGE_MS are no longer retried (they stay
+ *   in the health check until someone deals with them) so a permanently failing send can't spam
  *   the log forever.
  * - Backoff: the interval itself is the backoff (one attempt per lead per
  *   sweep); a hard cap per sweep bounds work under a large backlog.
  */
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000; // every 5 minutes
 const GRACE_MS = 2 * 60 * 1000; // don't race the request-path send
-const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // give up after 7 days
+const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // give up after 30 days
 const MAX_PER_SWEEP = 25;
 
 let sweeping = false;

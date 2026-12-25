@@ -452,8 +452,8 @@ const LCP_NO_HERO_ROUTES = [
 // Post-build guard: /available-units must publish machine-readable inventory —
 // one FloorPlan node per residence line WITH A LIVE UNIT (the full 27-line
 // catalog schema lives on the /floor-plans hub now), and (whenever the build carried a
-// fresh availability snapshot) one Apartment node with a lease Offer per
-// available unit. A refactor that drops these silently would erase the site's
+// fresh availability snapshot) one Apartment node per
+// available unit. Prices are never put into structured data. A refactor that drops these silently would erase the site's
 // unit-level structured data for AI/Bing crawlers.
 {
   const page = await fs.readFile(path.join(publicDir, 'available-units', 'index.html'), 'utf8');
@@ -487,19 +487,11 @@ const LCP_NO_HERO_ROUTES = [
   if (nodes.some((n) => n['@type'] === 'ItemList')) {
     problems.push('found a catalog ItemList on /available-units — it belongs on /floor-plans');
   }
-  // Offers are standalone nodes linked to their Apartment via itemOffered
-  // (schema.org core has no `offers` property on Apartment).
   const apartmentIds = new Set(
     nodes.filter((n) => n['@type'] === 'Apartment').map((n) => n['@id']),
   );
-  const linkedOffers = nodes.filter(
-    (n) => n['@type'] === 'Offer' && apartmentIds.has(n.itemOffered?.['@id']),
-  ).length;
-  if (apartmentIds.size < BAKED_UNIT_COUNT || linkedOffers < BAKED_UNIT_COUNT) {
-    problems.push(
-      `expected >= ${BAKED_UNIT_COUNT} Apartment nodes with linked Offers (snapshot units), ` +
-        `found ${apartmentIds.size} apartments / ${linkedOffers} linked offers`,
-    );
+  if (apartmentIds.size < BAKED_UNIT_COUNT) {
+    problems.push(`expected >= ${BAKED_UNIT_COUNT} Apartment nodes (snapshot units), found ${apartmentIds.size}`);
   }
   if (
     !nodes.some(
@@ -517,12 +509,12 @@ const LCP_NO_HERO_ROUTES = [
     );
   }
   console.log(
-    `Unit-level structured data verified: ${LIVE_FLOORPLAN_COUNT} live-line FloorPlans, ${BAKED_UNIT_COUNT} available units with Offers.`,
+    `Unit-level structured data verified: ${LIVE_FLOORPLAN_COUNT} live-line FloorPlans, ${BAKED_UNIT_COUNT} available units.`,
   );
 }
 
 // Post-build guard: every per-unit page must carry its own facts — the unit
-// number in <title> and canonical, an Apartment node with a lease Offer, and
+// number in <title> and canonical, an Apartment node, and
 // the fact-first summary in the body. A regression that ships unit pages with
 // home/generic meta (the exact soft-duplicate failure these pages exist to
 // avoid) fails the build.
@@ -546,11 +538,8 @@ const LCP_NO_HERO_ROUTES = [
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed['@graph']) ? parsed['@graph'] : [parsed];
     });
-    const apt = nodes.find((n) => n['@type'] === 'Apartment');
-    const offer =
-      apt && nodes.find((n) => n['@type'] === 'Offer' && n.itemOffered?.['@id'] === apt['@id']);
-    if (!apt || !offer) {
-      problems.push(`${routePath}: missing Apartment node with linked Offer`);
+    if (!nodes.some((n) => n['@type'] === 'Apartment')) {
+      problems.push(`${routePath}: missing Apartment node`);
     }
   }
   if (problems.length) {

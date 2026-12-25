@@ -77,9 +77,10 @@ export interface SiteFacts {
   residents: Residents | null;
   faqs: Faq[];
   officeHours: string | null;
+  hasTourUnit: boolean;
   openingHours: object[] | null;
   legal: { approved: boolean; effectiveDate: string | null; pages: Record<LegalPageKey, LegalPage> };
-  footer: { theme: "dark" | "light"; ownership: string | null; copyright: string; legalLinks: Array<{ href: string; label: string }> };
+  footer: { theme: "dark" | "light"; ownership: string | null; year: string; copyright: string; legalLinks: Array<{ href: string; label: string }> };
   travel: { facts: TravelFact[]; transit: TravelFact[]; nearby: TravelFact[] } | null;
   reviews: Reviews | null;
   applyUrl: string | null;
@@ -113,5 +114,6 @@ export interface VerifiedContent extends Record<ArticleCollection, Article[]> {
   floorPlans: FloorPlan[];
   faqs: Faq[];
   legacyRedirects: Array<{ from: string; to: string }>;
+  interimPrices?: { checkedOn: string; expiresOn: string; plans: Record<string, number> };
   [key: string]: unknown;
 }

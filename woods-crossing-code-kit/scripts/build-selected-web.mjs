@@ -67,7 +67,7 @@ for (const [name, text] of Object.entries(buildAiReadableFiles({ config, content
 const { contact, availableUnits, reviews } = siteFacts.paths;
 await writeFile(resolve(root, "web/dist/legacy-redirects.json"), JSON.stringify(siteFacts.redirects, null, 2));
 await writeFile(resolve(publicDir, "availability-seed.json"), JSON.stringify({ adapter: "selected-content-seed", propertySlug: config.property.slug, floorPlans: content.floorPlans }, null, 2));
-await writeFile(buildInfoPath, JSON.stringify({ buildDate: today, sourceDigest: sourceDigest({ config, content }), origin, apiOrigin: process.env.VITE_API_URL || origin, contactPath: contact, unitsPath: availableUnits, reviewsPath: reviews ?? null, livePaths: livePagePaths(siteFacts.routes), preview: siteFacts.preview, rentDisclosures: siteFacts.rentDisclosures }, null, 2));
+await writeFile(buildInfoPath, JSON.stringify({ buildDate: today, sourceDigest: sourceDigest({ config, content }), origin, apiOrigin: process.env.VITE_API_URL || origin, contactPath: contact, unitsPath: availableUnits, reviewsPath: reviews ?? null, livePaths: livePagePaths(siteFacts.routes), preview: siteFacts.preview, timezone: config.nap.timezone, rentDisclosures: siteFacts.rentDisclosures }, null, 2));
 run(process.execPath, [resolve(root, "web/scripts/write-build-id.mjs")], process.env);
 process.stdout.write(`prerendered ${pages.length} selected routes with their AI-readable files\n`);
 

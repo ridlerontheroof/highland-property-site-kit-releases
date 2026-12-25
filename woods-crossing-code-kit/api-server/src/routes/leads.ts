@@ -11,6 +11,10 @@ import { auditRawSource, auditSourceLabel, DEFAULT_LEAD_SOURCE, sanitizeLeadSour
 import { recordAcceptedSubmission, recordBotRejection } from "../lib/botGuardAlert";
 import { admitPublicIntake } from "../lib/publicIntakeQuota";
 import { reportGuestCardFailure } from "../lib/guestCardAlert";
+import { guestCardOnce } from "../lib/bookingSafety";
+import { markAcceptedByAppFolio } from "../lib/leadDelivery";
+import { appfolioWritesAllowed } from "../lib/runMode";
+import { isTourUnitRequest } from "../lib/tourUnit";
 
 const router: IRouter = Router();
 let guestCardAttemptForTests: ((leadId: number, unit: string) => boolean | Promise<boolean>) | null = null;
@@ -160,8 +164,9 @@ router.post("/leads", leadLimiter, async (req, res) => {
     // queue already attached to that unit's listing (property + unit + contact
     // info). Fire-and-forget: an AppFolio outage never affects the saved lead,
     // and the email notification above still carries everything.
-    if ((input.type === "tour" || input.type === "apply") && input.unit) {
-      const unit = input.unit;
+    // A lead with no apartment chosen is never a guest card; the email above takes it to the leasing inbox.
+    const unit = input.unit?.trim();
+    if ((input.type === "tour" || input.type === "apply") && unit && !isTourUnitRequest(unit)) {
       void (async () => {
         try {
           if (guestCardAttemptForTests && await guestCardAttemptForTests(row.id, unit)) return;
@@ -177,14 +182,19 @@ router.post("/leads", leadLimiter, async (req, res) => {
             );
             return;
           }
-          await createGuestCard({
+          if (!appfolioWritesAllowed()) {
+            req.log.info({ leadId: row.id }, "Preview or test run: no guest card was sent to AppFolio");
+            return;
+          }
+          await guestCardOnce(row.email, listableUid, () => createGuestCard({
             firstName: row.firstName,
             lastName: row.lastName,
             email: row.email,
             phone: row.phone,
             listableUid,
             source,
-          });
+          }));
+          await markAcceptedByAppFolio(row.id);
           req.log.info(
             { leadId: row.id, unit },
             "Pushed prospect guest card to AppFolio",

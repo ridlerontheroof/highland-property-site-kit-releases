@@ -2,9 +2,10 @@ import { Link } from "wouter";
 import { FaqList } from "../components/FaqList";
 import { FeeTable } from "../components/FeeTable";
 import { NotFound } from "../components/NotFound";
+import { PriceFootnote, pricesFor, StartingPrice } from "../components/Prices";
 import { ListUpdated } from "../components/UnitList";
 import { config, siteFacts, verifiedContent } from "../data/generated";
-import { unitsForPlan, useAvailability } from "../lib/availability";
+import { useAvailability } from "../lib/availability";
 import { longDate, planPath } from "../lib/format";
 
 export default function Fees() {
@@ -12,12 +13,9 @@ export default function Fees() {
   const { data, error } = useAvailability(Boolean(fees));
   if (!fees) return <NotFound />;
 
-  const startingRent = (plan: (typeof verifiedContent.floorPlans)[number]) => {
-    if (error) return "Contact the leasing office.";
-    if (!data) return "See live rents on the floor plan page.";
-    const rents = unitsForPlan(data.units, plan).flatMap((unit) => (typeof unit.rent === "number" ? [unit.rent] : []));
-    return rents.length ? `From $${Math.min(...rents).toLocaleString("en-US")} per month.` : "None listed right now.";
-  };
+  const prices = pricesFor(verifiedContent.floorPlans, data);
+  /** Shown only while there is no price to show. */
+  const noPrice = error ? "Contact the leasing office." : !data ? "See live rents on the floor plan page." : "None listed right now.";
 
   return (
     <div className="py-24 px-4 md:px-8 max-w-4xl mx-auto w-full">
@@ -35,11 +33,12 @@ export default function Fees() {
           {verifiedContent.floorPlans.map((plan) => (
             <li key={plan.id} className="px-6 py-4">
               <Link href={planPath(plan)} className="font-medium text-primary underline">{plan.name}</Link>
-              <p className="text-muted-foreground">{startingRent(plan)}</p>
+              <StartingPrice price={prices.plans[plan.id]} fallback={noPrice} />
               {rentDisclosures[String(plan.beds)] && <p className="text-sm text-muted-foreground">{rentDisclosures[String(plan.beds)]}</p>}
             </li>
           ))}
         </ul>
+        <PriceFootnote checkedOn={prices.checkedOn} />
         <ListUpdated updatedAt={data?.updatedAt} />
       </section>
 

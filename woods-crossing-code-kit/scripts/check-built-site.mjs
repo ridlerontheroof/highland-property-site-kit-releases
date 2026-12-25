@@ -3,6 +3,8 @@ import { readdir, readFile } from "node:fs/promises";
 import { extname, relative, resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { builtHtmlPath } from "../lib/ai-readable/generate.mjs";
+import { companyNameErrors } from "../lib/company/index.mjs";
+import { structuredPriceErrors } from "../lib/prices/index.mjs";
 import { findLeaks, heldArticles } from "../lib/publishing/index.mjs";
 import { sourceTestFileErrors, testFileErrors } from "../lib/release-guards/test-files.mjs";
 import { visibleIdErrors } from "../lib/release-guards/visible-ids.mjs";
@@ -42,6 +44,8 @@ const errors = [
   ...findLeaks(heldArticles(allContent, today), files),
   ...directTagErrors(files),
   ...keywordSplitErrors({ sisterProperties: config.seo.sisterProperties, pages }),
+  ...structuredPriceErrors(pages),
+  ...companyNameErrors({ pages, files, legalPaths: ["privacy", "terms", "accessibility"].flatMap((key) => siteFacts.paths[key] ?? []) }),
   ...linkErrors, ...(draft ? [] : emptyErrors),
 ];
 if (errors.length) throw new Error(`check:built-site failed (${errors.length}):\n- ${[...new Set(errors)].join("\n- ")}`);

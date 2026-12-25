@@ -1,6 +1,7 @@
 import { Link, useParams } from "wouter";
 import { FloorPlanImage } from "../components/FloorPlanImage";
 import { NotFound } from "../components/NotFound";
+import { PriceFootnote, pricesFor, StartingPrice } from "../components/Prices";
 import { RentDisclosure } from "../components/RentDisclosure";
 import { ListUpdated, ScreeningNotice, UnitList } from "../components/UnitList";
 import { siteFacts, verifiedContent } from "../data/generated";
@@ -12,6 +13,7 @@ export default function FloorPlanDetail() {
   const plan = verifiedContent.floorPlans.find((entry) => entry.slug === slug);
   const { data, isLoading, error } = useAvailability(Boolean(plan));
   if (!plan) return <NotFound />;
+  const prices = pricesFor([plan], data);
 
   return (
     <div className="py-24 px-4 md:px-8 max-w-5xl mx-auto w-full">
@@ -19,6 +21,7 @@ export default function FloorPlanDetail() {
       <header className="mb-12">
         <h1 className="text-4xl md:text-5xl font-serif tracking-tight mb-4">{plan.name}</h1>
         <p className="text-xl text-muted-foreground">{planSize(plan)}</p>
+        <StartingPrice price={prices.plans[plan.id]} />
         {plan.accessibilityNote && (
           <p className="mt-4 text-muted-foreground">Accessibility: {plan.accessibilityNote} <Link href={siteFacts.paths.accessibility} className="text-primary underline">More about accessibility</Link></p>
         )}
@@ -34,6 +37,7 @@ export default function FloorPlanDetail() {
           <UnitList units={unitsForPlan(data?.units, plan)} isLoading={isLoading} error={error} emptyText="No homes with this floor plan are listed right now." />
         </section>
       </div>
+      <PriceFootnote checkedOn={prices.checkedOn} />
       <ListUpdated updatedAt={data?.updatedAt} />
     </div>
   );

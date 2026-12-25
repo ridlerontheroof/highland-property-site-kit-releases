@@ -1,5 +1,5 @@
 {
-  "version": "2.3.2",
+  "version": "2.4.0",
   "contracts": [
     { "id": "config.valid", "command": "validate:config", "required": true },
     { "id": "property.neutral", "command": "validate:neutral", "required": true },

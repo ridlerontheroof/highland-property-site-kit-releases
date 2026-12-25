@@ -13,6 +13,7 @@
  * Property-specific values are required through environment configuration.
  */
 
+import { assertAppfolioWritesAllowed, listingsBase } from "./runMode";
 import { recordFeeCopyCheck, reportStrippedFeeCopy } from "./feeCopyAlert";
 import { DEFAULT_LEAD_SOURCE } from "./leadSource";
 import { isTourUnitName } from "./tourUnit";
@@ -501,10 +502,12 @@ export function normalizeGuestCardName(
   };
 }
 
-export async function createGuestCard(input: GuestCardInput): Promise<void> {
+/** Returns the guest card number when AppFolio tells it. */
+export async function createGuestCard(input: GuestCardInput): Promise<string | null> {
+  assertAppfolioWritesAllowed();
   const name = normalizeGuestCardName(input.firstName, input.lastName);
   const source = input.source ?? DEFAULT_LEAD_SOURCE;
-  const res = await fetch(`https://${APPFOLIO_DB}.appfolio.com/listings/api/guest_cards`, {
+  const res = await fetch(`${listingsBase(APPFOLIO_DB)}/api/guest_cards`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -527,6 +530,9 @@ export async function createGuestCard(input: GuestCardInput): Promise<void> {
       `AppFolio guest card failed: status ${res.status} body=${detail ? JSON.stringify(detail.slice(0, 300)) : "<empty>"}`,
     );
   }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const id = data.guest_card_id ?? data.guestCardId;
+  return typeof id === "string" || typeof id === "number" ? String(id) : null;
 }
 
 /** The unit name in a report row, or an empty string. */

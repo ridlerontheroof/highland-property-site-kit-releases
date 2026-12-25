@@ -26,7 +26,7 @@ const fixture = {
 await writeFile(fixturePath, JSON.stringify(fixture));
 
 const baseEnv = {
-  ...process.env, NODE_ENV: "production", PROPERTY_CONFIG_PATH: configPath,
+  ...process.env, KIT_TEST_RUN: "1", NODE_ENV: "production", PROPERTY_CONFIG_PATH: configPath,
   DATABASE_URL: "postgresql://acceptance.invalid/property", ENABLE_STARTUP_MONITORS: "0",
   APPFOLIO_CLIENT_ID: "acceptance-dummy", APPFOLIO_CLIENT_SECRET: "acceptance-dummy",
   GMAIL_APP_PASSWORD: "acceptance-dummy", INDEXNOW_KEY: "acceptance-dummy", SESSION_SECRET: "acceptance-dummy",

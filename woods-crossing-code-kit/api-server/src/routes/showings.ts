@@ -23,12 +23,18 @@ import { listableUidFromListingUrl, resolveTourUnitListableUid } from "../lib/ap
 import { isTourUnitRequest } from "../lib/tourUnit";
 import {
   bookShowing,
+  BookingRefused,
   createShowingGuestCard,
   fetchShowingAvailabilities,
   hostedShowingsUrl,
   isIdentityVerificationEnabled,
   propertyTodayMMDDYYYY,
 } from "../lib/showings";
+import { db, leadsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { openDays } from "../lib/tourRules";
+import { appfolioWritesAllowed } from "../lib/runMode";
+import { dropAttempt, finishAttempt, forgetGuestCard, GuestCardBusy, guestCardOnce, releaseHold, reserveRenterBooking, startAttempt, takeHold } from "../lib/bookingSafety";
 import { getAvailabilitySnapshot } from "./availability";
 import { createDailyHeartbeat } from "../lib/dailyHeartbeat";
 import { inspectSubmission, withoutBotGuardFields } from "../lib/botGuard";
@@ -41,7 +47,7 @@ import { detectNearTermSkip, detectSlotFormatDrift } from "../lib/showingFormatA
 import { recordSlotsFetchFailure } from "../lib/showingSlotsFailureAlert";
 import { auditRawSource, auditSourceLabel, sanitizeLeadSource } from "../lib/leadSource";
 import { admitPublicIntake } from "../lib/publicIntakeQuota";
-import { sendGeneralTourConfirmation } from "../lib/email";
+import { sendGeneralTourConfirmation, sendLeadNotification } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -142,6 +148,7 @@ router.get("/showings/slots", showingLimiter, async (req, res) => {
       unit,
       hostedUrl: hostedShowingsUrl(listableUid),
       ...publicAvailabilities,
+      days: openDays(publicAvailabilities.days),
     });
   } catch (err) {
     heartbeat.record(req.log, Date.now(), "slots_failed");
@@ -196,6 +203,11 @@ router.post("/showings/contact", showingLimiter, async (req, res) => {
     return;
   }
   const input = parsed.data;
+  // A preview or test run reads real times and never writes.
+  if (!appfolioWritesAllowed()) {
+    res.status(201).json({ guestCardId: "preview", jwt: null, preview: true });
+    return;
+  }
   try {
     const listableUid = await resolveListableUid(input.unit);
     if (!listableUid) {
@@ -230,11 +242,12 @@ router.post("/showings/contact", showingLimiter, async (req, res) => {
       { unit: input.unit, rawSource: auditRawSource(input.source), sourceLabel: auditSourceLabel(source) },
       "Lead-source attribution (showing contact)",
     );
-    const result = await createShowingGuestCard({
-      ...input,
-      listableUid,
-      source,
-    });
+    let created: Awaited<ReturnType<typeof createShowingGuestCard>> | null = null;
+    const card = await guestCardOnce(input.email, listableUid, async () => {
+      created = await createShowingGuestCard({ ...input, listableUid, source });
+      return created.guestCardId;
+    }, { needNumber: true });
+    const result = (created as Awaited<ReturnType<typeof createShowingGuestCard>> | null) ?? { guestCardId: card.guestCardId!, jwt: null, sourceDowngraded: false };
     heartbeat.record(req.log, Date.now(), "contact_ok");
     void recordAcceptedSubmission(req.log, Date.now(), "showing_contact");
     void recordLiveShowingSuccess(req.log);
@@ -254,6 +267,10 @@ router.post("/showings/contact", showingLimiter, async (req, res) => {
       hostedUrl: hostedShowingsUrl(listableUid, source),
     });
   } catch (err) {
+    if (err instanceof GuestCardBusy) {
+      res.status(409).json({ error: "in_progress" });
+      return;
+    }
     heartbeat.record(req.log, Date.now(), "contact_failed");
     // Real AppFolio call failure (validation 400s and unlisted-unit 404s
     // never reach here) — count it toward the live-traffic escalation.
@@ -270,6 +287,8 @@ router.post("/showings/contact", showingLimiter, async (req, res) => {
 });
 
 const BookBody = z.object({
+  /** One key for each attempt: sending it again never books twice. */
+  requestKey: z.string().regex(/^[A-Za-z0-9-]{8,64}$/),
   unit: UnitQuery,
   guestCardId: z.string().min(1).max(100),
   // Optional since 2026-07-26: AppFolio no longer issues X-JWT; bookings
@@ -277,15 +296,36 @@ const BookBody = z.object({
   jwt: z.string().min(1).max(4096).nullish(),
   slotTime: z.string().regex(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/),
   agentId: z.number().int().positive(),
-  // Prospect contact info, re-sent by the page for the general ("TOUR") path
-  // only, so the site can send its own property-branded confirmation email —
-  // AppFolio's auto-emails for the non-listed tour unit carry the Highland
-  // corporate template (verified live 2026-07-30). Optional so unit-specific
-  // bookings (whose confirmations AppFolio owns) are unchanged.
-  firstName: z.string().min(1).max(100).optional(),
-  lastName: z.string().min(1).max(100).optional(),
-  email: z.string().email().max(200).optional(),
+  // Who is booking: for the daily limit, and so the leasing team can follow up
+  // when AppFolio does not confirm.
+  firstName: z.string().min(1).max(100),
+  lastName: z.string().min(1).max(100),
+  email: z.string().email().max(200),
+  phone: z.string().min(1).max(30),
 });
+
+/**
+ * AppFolio did not confirm the same start time. The request is stored as a lead,
+ * so it is emailed, retried and shown in the health check like any other. The
+ * visitor gets no link to book again.
+ */
+async function tellLeasing(log: { error: (o: object, msg: string) => void }, input: z.infer<typeof BookBody>): Promise<void> {
+  const lead = {
+    type: "tour",
+    firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    phone: input.phone,
+    message: `BOOKING BEING CHECKED. AppFolio did not confirm this tour: ${input.slotTime}, ${input.unit}. Check the AppFolio calendar, then contact the renter.`,
+    preferredDate: input.slotTime,
+  };
+  const [row] = await db.insert(leadsTable).values(lead).returning();
+  if (await sendLeadNotification({ ...lead, createdAt: row.createdAt })) {
+    await db.update(leadsTable).set({ notifiedAt: new Date() }).where(eq(leadsTable.id, row.id));
+  } else {
+    log.error({ leadId: row.id }, "The unconfirmed booking could not be emailed yet; it will be retried");
+  }
+}
 
 router.post("/showings/book", showingLimiter, async (req, res) => {
   const parsed = BookBody.safeParse(req.body);
@@ -294,9 +334,29 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
     return;
   }
   const input = parsed.data;
+  if (!appfolioWritesAllowed()) {
+    res.status(200).json({ status: "preview" });
+    return;
+  }
+  const slotKey = `${input.agentId}|${input.slotTime}`;
+  let claimed = false, held = false, sent = false;
+  /** Gives up an attempt that certainly booked nothing. */
+  const undo = async () => {
+    if (held) await releaseHold(slotKey, input.requestKey);
+    if (claimed) await dropAttempt(input.requestKey);
+  };
   try {
+    const earlier = await startAttempt(input.requestKey);
+    if (earlier) {
+      if (earlier.status === "booked") res.status(201).json(earlier.response);
+      else if (earlier.status === "checking") res.status(202).json({ status: "checking" });
+      else res.status(409).json({ error: "in_progress" });
+      return;
+    }
+    claimed = true;
     const listableUid = await resolveListableUid(input.unit);
     if (!listableUid) {
+      await undo();
       res.status(404).json({ error: "unit_not_listed" });
       return;
     }
@@ -305,23 +365,56 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
     // appointment duration the booking needs.
     const [y, mo, d] = input.slotTime.slice(0, 10).split("/");
     const availabilities = await fetchShowingAvailabilities(listableUid, `${mo}/${d}/${y}`, false);
-    const day = availabilities.days.find((day) => day.date === input.slotTime.slice(0, 10));
+    const day = openDays(availabilities.days).find((day) => day.date === input.slotTime.slice(0, 10));
     const slot = day?.slots.find((s) => s.time === input.slotTime && s.agentId === input.agentId);
-    if (!slot) {
+    held = Boolean(slot) && (await takeHold(slotKey, input.requestKey));
+    if (!held) {
+      await undo();
       heartbeat.record(req.log, Date.now(), "book_failed");
       req.log.warn({ unit: input.unit, slotTime: input.slotTime }, "Showing slot no longer available");
-      res.status(409).json({ error: "slot_taken", hostedUrl: hostedShowingsUrl(listableUid) });
+      res.status(409).json({ error: "slot_taken" });
       return;
     }
-    if (!(await admitPublicIntake(req, res, "booking"))) return;
-    const booked = await bookShowing({
-      listableUid,
-      guestCardId: input.guestCardId,
-      jwt: input.jwt,
-      slotTime: input.slotTime,
-      agentId: input.agentId,
-      durationMinutes: availabilities.durationMinutes,
-    });
+    if (!(await reserveRenterBooking(input.email))) {
+      await undo();
+      res.status(429).json({ error: "intake_quota_reached" });
+      return;
+    }
+    if (!(await admitPublicIntake(req, res, "booking"))) {
+      await undo();
+      return;
+    }
+    let booked: Awaited<ReturnType<typeof bookShowing>> | null = null;
+    sent = true;
+    try {
+      booked = await bookShowing({
+        listableUid,
+        guestCardId: input.guestCardId,
+        jwt: input.jwt,
+        slotTime: input.slotTime,
+        agentId: input.agentId,
+        durationMinutes: availabilities.durationMinutes,
+      });
+    } catch (err) {
+      if (err instanceof BookingRefused) {
+        sent = false;
+        await forgetGuestCard(input.email, listableUid);
+        throw err;
+      }
+      req.log.error({ err, unit: input.unit, slotTime: input.slotTime }, "No clear answer from AppFolio; the booking is being checked");
+    }
+    if (!booked?.confirmed) {
+      heartbeat.record(req.log, Date.now(), "book_failed");
+      void recordLiveShowingFailure(req.log, Date.now(), { step: "booking", message: "AppFolio did not confirm the start time" });
+      // The hold stays until it expires, so nobody else takes a time that may be booked.
+      await tellLeasing(req.log, input);
+      await finishAttempt(input.requestKey, "checking", null);
+      res.status(202).json({ status: "checking" });
+      return;
+    }
+    const { confirmed: _confirmed, ...appointment } = booked;
+    const response = { status: "booked", ...appointment };
+    await finishAttempt(input.requestKey, "booked", response);
     heartbeat.record(req.log, Date.now(), "book_ok");
     void recordLiveShowingSuccess(req.log);
     // General-path bookings get the site's own property-branded confirmation
@@ -333,35 +426,23 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
     // template; enabling this before the leasing team updates the AppFolio
     // Communication settings would send three emails to every general-tour
     // prospect. Flip the flag once AppFolio templates are updated.
-    if (
-      process.env.GENERAL_TOUR_CONFIRMATION_EMAIL === "1" &&
-      isTourUnitRequest(input.unit) &&
-      input.email
-    ) {
-      void sendGeneralTourConfirmation({
-        firstName: input.firstName ?? "",
-        lastName: input.lastName ?? "",
-        email: input.email,
-        slotTime: input.slotTime,
-      });
+    if (process.env.GENERAL_TOUR_CONFIRMATION_EMAIL === "1" && isTourUnitRequest(input.unit)) {
+      void sendGeneralTourConfirmation({ firstName: input.firstName, lastName: input.lastName, email: input.email, slotTime: input.slotTime });
     }
-    req.log.info(
-      { unit: input.unit, startAt: booked.startAt },
-      "Booked showing in AppFolio scheduler",
-    );
-    res.status(201).json(booked);
+    req.log.info({ unit: input.unit, startAt: booked.startAt }, "Booked showing in AppFolio scheduler");
+    res.status(201).json(response);
   } catch (err) {
     heartbeat.record(req.log, Date.now(), "book_failed");
+    req.log.error({ err, unit: input.unit, slotTime: input.slotTime }, "Showing booking failed");
+    // Once the booking request has left, the outcome is unknown until it is checked.
+    if (sent) {
+      res.status(202).json({ status: "checking" });
+      return;
+    }
     // Real AppFolio call failure — slot-taken races (409 above) are normal
     // visitor traffic and deliberately don't count toward the escalation.
-    void recordLiveShowingFailure(req.log, Date.now(), {
-      step: "booking",
-      message: (err as Error).message,
-    });
-    req.log.error(
-      { err, unit: input.unit, slotTime: input.slotTime },
-      "Showing booking failed; page will use lead-capture fallback",
-    );
+    void recordLiveShowingFailure(req.log, Date.now(), { step: "booking", message: (err as Error).message });
+    await undo().catch((cause) => req.log.error({ err: cause }, "A failed booking attempt could not be cleared"));
     res.status(502).json({ error: "booking_failed" });
   }
 });

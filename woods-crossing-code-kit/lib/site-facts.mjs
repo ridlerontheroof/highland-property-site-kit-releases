@@ -35,6 +35,7 @@ export function buildSiteFacts({ config, content, today, requireAll = true }) {
     nav: NAV.filter(([key]) => paths[key]).map(([key, label]) => ({ href: paths[key], label })),
     faqs: [...content.faqs, ...(residents ? [residents.faq] : [])],
     officeHours: officeHoursText({ config, content }),
+    hasTourUnit: Boolean(config.appfolio.tourUnitName || config.appfolio.tourUnitId),
     openingHours: openingHoursJsonLd(config.nap.hours) ?? null,
     legal: buildLegalPages({ config, content }),
     footer: buildFooter({ config, paths, year: today.slice(0, 4) }),

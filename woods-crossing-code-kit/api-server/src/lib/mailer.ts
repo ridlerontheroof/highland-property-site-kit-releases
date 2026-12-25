@@ -1,5 +1,6 @@
 import nodemailer, { type SendMailOptions, type Transporter } from "nodemailer";
 import { logger } from "./logger";
+import { mailRoute } from "./runMode";
 
 /**
  * Gmail SMTP transport for the property website.
@@ -66,6 +67,15 @@ export function mailerConfigured(): boolean {
  */
 export async function sendRawEmail(raw: string, to: string): Promise<void> {
   if (testSender) return testSender(raw, to);
+  const route = mailRoute();
+  if (route.kind === "held") {
+    throw new Error("Email is held: this is a preview or test run. Set MAIL_STANDIN_SMTP to a local stand-in to receive it.");
+  }
+  if (route.kind === "stand-in") {
+    const standIn = nodemailer.createTransport({ host: route.host, port: route.port, secure: false, ignoreTLS: true });
+    await standIn.sendMail({ raw, envelope: { from: SENDER_EMAIL, to: [to] } });
+    return;
+  }
   const t = getTransporter();
   if (!t) {
     throw new Error(

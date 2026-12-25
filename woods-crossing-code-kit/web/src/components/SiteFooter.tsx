@@ -1,5 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "wouter";
+import { copyrightLine, propertyYear } from "../../../lib/footer/index.mjs";
 import { config, siteFacts } from "../data/generated";
 import { telHref } from "../lib/format";
 import { PageLink } from "./PageLink";
@@ -24,6 +25,9 @@ function EqualHousingLogo() {
 
 /** The standard Highland footer. Its links come from the pages this property has. */
 export function SiteFooter() {
+  // The page was built on an earlier day, so the year is read again at the property's clock.
+  const [year, setYear] = useState(footer.year);
+  useEffect(() => setYear(propertyYear(nap.timezone)), []);
   return (
     <footer className={`site-footer mt-auto ${footer.theme === "light" ? "site-footer-light" : ""}`}>
       <div className="mx-auto max-w-7xl px-4 md:px-8">
@@ -49,7 +53,7 @@ export function SiteFooter() {
         <div className="footer-bottom">
           <img className="footer-logo" src={`/brand/highland-partners-logo-${footer.theme === "light" ? "dark" : "white"}.svg`} alt="Highland Partners" width="202" height="60" />
           <div className="footer-legal">
-            <p>{footer.copyright}</p>
+            <p>{copyrightLine(year)}</p>
             <p className="footer-legal-links">
               {footer.legalLinks.map(({ href, label }, index) => (
                 <Fragment key={href}>

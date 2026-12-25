@@ -2,7 +2,7 @@
 import type { SiteFacts, VerifiedContent } from "./siteTypes";
 export interface PublicConfig { kitVersion:string; property:{name:string;shortName:string;slug:string}; identity:{canonicalOrigin:string;domains:string[];legacyOrigins:string[]}; nap:{streetAddress:string;locality:string;region:string;postalCode:string;country:string;phone:string;phoneDisplay?:string;timezone:string;hours?:Array<{days:string[];opens:string;closes:string}>}; brand:any; leasing:any; seo:{defaultTitleSuffix:string;defaultDescription:string;ogSiteName:string}; analytics:{ga4MeasurementId:string;utmStorageKey:string} }
 export const config:PublicConfig={
-  "kitVersion": "kit-v2.3.2",
+  "kitVersion": "kit-v2.4.0",
   "property": {
     "name": "Example Property Apartments",
     "shortName": "Example Property",
@@ -769,6 +769,7 @@ export const siteFacts:SiteFacts={
     }
   ],
   "officeHours": "Monday to Friday, 9 AM to 5 PM",
+  "hasTourUnit": true,
   "openingHours": [
     {
       "@type": "OpeningHoursSpecification",
@@ -1040,7 +1041,7 @@ export const siteFacts:SiteFacts={
             "id": "website",
             "heading": "Website accessibility",
             "body": [
-              "Example Property Apartments and Highland Real Estate Partners work to provide property information and leasing pathways that are usable by people with a wide range of abilities and assistive technologies. If you encounter a barrier, tell Highland which page or feature you were using and the type of assistance you need. Highland will make reasonable efforts to provide the information or service through an accessible alternative."
+              "Example Property Apartments and Highland Partners work to provide property information and leasing pathways that are usable by people with a wide range of abilities and assistive technologies. If you encounter a barrier, tell Highland which page or feature you were using and the type of assistance you need. Highland will make reasonable efforts to provide the information or service through an accessible alternative."
             ]
           },
           {
@@ -1073,8 +1074,9 @@ export const siteFacts:SiteFacts={
   },
   "footer": {
     "theme": "dark",
-    "ownership": "Highland Real Estate Partners is proud to own and manage this community.",
-    "copyright": "© 2026 Highland Real Estate Partners, LLC. All rights reserved.",
+    "ownership": "Highland Partners is proud to own and manage this community.",
+    "year": "2026",
+    "copyright": "© 2026 Highland Real Estate Partners LLC. All rights reserved.",
     "legalLinks": [
       {
         "href": "/privacypolicy",

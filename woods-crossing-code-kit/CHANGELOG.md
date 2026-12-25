@@ -1,5 +1,56 @@
 # Changelog
 
+## 2.4.0 - candidate, not released
+
+Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
+
+### Company name
+
+- People read "Highland Partners". "Highland Real Estate Partners LLC", with no
+  comma, appears only in legal and fine print.
+- The footer says "Highland Partners is proud to own and manage this community."
+  (`footer.ownershipStatement: false` leaves it out) and "© [year] Highland Real
+  Estate Partners LLC. All rights reserved.", with the year on the property's clock.
+- Structured data names the owner "Highland Partners", with the full legal name.
+- The build fails on a wrong form of the legal name, or the legal name in page text.
+
+### Prices
+
+- A starting price is the lowest base rent of a listed apartment of the plan,
+  future move-in dates included, on the floor plan and fee pages.
+- `interimPrices` in the content file shows dated prices before the first
+  listing. They expire, and the first real listing retires them for good.
+- Each price has an asterisk and each page one "*Prices checked on" footnote.
+- The build fails if a rent, price or Offer is in structured data.
+
+### Preview and test runs
+
+- Only a published, production, non-preview site sends email or alerts or writes
+  to AppFolio. `MAIL_STANDIN_SMTP` and `APPFOLIO_STANDIN` accept a stand-in on
+  the same computer.
+
+### Leads and mail settings
+
+- `check:prepublish` fails, naming them, when a mail setting is missing.
+- `/api/healthz` reports stored leads that reached neither the leasing inbox nor
+  AppFolio. The API now starts the retry of unsent lead emails, which no earlier
+  release started, and retries for 30 days.
+- A lead with no apartment chosen is never sent to AppFolio as a guest card.
+
+### Tour booking
+
+- The tour page asks for the apartment, then a live time, then the visitor's
+  details, and keeps typed details. A single apartment is preselected.
+- One request key for each attempt, a five minute hold on the time, one guest card
+  for each renter and apartment, and a daily limit for each email address.
+- Success is shown only when AppFolio returns the same start time. Otherwise the
+  visitor is told that it is being checked, with no link to book again, and the
+  leasing inbox is told.
+- A preview reads real times and never writes. The published site ignores
+  listings with TEST in the title.
+- `scheduleTour.closedDates` and `scheduleTour.minimumNoticeHours` are new.
+- `pnpm book:test-tour` makes one real test booking and cannot run twice.
+
 ## 2.3.2 - 2026-12-23
 
 Problems found by running the kit's own code on a real AppFolio account, read only.

@@ -47,10 +47,12 @@ if (!_SHOWINGS_APPFOLIO_DATABASE) {
   );
 }
 const APPFOLIO_DB = _SHOWINGS_APPFOLIO_DATABASE;
-const LISTINGS_BASE = `https://${APPFOLIO_DB}.appfolio.com/listings`;
+const LISTINGS_BASE = listingsBase(APPFOLIO_DB);
+const WRITE_TIMEOUT_MS = 15_000;
 
 import { DEFAULT_LEAD_SOURCE } from "./leadSource";
 import { normalizeGuestCardName } from "./appfolio";
+import { assertAppfolioWritesAllowed, listingsBase } from "./runMode";
 
 /** Attribution shown to the leasing team; keep in sync with the guest-card push. */
 export const SHOWING_SOURCE = DEFAULT_LEAD_SOURCE;
@@ -472,6 +474,7 @@ export async function createShowingGuestCard(
 ): Promise<ShowingContactResult> {
   // Same 422 trap as the lead guest-card push: a first name containing a
   // space is rejected outright, so split extra words into the last name.
+  assertAppfolioWritesAllowed();
   const name = normalizeGuestCardName(input.firstName, input.lastName);
   const post = (source: string) =>
     fetch(`${LISTINGS_BASE}/api/guest_cards`, {
@@ -537,7 +540,12 @@ export interface BookedShowing {
   endAt: string;
   /** Full property address AppFolio confirms for the appointment. */
   fullAddress: string | null;
+  /** True only when AppFolio answered with the same start time. */
+  confirmed: boolean;
 }
+
+/** AppFolio clearly refused, so nothing was booked. Any other failure leaves the outcome unknown. */
+export class BookingRefused extends Error {}
 
 /**
  * Book the showing (hosted page step 2 confirm). Sends exactly what the
@@ -549,8 +557,10 @@ export interface BookedShowing {
 export async function bookShowing(input: BookShowingInput): Promise<BookedShowing> {
   const start = slotTimeToDate(input.slotTime);
   const end = new Date(start.getTime() + input.durationMinutes * 60_000);
+  assertAppfolioWritesAllowed();
   const res = await fetch(`${LISTINGS_BASE}/api/showings`, {
     method: "POST",
+    signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
@@ -568,10 +578,15 @@ export async function bookShowing(input: BookShowingInput): Promise<BookedShowin
     }),
   });
   if (!res.ok) {
-    throw await appfolioResponseError("AppFolio showing booking failed", res);
+    const error = await appfolioResponseError("AppFolio showing booking failed", res);
+    if (res.status >= 400 && res.status < 500 && res.status !== 408) throw new BookingRefused(error.message);
+    throw error;
   }
   const data = (await res.json().catch(() => ({}))) as Json;
+  const showing = (data.showing ?? {}) as Json;
+  const returned = data.start_at ?? data.startAt ?? showing.start_at;
   return {
+    confirmed: typeof returned === "string" && Date.parse(returned) === start.getTime(),
     startAt: start.toISOString(),
     endAt: end.toISOString(),
     fullAddress:

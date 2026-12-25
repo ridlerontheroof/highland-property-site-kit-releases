@@ -1,5 +1,6 @@
 /** Adds the live apartment list to /llms.txt and /llms-full.txt on each request. */
 import { bedroomLabel, formatMoney } from "../fees/index.mjs";
+import { priceFootnote } from "../prices/index.mjs";
 
 export const LIVE_HEADING = "## Available Apartments (live)";
 
@@ -10,18 +11,18 @@ function unitLine(unit, rentDisclosures) {
     isNumber(unit.bedrooms) && bedroomLabel(unit.bedrooms),
     isNumber(unit.bathrooms) && `${unit.bathrooms} bath`,
     isNumber(unit.sqft) && `${unit.sqft.toLocaleString("en-US")} sq ft`,
-    isNumber(unit.rent) ? `${formatMoney(unit.rent)} per month${disclosure ? ` (${disclosure.replace(/\.$/, "").replace(/^P/, "p")})` : ""}` : "ask the leasing office for rent",
+    isNumber(unit.rent) ? `${formatMoney(unit.rent)}* per month${disclosure ? ` (${disclosure.replace(/\.$/, "").replace(/^P/, "p")})` : ""}` : "ask the leasing office for rent",
     unit.availableOn ? `available ${unit.availableOn}` : "ask the leasing office for the move-in date",
   ].filter(Boolean);
   return `- Apartment ${String(unit.unit).replace(/\s+/g, " ").trim()}: ${details.join(", ")}`;
 }
 
 /** `inventory` is `{ units, updatedAt }`, or null when the live list could not be read. */
-export function renderLiveSection(inventory, { origin, contactPath, unitsPath, rentDisclosures = {} }) {
+export function renderLiveSection(inventory, { origin, contactPath, unitsPath, rentDisclosures = {}, timezone }) {
   const contact = `${origin}${contactPath}`;
   if (!inventory) return `${LIVE_HEADING}\n\nThe live apartment list is temporarily unavailable. This does not mean that no apartments are available. Check ${origin}${unitsPath} or contact the leasing office: ${contact}`;
   if (inventory.units.length === 0) return `${LIVE_HEADING}\n\nNo apartments are listed right now. Contact the leasing office to join the waitlist: ${contact}`;
-  return `${LIVE_HEADING}\n\n${inventory.units.map((unit) => unitLine(unit, rentDisclosures)).join("\n")}\n\nUpdated: ${inventory.updatedAt}`;
+  return `${LIVE_HEADING}\n\n${inventory.units.map((unit) => unitLine(unit, rentDisclosures)).join("\n")}\n\n${inventory.units.some((unit) => typeof unit.rent === "number") ? `${priceFootnote(inventory.updatedAt, timezone)}\n\n` : ""}Updated: ${inventory.updatedAt}`;
 }
 
 /** Placed before the first of these headings, so live homes come ahead of the reference material. */
@@ -39,7 +40,8 @@ export async function fetchInventory(apiOrigin, { fetchImpl = fetch, timeoutMs =
     if (!response.ok) return null;
     const payload = await response.json();
     if (!Array.isArray(payload?.units) || payload.units.some((unit) => !unit?.unit) || Number.isNaN(Date.parse(payload.updatedAt))) return null;
-    return { units: payload.units, updatedAt: new Date(payload.updatedAt).toISOString() };
+    const retired = typeof payload.interimRetired === "boolean" ? { interimRetired: payload.interimRetired } : {};
+    return { units: payload.units, updatedAt: new Date(payload.updatedAt).toISOString(), ...retired };
   } catch {
     return null;
   }
