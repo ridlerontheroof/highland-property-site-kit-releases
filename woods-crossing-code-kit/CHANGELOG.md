@@ -93,6 +93,8 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
 - Compressed copies of page, script and style files are now made, as the last
   build step. Text, Markdown and XML files are left uncompressed.
 - Fixed: the available apartments page scrolled sideways on a phone.
+- Fixed: the built site is ignored by Git, so `pnpm release:prepare` ends on a clean
+  checkout.
 - `pnpm check:browser` also checks sideways scroll, button height, the price
   footnote, the menu and the scroll curtain, each with a failing case.
 - A launch is refused when the share image is an SVG. Set `seo.shareImage` to a
