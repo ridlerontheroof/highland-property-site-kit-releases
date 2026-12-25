@@ -138,3 +138,18 @@ booking and Google reviews were not tested.
 On December 25, 2026, a real test booking at The Main Evanston was created in AppFolio with the requested start time.
 Which response field carried the time is not yet recorded here; it will follow from that project's report. Each new
 property still needs its own owner-approved test booking before launch.
+
+## kit-v2.4.1
+
+| Item | Value |
+|---|---|
+| Tag object | `6f26fd039ec4089d2be8139732ebf0361963f677` |
+| Peeled commit | `c7c697f3d0475d2f9d0eea405bf7f0290cf4404f` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `07fd6beb21974daeae2a628501fba3f215a9975e` |
+| Implementation digest | `166704d74748eee59fd43b2d5db87de625fcbc333c7b772046f20a02d3f05cb6` |
+| Owner approval | Approved by the owner on 2026-12-25 |
+| Accepted advisory | GHSA-wp8c-jm64-5g84 (high): parse5 7.3.0 through jsdom 26.1.0. Build and test tools only. Accepted for this release by the owner on December 25, 2026, to be revisited in the next kit release. A fix needs a major upgrade of jsdom, not made in this release. |
+
+The real test booking at The Main Evanston on December 25, 2026 answered status 201 with `start_at` as
+"2026/12/30 16:45", property time without an offset. kit-v2.4.0 reads that in the server's time zone; this release
+reads it in the property's. Any site on 2.4.0 or earlier with online booking needs it.
