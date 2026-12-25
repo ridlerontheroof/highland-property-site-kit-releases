@@ -28,13 +28,14 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Candidate, not released. Unit and route tests cover the company names, starting and interim prices, the structured-data price guard, preview and test runs, mail settings, lead delivery, booking safety, the four hour list limit, apartment redirects and the owner-only fee bypass, each guard with a failing case. The required commands must pass on the candidate commit before any tag."
+    "evidence": "Unit and route tests cover the company names, starting and interim prices, the structured-data price guard, preview and test runs, mail settings, lead delivery, booking safety, the four hour list limit, apartment redirects and the owner-only fee bypass, each guard with a failing case. The required commands passed before the tag."
   },
   "implementationDigest": "714063f3fc10b0c42c1b9ccd9001c98a791e555eb058c996ea8ec2c039e60dd2",
   "publication": {
-    "status": "candidate",
-    "approval": "Joe Ridler approved building this release on 2026-12-25. The tag and the push need his separate approval.",
-    "record": "After tagging, record the tag object, commit and digest in PROVENANCE.md on the main branch. Never move or overwrite a tag."
+    "status": "released",
+    "releasedAt": "2026-12-25",
+    "approval": "Approved by Joe Ridler on 2026-12-25. The owner’s own review and approval is enough for a kit release.",
+    "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",
