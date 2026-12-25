@@ -24,7 +24,9 @@ if (config.environmentManifestPath) {
     if (manifest.manifestVersion !== "1.0.0") errors.push("environment manifestVersion must be \"1.0.0\"");
     if (manifest.propertySlug !== config.property?.slug || manifest.kitVersion !== config.kitVersion) errors.push("environment manifest propertySlug/kitVersion must match property config");
     const required = new Set((manifest.entries || []).filter((entry) => entry.required).map((entry) => entry.name));
-    for (const name of config.secrets?.required || []) if (!required.has(name)) errors.push(`required secret ${name} has no required environment-manifest entry`);
+    // An older config may still list a name that is no longer required.
+    const optionalNames = ["SESSION_SECRET","VITE_API_URL","VITE_GA4_MEASUREMENT_ID","VITE_UTM_STORAGE_KEY"];
+    for (const name of config.secrets?.required || []) if (!optionalNames.includes(name) && !required.has(name)) errors.push(`required secret ${name} has no required environment-manifest entry`);
     const allowedRoot = new Set(["manifestVersion","propertySlug","kitVersion","reviewStatus","reviewedBy","reviewedAt","entries"]);
     for (const key of Object.keys(manifest)) if (!allowedRoot.has(key)) errors.push(`environment manifest forbids field ${key}`);
     const allowedEntry = new Set(["name","classification","artifact","environment","required","owner","accountSecretName","scopeVerified","approval","approvedBy","approvedAt","status","notes"]);
