@@ -22,3 +22,8 @@ CREATE TABLE IF NOT EXISTS booking_attempts (
   response text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS lead_details (
+  lead_id integer PRIMARY KEY,
+  unit text,
+  source text
+);

@@ -9,6 +9,7 @@ import { Accessibility, Privacy, Terms } from "./pages/Legal";
 import Amenities from "./pages/Amenities";
 import { BlogArticle, KnowledgeArticle, NeighborhoodGuide } from "./pages/ArticlePage";
 import { Blog, Knowledge, NeighborhoodGuides } from "./pages/ArticleHub";
+import Apartment from "./pages/Apartment";
 import AvailableUnits from "./pages/AvailableUnits";
 import Contact from "./pages/Contact";
 import Faqs from "./pages/Faqs";
@@ -39,6 +40,7 @@ export function App() {
       <SeoUpdater />
       <Switch>
         {published.map(([key, path]) => <Route key={key} path={path} component={PAGES[key]} />)}
+        <Route path={`${siteFacts.paths.availableUnits}/:unit`} component={Apartment} />
         {published.map(([key, path]) => DETAILS[key] && <Route key={`${key}-detail`} path={`${path}/:slug`} component={DETAILS[key]} />)}
         <Route component={NotFound} />
       </Switch>

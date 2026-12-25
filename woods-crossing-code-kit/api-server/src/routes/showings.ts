@@ -5,10 +5,9 @@
  * AppFolio's hosted "Schedule a Showing" page through these proxies, so all
  * AppFolio calls (and unit → listable_uid resolution) stay server-side:
  *
- *   POST /showings/contact — step 1: creates the AppFolio guest card and
- *        returns the booking credentials (guest_card_id + JWT).
  *   GET  /showings/slots   — live available time slots for a unit.
- *   POST /showings/book    — books the appointment in AppFolio's scheduler.
+ *   POST /showings/book    — creates the guest card and books the appointment.
+ *        The guest card number never leaves the server.
  *
  * Every AppFolio failure is explicit (4xx/5xx with a machine-readable code):
  * the page owns the designed fallback (standard lead capture + handoff to the
@@ -31,6 +30,8 @@ import {
   propertyTodayMMDDYYYY,
 } from "../lib/showings";
 import { db, leadsTable } from "@workspace/db";
+import { DEFAULT_LEAD_SOURCE } from "../lib/leadSource";
+import { saveLeadDetails } from "../lib/leadDelivery";
 import { eq } from "drizzle-orm";
 import { openDays } from "../lib/tourRules";
 import { appfolioWritesAllowed } from "../lib/runMode";
@@ -166,174 +167,72 @@ router.get("/showings/slots", showingLimiter, async (req, res) => {
   }
 });
 
-const ContactBody = z.object({
+const BookBody = z.object({
+  /** One key for each attempt: sending it again never books twice. */
+  requestKey: z.string().regex(/^[A-Za-z0-9-]{8,64}$/),
+  unit: UnitQuery,
+  slotTime: z.string().regex(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/),
+  agentId: z.number().int().positive(),
   firstName: z.string().min(1).max(100),
   lastName: z.string().min(1).max(100),
   email: z.string().email().max(200),
-  phone: z
-    .string()
-    .min(1)
-    .max(30)
-    .refine((v) => {
-      const digits = v.replace(/\D/g, "");
-      return digits.length >= 10 && digits.length <= 15;
-    }, "invalid phone"),
-  unit: UnitQuery,
+  phone: z.string().min(1).max(30).refine((value) => {
+    const count = value.replace(/\D/g, "").length;
+    return count >= 10 && count <= 15;
+  }, "invalid phone"),
   // Visit-scoped attribution label from the web app (UTM capture). Loose cap
   // here; sanitizeLeadSource() is the real gate and falls back to the default.
   source: z.string().max(200).optional(),
 });
+type Booking = z.infer<typeof BookBody>;
 
-router.post("/showings/contact", showingLimiter, async (req, res) => {
+type Log = { error: (o: object, msg: string) => void };
+
+/**
+ * The leasing team hears about a booking that needs a look. It is stored as a
+ * lead, so it is emailed, retried and shown in the health check like any other.
+ * When the database fails, the email is still sent directly and logged.
+ */
+async function tellLeasing(log: Log, input: Booking, message: string): Promise<void> {
+  const source = sanitizeLeadSource(input.source);
+  const details = { unit: input.unit, source: source === DEFAULT_LEAD_SOURCE ? null : source };
+  const lead = { type: "tour", firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.phone, message, preferredDate: input.slotTime };
+  let row: { id: number } | undefined;
+  try {
+    [row] = await db.insert(leadsTable).values(lead).returning();
+    await saveLeadDetails(row!.id, details);
+  } catch (err) {
+    log.error({ err, unit: input.unit, slotTime: input.slotTime }, "The database could not store a booking notice; emailing leasing directly");
+  }
+  const sent = await sendLeadNotification({ ...lead, ...details, createdAt: new Date() });
+  if (!sent) {
+    log.error({ leadId: row?.id, unit: input.unit, slotTime: input.slotTime }, row ? "A booking notice could not be emailed yet; it will be retried" : "A booking notice was neither stored nor emailed; check the AppFolio calendar");
+    return;
+  }
+  if (!row) return;
+  await db.update(leadsTable).set({ notifiedAt: new Date() }).where(eq(leadsTable.id, row.id))
+    .catch((err: unknown) => log.error({ err, leadId: row!.id }, "Sent a booking notice but could not record it"));
+}
+
+const beingChecked = (input: Booking) => `BOOKING BEING CHECKED. AppFolio did not confirm this tour: ${input.slotTime}, apartment ${input.unit}. Check the AppFolio calendar, then contact the renter.`;
+
+router.post("/showings/book", showingLimiter, async (req, res) => {
   // Invisible bot check (honeypot + fill-time) before anything creates an
-  // AppFolio guest card. A generic 400 here is safe — real visitors never
-  // trip it, and the flow's designed fallback only kicks in on 5xx/409.
+  // AppFolio guest card.
   const verdict = inspectSubmission(req.body);
   if (verdict.bot) {
-    req.log.warn({ reason: verdict.reason }, "Rejected bot showing-contact submission");
-    // Count toward the daily heartbeat + spike alert. Fire-and-forget: a DB
-    // or mail outage must never affect the response.
+    req.log.warn({ reason: verdict.reason }, "Rejected bot booking submission");
     void recordBotRejection(req.log, Date.now(), "showing_contact", verdict.reason);
     res.status(400).json({ error: "invalid_submission" });
     return;
   }
-  const parsed = ContactBody.safeParse(withoutBotGuardFields(req.body));
+  const parsed = BookBody.safeParse(withoutBotGuardFields(req.body));
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_submission" });
     return;
   }
   const input = parsed.data;
   // A preview or test run reads real times and never writes.
-  if (!appfolioWritesAllowed()) {
-    res.status(201).json({ guestCardId: "preview", jwt: null, preview: true });
-    return;
-  }
-  try {
-    const listableUid = await resolveListableUid(input.unit);
-    if (!listableUid) {
-      res.status(404).json({ error: "unit_not_listed" });
-      return;
-    }
-    // If the manager ever turns on identity verification, booking requires a
-    // Persona ID check we cannot proxy — send the visitor to the hosted page.
-    // A status-probe failure must not block the flow (IDV has been off for
-    // this database); booking itself still fails loudly if IDV really gates it.
-    const idvEnabled = await isIdentityVerificationEnabled().catch((err) => {
-      req.log.warn({ err }, "Showing IDV status probe failed; assuming disabled");
-      return false;
-    });
-    if (idvEnabled) {
-      heartbeat.record(req.log, Date.now(), "contact_failed");
-      req.log.error(
-        { unit: input.unit },
-        "AppFolio identity verification is now enabled — embedded scheduler cannot book; sending visitors to hosted page",
-      );
-      res.status(409).json({ error: "idv_required", hostedUrl: hostedShowingsUrl(listableUid) });
-      return;
-    }
-    if (!(await admitPublicIntake(req, res, "prospect"))) return;
-    const source = sanitizeLeadSource(input.source);
-    // Attribution audit line (one per booking attempt, PII-safe: raw values
-    // that look like emails/phone numbers are redacted): what the browser
-    // sent vs. the sanitized label pushed to AppFolio, so a wrong label in
-    // AppFolio can be pinned to client capture vs transit vs sanitizer from
-    // deployment logs alone.
-    req.log.info(
-      { unit: input.unit, rawSource: auditRawSource(input.source), sourceLabel: auditSourceLabel(source) },
-      "Lead-source attribution (showing contact)",
-    );
-    let created: Awaited<ReturnType<typeof createShowingGuestCard>> | null = null;
-    const card = await guestCardOnce(input.email, listableUid, async () => {
-      created = await createShowingGuestCard({ ...input, listableUid, source });
-      return created.guestCardId;
-    }, { needNumber: true });
-    const result = (created as Awaited<ReturnType<typeof createShowingGuestCard>> | null) ?? { guestCardId: card.guestCardId!, jwt: null, sourceDowngraded: false };
-    heartbeat.record(req.log, Date.now(), "contact_ok");
-    void recordAcceptedSubmission(req.log, Date.now(), "showing_contact");
-    void recordLiveShowingSuccess(req.log);
-    if (result.sourceDowngraded) {
-      // The booking went through but the campaign attribution was dropped —
-      // AppFolio 422'd the label and accepted the default on retry. Loud so
-      // a systematically rejected label shows up in production logs.
-      req.log.error(
-        { unit: input.unit, source },
-        "AppFolio rejected the campaign source label; guest card created with the default source instead",
-      );
-    }
-    req.log.info({ unit: input.unit }, "Created showing guest card in AppFolio");
-    res.status(201).json({
-      guestCardId: result.guestCardId,
-      jwt: result.jwt,
-      hostedUrl: hostedShowingsUrl(listableUid, source),
-    });
-  } catch (err) {
-    if (err instanceof GuestCardBusy) {
-      res.status(409).json({ error: "in_progress" });
-      return;
-    }
-    heartbeat.record(req.log, Date.now(), "contact_failed");
-    // Real AppFolio call failure (validation 400s and unlisted-unit 404s
-    // never reach here) — count it toward the live-traffic escalation.
-    void recordLiveShowingFailure(req.log, Date.now(), {
-      step: "guest card",
-      message: (err as Error).message,
-    });
-    req.log.error(
-      { err, unit: input.unit },
-      "Showing guest card failed; page will use lead-capture fallback",
-    );
-    res.status(502).json({ error: "contact_failed" });
-  }
-});
-
-const BookBody = z.object({
-  /** One key for each attempt: sending it again never books twice. */
-  requestKey: z.string().regex(/^[A-Za-z0-9-]{8,64}$/),
-  unit: UnitQuery,
-  guestCardId: z.string().min(1).max(100),
-  // Optional since 2026-07-26: AppFolio no longer issues X-JWT; bookings
-  // authorize via guest_card_id alone. Forwarded when present.
-  jwt: z.string().min(1).max(4096).nullish(),
-  slotTime: z.string().regex(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/),
-  agentId: z.number().int().positive(),
-  // Who is booking: for the daily limit, and so the leasing team can follow up
-  // when AppFolio does not confirm.
-  firstName: z.string().min(1).max(100),
-  lastName: z.string().min(1).max(100),
-  email: z.string().email().max(200),
-  phone: z.string().min(1).max(30),
-});
-
-/**
- * AppFolio did not confirm the same start time. The request is stored as a lead,
- * so it is emailed, retried and shown in the health check like any other. The
- * visitor gets no link to book again.
- */
-async function tellLeasing(log: { error: (o: object, msg: string) => void }, input: z.infer<typeof BookBody>): Promise<void> {
-  const lead = {
-    type: "tour",
-    firstName: input.firstName,
-    lastName: input.lastName,
-    email: input.email,
-    phone: input.phone,
-    message: `BOOKING BEING CHECKED. AppFolio did not confirm this tour: ${input.slotTime}, ${input.unit}. Check the AppFolio calendar, then contact the renter.`,
-    preferredDate: input.slotTime,
-  };
-  const [row] = await db.insert(leadsTable).values(lead).returning();
-  if (await sendLeadNotification({ ...lead, createdAt: row.createdAt })) {
-    await db.update(leadsTable).set({ notifiedAt: new Date() }).where(eq(leadsTable.id, row.id));
-  } else {
-    log.error({ leadId: row.id }, "The unconfirmed booking could not be emailed yet; it will be retried");
-  }
-}
-
-router.post("/showings/book", showingLimiter, async (req, res) => {
-  const parsed = BookBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "invalid_submission" });
-    return;
-  }
-  const input = parsed.data;
   if (!appfolioWritesAllowed()) {
     res.status(200).json({ status: "preview" });
     return;
@@ -344,6 +243,16 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
   const undo = async () => {
     if (held) await releaseHold(slotKey, input.requestKey);
     if (claimed) await dropAttempt(input.requestKey);
+  };
+  /** After AppFolio has been asked, a database fault must not hide the booking from leasing. */
+  const record = async (status: "booked" | "checking", response: unknown, message?: string) => {
+    let stored = true;
+    await finishAttempt(input.requestKey, status, response).catch((err) => {
+      stored = false;
+      req.log.error({ err, unit: input.unit, slotTime: input.slotTime }, "The database failed after the AppFolio booking call");
+    });
+    if (message) await tellLeasing(req.log, input, message);
+    else if (!stored) await tellLeasing(req.log, input, `BOOKED IN APPFOLIO, BUT NOT RECORDED BY THE WEBSITE: ${input.slotTime}, apartment ${input.unit}. Check the AppFolio calendar.`);
   };
   try {
     const earlier = await startAttempt(input.requestKey);
@@ -375,30 +284,63 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
       res.status(409).json({ error: "slot_taken" });
       return;
     }
+    // If the manager ever turns on identity verification, booking requires a
+    // Persona ID check we cannot proxy. A status-probe failure must not block
+    // the flow; booking itself still fails loudly if IDV really gates it.
+    const idvEnabled = await isIdentityVerificationEnabled().catch((err) => {
+      req.log.warn({ err }, "Showing IDV status probe failed; assuming disabled");
+      return false;
+    });
+    if (idvEnabled) {
+      await undo();
+      heartbeat.record(req.log, Date.now(), "contact_failed");
+      req.log.error({ unit: input.unit }, "AppFolio identity verification is now enabled — embedded scheduler cannot book");
+      res.status(409).json({ error: "idv_required", hostedUrl: hostedShowingsUrl(listableUid) });
+      return;
+    }
     if (!(await reserveRenterBooking(input.email))) {
       await undo();
       res.status(429).json({ error: "intake_quota_reached" });
       return;
     }
-    if (!(await admitPublicIntake(req, res, "booking"))) {
+    if (!(await admitPublicIntake(req, res, "prospect")) || !(await admitPublicIntake(req, res, "booking"))) {
       await undo();
       return;
     }
+    const source = sanitizeLeadSource(input.source);
+    req.log.info({ unit: input.unit, rawSource: auditRawSource(input.source), sourceLabel: auditSourceLabel(source) }, "Lead-source attribution (showing booking)");
+    let jwt: string | null = null;
+    let guestCardId: string;
+    try {
+      const card = await guestCardOnce(input, listableUid, async () => {
+        const created = await createShowingGuestCard({ firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.phone, listableUid, source });
+        jwt = created.jwt;
+        if (created.sourceDowngraded) req.log.error({ unit: input.unit, source }, "AppFolio rejected the campaign source label; guest card created with the default source instead");
+        return created.guestCardId;
+      }, { needNumber: true });
+      guestCardId = card.guestCardId!;
+    } catch (err) {
+      await undo();
+      if (err instanceof GuestCardBusy) {
+        res.status(409).json({ error: "in_progress" });
+        return;
+      }
+      heartbeat.record(req.log, Date.now(), "contact_failed");
+      void recordLiveShowingFailure(req.log, Date.now(), { step: "guest card", message: (err as Error).message });
+      req.log.error({ err, unit: input.unit }, "Showing guest card failed");
+      res.status(502).json({ error: "contact_failed" });
+      return;
+    }
+    heartbeat.record(req.log, Date.now(), "contact_ok");
+    void recordAcceptedSubmission(req.log, Date.now(), "showing_contact");
     let booked: Awaited<ReturnType<typeof bookShowing>> | null = null;
     sent = true;
     try {
-      booked = await bookShowing({
-        listableUid,
-        guestCardId: input.guestCardId,
-        jwt: input.jwt,
-        slotTime: input.slotTime,
-        agentId: input.agentId,
-        durationMinutes: availabilities.durationMinutes,
-      });
+      booked = await bookShowing({ listableUid, guestCardId, jwt, slotTime: input.slotTime, agentId: input.agentId, durationMinutes: availabilities.durationMinutes });
     } catch (err) {
       if (err instanceof BookingRefused) {
         sent = false;
-        await forgetGuestCard(input.email, listableUid);
+        await forgetGuestCard(input, listableUid);
         throw err;
       }
       req.log.error({ err, unit: input.unit, slotTime: input.slotTime }, "No clear answer from AppFolio; the booking is being checked");
@@ -407,14 +349,13 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
       heartbeat.record(req.log, Date.now(), "book_failed");
       void recordLiveShowingFailure(req.log, Date.now(), { step: "booking", message: "AppFolio did not confirm the start time" });
       // The hold stays until it expires, so nobody else takes a time that may be booked.
-      await tellLeasing(req.log, input);
-      await finishAttempt(input.requestKey, "checking", null);
+      await record("checking", null, beingChecked(input));
       res.status(202).json({ status: "checking" });
       return;
     }
     const { confirmed: _confirmed, ...appointment } = booked;
     const response = { status: "booked", ...appointment };
-    await finishAttempt(input.requestKey, "booked", response);
+    await record("booked", response);
     heartbeat.record(req.log, Date.now(), "book_ok");
     void recordLiveShowingSuccess(req.log);
     // General-path bookings get the site's own property-branded confirmation
@@ -436,6 +377,7 @@ router.post("/showings/book", showingLimiter, async (req, res) => {
     req.log.error({ err, unit: input.unit, slotTime: input.slotTime }, "Showing booking failed");
     // Once the booking request has left, the outcome is unknown until it is checked.
     if (sent) {
+      await tellLeasing(req.log, input, beingChecked(input));
       res.status(202).json({ status: "checking" });
       return;
     }

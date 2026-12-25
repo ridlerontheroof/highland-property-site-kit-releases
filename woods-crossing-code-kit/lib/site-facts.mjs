@@ -1,4 +1,4 @@
-import { buildFeeSchedule, rentDisclosure } from "./fees/index.mjs";
+import { buildFeeSchedule, FEE_PENDING, rentDisclosure, withPendingSchedule } from "./fees/index.mjs";
 import { buildFooter } from "./footer/index.mjs";
 import { buildReviews } from "./google-reviews/index.mjs";
 import { officeHoursText, openingHoursJsonLd } from "./hours/index.mjs";
@@ -22,15 +22,18 @@ const NAV = [["availableUnits", "Availability"], ["floorPlans", "Floor Plans"], 
 export function buildSiteFacts({ config, content, today, requireAll = true }) {
   if (requireAll && !content.pets) throw new Error("content manifest has no pets facts; the kit has no default pet policy or fees");
   if (requireAll && !content.fees) throw new Error("content manifest has no fees; the kit has no default amounts");
-  const pets = content.pets ? buildPetPolicy({ config, content }) : null;
-  const fees = content.fees ? buildFeeSchedule({ content, pets }) : null;
+  const context = { slug: config.property.slug, today };
   const bedroomCounts = [...new Set((content.floorPlans ?? []).map((plan) => plan.beds))].sort((a, b) => a - b);
+  const pets = content.pets ? buildPetPolicy({ config, content, today }) : null;
+  const fees = content.fees ? buildFeeSchedule({ content, pets, context, bedroomCounts }) : null;
   const rentDisclosures = Object.fromEntries(
-    fees ? bedroomCounts.map((beds) => [String(beds), rentDisclosure(content.fees, beds)]) : [],
+    fees ? bedroomCounts.map((beds) => [String(beds), rentDisclosure(withPendingSchedule(content.fees, context, bedroomCounts), beds)]) : [],
   );
+  /** Fees the owner let the site launch without; each is said to be being confirmed. */
+  const feesPending = (fees?.sections ?? []).flatMap((section) => section.lines).filter((line) => line.value === FEE_PENDING).map((line) => line.label);
   const routes = buildRouteTable({ config, content }), paths = pagePaths(routes), residents = buildResidents({ config });
   return {
-    routes, paths, pets, fees, rentDisclosures, residents,
+    routes, paths, pets, fees, feesPending, rentDisclosures, residents,
     redirects: buildRedirects({ config, content, routes }),
     nav: NAV.filter(([key]) => paths[key]).map(([key, label]) => ({ href: paths[key], label })),
     faqs: [...content.faqs, ...(residents ? [residents.faq] : [])],

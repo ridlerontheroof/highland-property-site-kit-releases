@@ -22,7 +22,7 @@ const api = createServer((_req, res) => { res.setHeader("content-type", "applica
 const serve = (port, apiPort) => spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, CSP_ENFORCE: "1", PORT: String(port), VITE_API_URL: `http://127.0.0.1:${apiPort}` }, stdio: "ignore" });
 // The second server cannot reach the availability API; the visitor's browser can.
 const server = serve(PORT, PORT + 1), cutOff = serve(PORT + 2, PORT + 3), CUT_OFF = `http://127.0.0.1:${PORT + 2}`;
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const problems = [];
 
 async function open(width, options = {}) {

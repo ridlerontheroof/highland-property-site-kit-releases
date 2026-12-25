@@ -5,7 +5,7 @@ import { PageHeader } from "../components/PageHeader";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { config, siteFacts } from "../data/generated";
-import { apiBase, useAvailability } from "../lib/availability";
+import { apiBase, useApartment, useAvailability } from "../lib/availability";
 import { BEING_CHECKED, bookTour } from "../lib/tourBooking";
 
 /** The server books this reserved name against the property's hidden Tour unit. */
@@ -37,6 +37,16 @@ export default function ScheduleTour() {
   const only = !availability.isLoading && apartments.length === 1 ? apartments[0].value : "";
   useEffect(() => { if (only) setUnit(only); }, [only]);
 
+  // Choosing an apartment reads it again, so a rented one is not booked.
+  const opened = useApartment(unit === TOUR_UNIT ? "" : unit);
+  const gone = opened.data && (opened.data.state === "not-listed" || opened.data.state === "unknown") ? opened.data.name : "";
+  useEffect(() => {
+    if (!gone || gone !== unit) return;
+    setUnit(""); setDate(""); setSlotTime("");
+    setNotice(`Apartment ${gone} is no longer listed. Please choose another one.`);
+    void availability.refetch();
+  }, [gone, unit]);
+
   const { data: days = [], isLoading, refetch } = useQuery<Day[]>({
     queryKey: ["tour-slots", unit],
     enabled: Boolean(unit),
@@ -60,7 +70,7 @@ export default function ScheduleTour() {
 
   async function book(payload: LeadPayload, chosen: Slot) {
     const wanted = `${dayLabel(chosen.time.slice(0, 10))} at ${timeLabel(chosen.time)}`;
-    const of = JSON.stringify([unit, chosen.time, chosen.agentId, payload.email.trim().toLowerCase()]);
+    const of = JSON.stringify([unit, chosen.time, chosen.agentId, payload.email.trim().toLowerCase(), payload.phone.replace(/\D/g, "")]);
     if (attempt.current.of !== of) attempt.current = { of, key: crypto.randomUUID() };
     const outcome = await bookTour({ post: postJson, payload, unit, slot: chosen, requestKey: attempt.current.key });
     if (outcome === "booked") return `Your tour is booked for ${wanted}.`;
@@ -83,6 +93,7 @@ export default function ScheduleTour() {
         type="tour"
         booking={!byRequest}
         submitDisabled={!byRequest && !slot}
+        finalMessage={BEING_CHECKED}
         submitLabel={byRequest ? "Request a Tour" : "Book This Tour"}
         send={(payload) => { setNotice(null); return slot ? book(payload, slot) : request(payload, preferredDate); }}
       >

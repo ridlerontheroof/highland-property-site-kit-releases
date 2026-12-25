@@ -46,8 +46,8 @@ export function propertyErrors({ config, content, launching, today, registry }) 
     ...travelErrors(content.travelFacts, today),
     ...interimPriceErrors(content, today),
     ...articleErrors(content, new Set((content.travelFacts ?? []).map((fact) => fact.id))),
-    ...(launching || content.fees ? feeScheduleErrors(content.fees) : []),
-    ...(launching || content.pets ? petPolicyErrors({ config, content }) : []),
+    ...(launching || content.fees ? feeScheduleErrors(content.fees, { slug: config.property?.slug, today }, [...new Set((content.floorPlans ?? []).map((plan) => plan.beds))]) : []),
+    ...(launching || content.pets ? petPolicyErrors({ config, content, today }) : []),
   ];
   if (config.nap.hours && content.facts?.officeHours) errors.push("office hours are set twice; keep nap.hours and remove facts.officeHours from the content manifest");
   if (launching) {

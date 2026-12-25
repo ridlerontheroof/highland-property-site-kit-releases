@@ -19,5 +19,8 @@ export async function testDatabase() {
       return result;
     },
   });
-  return { rows: async (table: string): Promise<any[]> => (await pool.query(`SELECT * FROM ${table}`)).rows, run: (text: string) => pool.query(text) };
+  return { rows: async (table: string): Promise<any[]> => (await pool.query(`SELECT * FROM ${table}`)).rows, run: (text: string) => pool.query(text),
+    /** Every later statement fails, as when the database goes away. */
+    breakAll: async () => { configureDatabaseForTests({ query: async () => { throw new Error("database down"); } }); },
+  };
 }

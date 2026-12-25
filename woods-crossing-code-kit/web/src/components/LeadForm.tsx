@@ -52,13 +52,15 @@ interface Props {
   /** Instant booking: no request-form wording and no message box. */
   booking?: boolean;
   submitDisabled?: boolean;
+  /** A message after which the form is not offered again, such as a booking still being checked. */
+  finalMessage?: string;
   /** Extra fields above the contact details, such as a tour time. */
   children?: ReactNode;
 }
 
 const TEXT_FIELDS = [["firstName", "First Name", "text", "given-name"], ["lastName", "Last Name", "text", "family-name"], ["email", "Email", "email", "email"], ["phone", "Phone", "tel", "tel"]] as const;
 
-export function LeadForm({ type, submitLabel, send, initialMessage = "", chooseType, booking, submitDisabled, children }: Props) {
+export function LeadForm({ type, submitLabel, send, initialMessage = "", chooseType, booking, submitDisabled, finalMessage, children }: Props) {
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const firstInputAt = useRef<number | null>(null);
   const form = useForm<LeadValues>({
@@ -88,7 +90,7 @@ export function LeadForm({ type, submitLabel, send, initialMessage = "", chooseT
       <div className="p-12 border bg-primary/5 text-center rounded-sm" role="status">
         <h2 className="text-2xl font-serif text-primary mb-4">Thank You</h2>
         <p className="text-muted-foreground">{confirmation}</p>
-        <Button onClick={() => setConfirmation(null)} variant="outline" className="mt-8">{booking ? "Book Another Tour" : "Send Another Request"}</Button>
+        {confirmation !== finalMessage && <Button onClick={() => setConfirmation(null)} variant="outline" className="mt-8">{booking ? "Book Another Tour" : "Send Another Request"}</Button>}
       </div>
     );
   }

@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { Link } from "wouter";
 import { resolveApply } from "../../../lib/leasing/index.mjs";
+import { apartmentPath } from "../../../lib/live-pages.mjs";
 import { config, siteFacts } from "../data/generated";
 import { type AvailableUnit, availableText } from "../lib/availability";
 import { ExternalLink } from "./ExternalLink";
@@ -76,7 +77,7 @@ export function UnitList({ units, isLoading, error, emptyText, details }: Props)
       {units.map((unit) => (
         <li key={unit.unit} className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6" data-testid={`unit-row-${unit.unit}`}>
           <div>
-            <p className="font-medium text-lg mb-1">Apartment {unit.unit}</p>
+            <p className="font-medium text-lg mb-1"><a href={apartmentPath(paths.availableUnits!, unit.unit)} className="hover:underline">Apartment {unit.unit}</a></p>
             {details?.(unit)}
             {unit.availableOn && <p className="text-sm text-muted-foreground"><time dateTime={unit.availableOn} suppressHydrationWarning>{availableText(unit.availableOn)}</time></p>}
           </div>

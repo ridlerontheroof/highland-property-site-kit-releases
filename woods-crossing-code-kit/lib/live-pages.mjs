@@ -13,6 +13,27 @@ export function livePagePaths(routes) {
   return [...routes.filter((route) => LIVE_PAGE_KEYS.includes(route.key)), ...plans].map((route) => route.path);
 }
 
+/** The apartment number in an address under the available apartments page, or null. */
+export function apartmentFromPath(urlPath, unitsPath) {
+  if (!urlPath.startsWith(`${unitsPath}/`)) return null;
+  const name = urlPath.slice(unitsPath.length + 1);
+  return name && !name.includes("/") && !/\.(?:md|html|json|xml|txt)$/i.test(name) ? name : null;
+}
+
+export const apartmentPath = (unitsPath, name) => `${unitsPath}/${encodeURIComponent(name)}`;
+
+/**
+ * What to do with an apartment address. A listed one is shown. A real one that
+ * is not listed goes, for now, to the available apartments, or to the floor
+ * plans when none is open. When AppFolio cannot be read nothing is redirected.
+ */
+export function apartmentAnswer(state, { unitsPath, floorPlansPath }) {
+  if (state?.state === "listed") return { status: 200 };
+  if (state?.state === "not-listed") return { status: 302, location: state.anyOpen ? unitsPath : floorPlansPath };
+  if (state?.state === "unknown") return { status: 404 };
+  return { status: 503 };
+}
+
 /** Put a drawn page into the empty root of the site template. */
 export function fillPage(template, html) {
   // Function replacements keep "$" in amounts from being read as a pattern.

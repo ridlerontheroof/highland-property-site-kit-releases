@@ -584,7 +584,7 @@ export async function bookShowing(input: BookShowingInput): Promise<BookedShowin
   }
   const data = (await res.json().catch(() => ({}))) as Json;
   const showing = (data.showing ?? {}) as Json;
-  // The two places where a real test booking found the start time.
+  // The two places a booking answer is read from. No real booking has confirmed either yet.
   const returned = data.start_at ?? showing.start_at;
   return {
     confirmed: typeof returned === "string" && Date.parse(returned) === start.getTime(),

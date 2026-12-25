@@ -12,7 +12,7 @@ import { recordAcceptedSubmission, recordBotRejection } from "../lib/botGuardAle
 import { admitPublicIntake } from "../lib/publicIntakeQuota";
 import { reportGuestCardFailure } from "../lib/guestCardAlert";
 import { guestCardOnce } from "../lib/bookingSafety";
-import { markAcceptedByAppFolio } from "../lib/leadDelivery";
+import { markAcceptedByAppFolio, saveLeadDetails } from "../lib/leadDelivery";
 import { appfolioWritesAllowed } from "../lib/runMode";
 import { isTourUnitRequest } from "../lib/tourUnit";
 
@@ -132,6 +132,7 @@ router.post("/leads", leadLimiter, async (req, res) => {
       // attribution — the default label would just be noise on every lead.
       source: source === DEFAULT_LEAD_SOURCE ? null : source,
     };
+    await saveLeadDetails(row.id, leadForEmail).catch((err) => req.log.error({ err, leadId: row.id }, "The apartment and source of a lead could not be stored"));
 
     // Notify the leasing team out-of-band. This is intentionally not awaited
     // and never throws, so a mail failure cannot affect the saved lead or the
@@ -186,7 +187,7 @@ router.post("/leads", leadLimiter, async (req, res) => {
             req.log.info({ leadId: row.id }, "Preview or test run: no guest card was sent to AppFolio");
             return;
           }
-          await guestCardOnce(row.email, listableUid, () => createGuestCard({
+          await guestCardOnce(row, listableUid, () => createGuestCard({
             firstName: row.firstName,
             lastName: row.lastName,
             email: row.email,

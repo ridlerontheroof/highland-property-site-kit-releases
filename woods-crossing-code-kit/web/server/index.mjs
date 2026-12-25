@@ -26,7 +26,8 @@ import {
   EXTRA_FRAME_SRC_HOSTS,
 } from './csp-property.mjs';
 import { createLlmsHandler, resolveAlias } from './ai-readable.mjs';
-import { createInventorySource, createLivePages, loadRenderer, resolveApiOrigin } from './live-pages.mjs';
+import { createApartmentPages, createApartmentSource, createInventorySource, createLivePages, loadRenderer, resolveApiOrigin } from './live-pages.mjs';
+import { apartmentFromPath } from '../../lib/live-pages.mjs';
 import { addReviewsCsp } from '../../lib/google-reviews/index.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -322,10 +323,12 @@ app.use((req, res, next) => {
 });
 
 const llmsHandler = createLlmsHandler({ publicDir });
+const render = await loadRenderer(publicDir);
+const apartmentPages = createApartmentPages({ publicDir, buildInfo, render, readApartment: createApartmentSource({ apiOrigin: resolveApiOrigin(buildInfo) }) });
 const livePages = createLivePages({
   publicDir,
   buildInfo,
-  render: await loadRenderer(publicDir),
+  render,
   readInventory: createInventorySource({ apiOrigin: resolveApiOrigin(buildInfo) }),
 });
 
@@ -426,6 +429,12 @@ app.use((req, res, next) => {
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     res.set('Cache-Control', 'public, max-age=3600');
     return res.redirect(301, target + qs);
+  }
+
+  // One apartment: shown when listed, moved for now when not, 404 when there is no such number.
+  const apartment = apartmentFromPath(urlPath, buildInfo.unitsPath);
+  if (apartment) {
+    return apartmentPages(res, urlPath, apartment, () => serveFile(req, res, notFoundPage, 404)).catch(next);
   }
 
   // Pages that list apartments. If one cannot be drawn, the built page still opens.

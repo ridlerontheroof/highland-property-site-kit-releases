@@ -663,6 +663,7 @@ export const siteFacts:SiteFacts={
       }
     ]
   },
+  "feesPending": [],
   "rentDisclosures": {
     "1": "Plus an $11 monthly utility fee."
   },

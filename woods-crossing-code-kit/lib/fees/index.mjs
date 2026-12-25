@@ -15,6 +15,46 @@ export const REQUIRED_FEE_IDS = Object.freeze({
 
 const isText = (value) => typeof value === "string" && value.trim().length > 0;
 
+/**
+ * A missing required fee blocks launch. Only the owner can authorize a bypass,
+ * with one record in the content manifest for each fee and property. There is
+ * no general switch and no environment setting. With a valid record the site
+ * says the fee is being confirmed; it never states an amount.
+ */
+export const BYPASS_APPROVER = "Joe Ridler";
+export const FEE_PENDING = "Being confirmed";
+const FEE_LABELS = { "security-deposit": "Security deposit", "application-fee": "Application fee", "admin-fee": "Administrative fee", parking: "Parking", storage: "Storage", "renters-insurance": "Renter's insurance", "pet-fee": "Pet fee", "pet-rent": "Pet rent", "pet-deposit": "Pet deposit" };
+const BYPASS_FIELDS = ["fee", "property", "reason", "approvedBy", "approvedOn", "words", "expiresOn"];
+const isDay = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toJSON()?.startsWith(value) === true;
+
+/** Why one record does not authorize anything, or null when it does. */
+export function bypassProblem(record, { slug, today } = {}) {
+  const missing = BYPASS_FIELDS.filter((field) => !isText(record?.[field]));
+  if (missing.length) return `is missing ${missing.join(", ")}`;
+  if (record.approvedBy !== BYPASS_APPROVER) return `is not authorized by ${BYPASS_APPROVER}`;
+  if (!slug || record.property !== slug) return "names another property";
+  if (!isDay(record.approvedOn) || !isDay(record.expiresOn)) return "needs real approvedOn and expiresOn dates";
+  if (!today || record.approvedOn > today) return "is dated in the future";
+  if (record.expiresOn < today) return `expired on ${record.expiresOn}`;
+  return null;
+}
+
+/** The fee ids with a valid record today. */
+export const bypassedFees = (fees, context) => new Set((Array.isArray(fees?.bypasses) ? fees.bypasses : []).filter((record) => !bypassProblem(record, context)).map((record) => record.fee));
+
+/** A charge shown with every rent needs an amount for each size of home. */
+const lacksAmount = (item, bedroomCounts) => item.requiredWithRent && (!Array.isArray(item.amounts) || bedroomCounts.some((beds) => !item.amounts.some((entry) => entry.bedrooms?.includes(beds) || !entry.bedrooms)));
+
+const pendingLine = (item, id) => ({ id, label: isText(item?.label) ? item.label : FEE_LABELS[id] ?? id, text: FEE_PENDING, pending: true });
+
+/** The list with every bypassed fee that is missing or incomplete marked as being confirmed. */
+export function withPendingFees(items, group, bypassed, bedroomCounts = []) {
+  if (!Array.isArray(items)) return items;
+  const out = items.map((item) => (bypassed.has(item?.id) && (lacksAmount(item, bedroomCounts) || (!item.amounts && !item.text)) ? pendingLine(item, item.id) : item));
+  for (const id of REQUIRED_FEE_IDS[group] ?? []) if (bypassed.has(id) && !out.some((item) => item?.id === id)) out.push(pendingLine(undefined, id));
+  return out;
+}
+
 export function formatMoney(amount) {
   return `$${amount.toLocaleString("en-US", Number.isInteger(amount) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
@@ -49,8 +89,9 @@ export function feeItemErrors(item, where) {
   return errors;
 }
 
-export function feeListErrors(items, group) {
-  if (!Array.isArray(items)) return [`fees ${group} must be a list`];
+export function feeListErrors(list, group, bypassed = new Set()) {
+  if (!Array.isArray(list)) return [`fees ${group} must be a list`];
+  const items = withPendingFees(list, group, bypassed);
   const errors = items.flatMap((item) => feeItemErrors(item, `fees ${group}`));
   const ids = items.map((item) => item?.id);
   if (new Set(ids).size !== ids.length) errors.push(`fees ${group} ids must be unique`);
@@ -58,11 +99,14 @@ export function feeListErrors(items, group) {
   return errors;
 }
 
-export function feeScheduleErrors(fees) {
+export function feeScheduleErrors(fees, context, bedroomCounts = []) {
   if (!fees || typeof fees !== "object") return ["the fee schedule is missing; the kit has no default amounts"];
   const errors = [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fees.confirmedOn || "") || Number.isNaN(Date.parse(fees.confirmedOn))) errors.push("fees.confirmedOn must be the YYYY-MM-DD date the amounts were confirmed");
-  errors.push(...feeListErrors(fees.monthly, "monthly"), ...feeListErrors(fees.moveIn, "moveIn"), ...feeListErrors(fees.parkingStorage, "parkingStorage"), ...feeListErrors(fees.insurance?.items, "insurance"));
+  const bypassed = bypassedFees(fees, context);
+  const list = (items, group) => feeListErrors(withPendingFees(items, group, bypassed, bedroomCounts), group);
+  errors.push(...list(fees.monthly, "monthly"), ...list(fees.moveIn, "moveIn"), ...list(fees.parkingStorage, "parkingStorage"), ...list(fees.insurance?.items, "insurance"));
+  if (fees.bypasses !== undefined && !Array.isArray(fees.bypasses)) errors.push("fees.bypasses must be a list");
   if (Array.isArray(fees.monthly) && fees.monthly.length === 0) errors.push("fees monthly is empty; list each monthly charge, or one item whose text says there are none");
   if (!isText(fees.insurance?.disclosure)) errors.push("fees.insurance.disclosure must hold the approved renter's insurance wording");
   for (const key of ["includedInRent", "residentPaidUtilities"]) {
@@ -86,6 +130,18 @@ export function formatFeeValue(item) {
   return `${parts.join("; ")}${terms}`;
 }
 
+/** The schedule with bypassed fees marked, for the pages and the rent lines. */
+export function withPendingSchedule(fees, context, bedroomCounts = []) {
+  const bypassed = bypassedFees(fees, context);
+  return {
+    ...fees,
+    monthly: withPendingFees(fees.monthly, "monthly", bypassed, bedroomCounts),
+    moveIn: withPendingFees(fees.moveIn, "moveIn", bypassed, bedroomCounts),
+    parkingStorage: withPendingFees(fees.parkingStorage, "parkingStorage", bypassed, bedroomCounts),
+    insurance: { ...fees.insurance, items: withPendingFees(fees.insurance?.items, "insurance", bypassed, bedroomCounts) },
+  };
+}
+
 const toLine = (item) => ({ id: item.id, label: item.label.trim(), value: formatFeeValue(item), note: isText(item.note) ? item.note.trim() : null });
 
 const article = (amount) => (/^(?:8|11(?:,|$)|18(?:,|$))/.test(amount.toLocaleString("en-US")) ? "an" : "a");
@@ -93,7 +149,7 @@ const article = (amount) => (/^(?:8|11(?:,|$)|18(?:,|$))/.test(amount.toLocaleSt
 /** "Plus a $100 monthly utility fee." for homes with this many bedrooms, or null. */
 export function rentDisclosure(fees, bedrooms) {
   const charges = [];
-  for (const item of fees.monthly.filter((entry) => entry.requiredWithRent)) {
+  for (const item of fees.monthly.filter((entry) => entry.requiredWithRent && !entry.pending)) {
     const match = item.amounts.find((entry) => entry.bedrooms?.includes(bedrooms)) ?? item.amounts.find((entry) => !entry.bedrooms);
     if (!match) throw new Error(`Required monthly charge "${item.id}" has no amount for ${bedroomLabel(bedrooms)} homes`);
     if (match.amount > 0) charges.push(`${article(match.amount)} ${formatMoney(match.amount)} monthly ${item.shortLabel.trim()}`);
@@ -101,10 +157,13 @@ export function rentDisclosure(fees, bedrooms) {
   return charges.length ? `Plus ${joinWords(charges)}.` : null;
 }
 
-export function buildFeeSchedule({ content, pets = null }) {
-  const { fees } = content;
-  const errors = feeScheduleErrors(fees);
-  if (errors.length) throw new Error(`Fee schedule is not complete:\n- ${errors.join("\n- ")}`);
+export function buildFeeSchedule({ content, pets = null, context, bedroomCounts = [] }) {
+  const errors = feeScheduleErrors(content.fees, context, bedroomCounts);
+  if (errors.length) {
+    const rejected = (content.fees?.bypasses ?? []).flatMap((record) => { const why = bypassProblem(record, context); return why ? [`the fee bypass for "${record?.fee ?? "?"}" ${why}`] : []; });
+    throw new Error(`Fee schedule is not complete:\n- ${[...errors, ...rejected].join("\n- ")}`);
+  }
+  const fees = withPendingSchedule(content.fees, context, bedroomCounts);
   const line = (items, id) => toLine(items.find((item) => item.id === id));
   const monthly = fees.monthly.map(toLine);
   const moveIn = fees.moveIn.map(toLine);

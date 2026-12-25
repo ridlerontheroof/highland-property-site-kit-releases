@@ -73,3 +73,16 @@ it("a lead that was neither emailed nor accepted shows in the health check and i
   assert.deepEqual((await call("/api/healthz")).body.leadDelivery, { status: "ok", undelivered: 0 });
   mock.timers.reset();
 });
+
+it("a retried email still names the apartment and the campaign", async () => {
+  setMailTransportForTests(async () => { throw new Error("mail down"); });
+  await lead({ unit: "101", source: "Website (SpringCampaign)" });
+  await settle();
+  await db.run("UPDATE leads SET created_at = '2030-01-01T00:00:00Z'");
+  const sent: string[] = [];
+  setMailTransportForTests(async (raw) => { sent.push(raw); });
+  await sweepUnnotifiedLeads(new Date("2030-01-01T01:00:00Z"));
+  const text = [...sent[0].matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=]+)/g)].map((match) => Buffer.from(match[1], "base64").toString()).join("\n");
+  assert.match(text, /101/);
+  assert.match(text, /SpringCampaign/);
+});

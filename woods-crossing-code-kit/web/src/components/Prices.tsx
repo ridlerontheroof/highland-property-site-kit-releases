@@ -1,5 +1,6 @@
 import { dayAt, priceFootnote, type StartingPrice as Price, startingPrices } from "../../../lib/prices/index.mjs";
-import { config, verifiedContent } from "../data/generated";
+import { Link } from "wouter";
+import { config, siteFacts, verifiedContent } from "../data/generated";
 import type { FloorPlan } from "../data/siteTypes";
 import type { AvailabilityPayload } from "../lib/availability";
 
@@ -15,5 +16,21 @@ export function StartingPrice({ price, fallback }: { price: Price | null | undef
 /** One footnote for every asterisk on the page. */
 export function PriceFootnote({ checkedOn }: { checkedOn: string | null | undefined }) {
   if (!checkedOn) return null;
-  return <p className="mt-4 text-sm text-muted-foreground" data-testid="price-footnote">{priceFootnote(checkedOn, config.nap.timezone)}</p>;
+  return (
+    <>
+      <p className="mt-4 text-sm text-muted-foreground" data-testid="price-footnote">{priceFootnote(checkedOn, config.nap.timezone)}</p>
+      <PendingFeeNote />
+    </>
+  );
+}
+
+/** Beside any rent shown while the owner's fee bypass is in force. */
+export function PendingFeeNote() {
+  const { feesPending, paths } = siteFacts;
+  if (!feesPending.length || !paths.fees) return null;
+  return (
+    <p className="mt-2 text-sm text-muted-foreground" data-testid="fee-pending-note">
+      A fee is being confirmed ({feesPending.join(", ")}). See the <Link href={paths.fees} className="text-primary underline">fee list</Link>.
+    </p>
+  );
 }

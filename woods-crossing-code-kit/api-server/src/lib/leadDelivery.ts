@@ -19,3 +19,18 @@ export async function leadDeliveryHealth(now = Date.now()): Promise<{ status: "o
     return { status: "unknown", undelivered: null };
   }
 }
+
+/** The apartment and campaign a lead came with, so a retried email still says them. */
+export async function saveLeadDetails(leadId: number, details: { unit: string | null; source: string | null }): Promise<void> {
+  if (!details.unit && !details.source) return;
+  await insertIfNew(sql`INSERT INTO lead_details (lead_id, unit, source) VALUES (${leadId}, ${details.unit}, ${details.source})`);
+}
+
+export async function leadDetails(leadId: number): Promise<{ unit: string | null; source: string | null }> {
+  try {
+    const result = await db.execute(sql`SELECT unit, source FROM lead_details WHERE lead_id = ${leadId}`);
+    return (result.rows[0] as { unit: string | null; source: string | null } | undefined) ?? { unit: null, source: null };
+  } catch {
+    return { unit: null, source: null };
+  }
+}

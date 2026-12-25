@@ -611,6 +611,8 @@ export async function resolveTourUnitListableUid(): Promise<string | null> {
 }
 
 interface UnitMarketing {
+  /** Every apartment number of the property, listed or not. */
+  all: Set<string>;
   /** Units flagged "Posted to Website" in AppFolio. */
   posted: Set<string>;
   /** Unit → YouTube video URL, when set. */
@@ -625,12 +627,13 @@ const isYes = (value: unknown) => value === true || (typeof value === "string" &
 const LISTING_UID_RE = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 async function fetchUnitMarketing(auth: string, signal: AbortSignal): Promise<UnitMarketing> {
-  const marketing: UnitMarketing = { posted: new Set(), videos: new Map(), uids: new Map(), propertyFound: false };
+  const marketing: UnitMarketing = { all: new Set(), posted: new Set(), videos: new Map(), uids: new Map(), propertyFound: false };
   for (const row of await reportRows(`${APPFOLIO_BASE}/unit_directory.json`, auth, "{}", signal)) {
     if (!isPropertyRow(row)) continue;
     marketing.propertyFound = true;
     const unit = unitName(row);
     if (!unit) continue;
+    marketing.all.add(unit);
     if (isYes(pick(row, ["postedtowebsite"]))) marketing.posted.add(unit);
     const uid = pick(row, ["=rentableuid"]);
     if (typeof uid === "string" && LISTING_UID_RE.test(uid.trim().toLowerCase())) marketing.uids.set(unit, uid.trim().toLowerCase());
@@ -645,12 +648,17 @@ const unreadMedia = new WeakMap<AvailabilityPayload, Set<string>>();
 export const unitsWithUnreadMedia = (payload: AvailabilityPayload): ReadonlySet<string> =>
   unreadMedia.get(payload) ?? new Set();
 
-export async function fetchAvailability(clientId: string, clientSecret: string): Promise<AvailabilityPayload> {
+/** Apartment numbers that exist, or nothing when the Unit Directory could not be read. */
+const knownUnits = new WeakMap<AvailabilityPayload, ReadonlySet<string>>();
+export const unitsKnownWith = (payload: AvailabilityPayload): ReadonlySet<string> | undefined => knownUnits.get(payload);
+
+/** `readFirst` names apartments whose listing page has not been read yet, so a long list cannot starve them. */
+export async function fetchAvailability(clientId: string, clientSecret: string, readFirst: ReadonlySet<string> = new Set()): Promise<AvailabilityPayload> {
   return availabilityStage("overall", BUDGET.overall, undefined, (signal) =>
-    fetchWithinBudget(basicAuth(clientId, clientSecret), signal));
+    fetchWithinBudget(basicAuth(clientId, clientSecret), signal, readFirst));
 }
 
-async function fetchWithinBudget(auth: string, signal: AbortSignal): Promise<AvailabilityPayload> {
+async function fetchWithinBudget(auth: string, signal: AbortSignal, readFirst: ReadonlySet<string>): Promise<AvailabilityPayload> {
   const rows = await availabilityStage("vacancy", BUDGET.vacancy, signal, (child) =>
     reportRows(`${APPFOLIO_BASE}/unit_vacancy.json`, auth,
       JSON.stringify({ level_of_detail: "detail_view", unit_visibility: "active" }), child));
@@ -710,7 +718,7 @@ async function fetchWithinBudget(auth: string, signal: AbortSignal): Promise<Ava
   // Photos and listing text are optional. One page at a time stays polite to
   // the listings host, and running out of time never invalidates the list.
   await availabilityStage("enrichment", BUDGET.enrichment, signal, async (optional) => {
-    for (const unit of units) {
+    for (const unit of [...units].sort((a, b) => Number(readFirst.has(b.unit)) - Number(readFirst.has(a.unit)))) {
       if (optional.aborted) return;
       const listingUrl = listingPages.get(unit.unit);
       if (!listingUrl) continue;
@@ -740,5 +748,6 @@ async function fetchWithinBudget(auth: string, signal: AbortSignal): Promise<Ava
 
   const payload = { units, updatedAt: new Date().toISOString() };
   unreadMedia.set(payload, unread);
+  if (marketing) knownUnits.set(payload, new Set([...marketing.all, ...propertyRows.map(unitName).filter(Boolean)].filter((name) => !isTourUnitName(name))));
   return payload;
 }

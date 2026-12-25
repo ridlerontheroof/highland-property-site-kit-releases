@@ -39,8 +39,35 @@ export function availableText(availableOn: string) {
   return Date.parse(availableOn) <= Date.now() ? "Available now" : `Available ${longDate(availableOn)}`;
 }
 
+export type ApartmentState = { name: string } & (
+  | { state: "listed"; unit: AvailableUnit; updatedAt: string }
+  | { state: "not-listed"; anyOpen: boolean }
+  | { state: "unknown" }
+  | { state: "unavailable" });
+
+export const apartmentKey = (name: string) => ["apartment", name];
+
+/** One apartment, read again each time a visitor opens it. */
+export function useApartment(name: string) {
+  return useQuery<ApartmentState>({
+    queryKey: apartmentKey(name),
+    queryFn: async () => {
+      try {
+        const res = await fetch(`${apiBase}/api/apartments/${encodeURIComponent(name)}`);
+        const body = await res.json();
+        return { name, ...(["listed", "not-listed", "unknown"].includes(body.state) ? body : { state: "unavailable" }) };
+      } catch {
+        return { name, state: "unavailable" };
+      }
+    },
+    enabled: Boolean(name),
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+}
+
 export function useAvailability(enabled = true) {
-  return useQuery<AvailabilityPayload>({
+  const query = useQuery<AvailabilityPayload>({
     queryKey: AVAILABILITY_KEY,
     queryFn: async () => {
       const res = await fetch(`${apiBase}/api/availability`);
@@ -52,6 +79,8 @@ export function useAvailability(enabled = true) {
     retry: RETRIES,
     retryDelay: RETRY_DELAY_MS,
   });
+  // An old list is never kept on screen once the server says it cannot show one.
+  return query.isError ? { ...query, data: undefined } : query;
 }
 
 /** A unit belongs to the plan that has its exact bedrooms, bathrooms and size. */

@@ -13,7 +13,7 @@
     "test:live-pages-runtime": "node scripts/integration-live-pages-runtime.mjs",
     "check:ai-readable": "node scripts/check-ai-readable.mjs",
     "check:built-site": "node scripts/check-built-site.mjs",
-    "check:browser": "node scripts/check-browser.mjs",
+    "check:browser": "node scripts/check-browser.mjs && node scripts/check-tour-browser.mjs",
     "check:env-docs": "node api-server/scripts/check-api-env-docs.mjs",
     "check:city-rules": "node scripts/check-city-rules.mjs",
     "validate": "node scripts/validate-kit.mjs",

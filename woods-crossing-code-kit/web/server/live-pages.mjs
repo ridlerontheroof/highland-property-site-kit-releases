@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fetchInventory } from '../../lib/ai-readable/live.mjs';
-import { refillPage } from '../../lib/live-pages.mjs';
+import { apartmentAnswer, refillPage } from '../../lib/live-pages.mjs';
 
 /** VITE_API_URL can be a full address or, behind a proxy, just "/". */
 export function resolveApiOrigin(buildInfo) {
@@ -49,5 +49,35 @@ export function createLivePages({ publicDir, buildInfo, render, readInventory })
       else res.set('X-Inventory-Apartments-Omitted', 'true');
       return res.send(refillPage(built, html, inventory));
     },
+  };
+}
+
+/** Asks the API about one apartment, which reads AppFolio again for it. */
+export function createApartmentSource({ apiOrigin, fetchImpl = fetch, timeoutMs = 5000 }) {
+  return async function readApartment(name) {
+    try {
+      const response = await fetchImpl(new URL(`api/apartments/${encodeURIComponent(name)}`, apiOrigin.replace(/\/?$/, '/')), { signal: AbortSignal.timeout(timeoutMs) });
+      const state = await response.json();
+      return ['listed', 'not-listed', 'unknown'].includes(state?.state) ? state : { state: 'unavailable' };
+    } catch {
+      return { state: 'unavailable' };
+    }
+  };
+}
+
+/** The page of one apartment, drawn on each visit from the available apartments page. */
+export function createApartmentPages({ publicDir, buildInfo, render, readApartment }) {
+  return async function handle(res, urlPath, name, notFound) {
+    const state = await readApartment(name);
+    const answer = apartmentAnswer(state, buildInfo);
+    res.set('Cache-Control', 'no-store');
+    if (answer.status === 302) return res.redirect(302, answer.location);
+    if (answer.status === 404) return notFound();
+    const built = fs.readFileSync(path.join(publicDir, buildInfo.unitsPath, 'index.html'), 'utf8');
+    const { html, head } = await render(urlPath, undefined, { name, ...state });
+    const page = built.replace(/<title>[\s\S]*<\/head>/, () => `${head}</head>`);
+    res.status(answer.status).set('Content-Type', 'text/html; charset=utf-8');
+    if (answer.status === 503) res.set('Retry-After', '300');
+    return res.send(refillPage(page, html, { apartment: { name, ...state } }));
   };
 }

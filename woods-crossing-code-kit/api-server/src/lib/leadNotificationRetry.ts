@@ -3,6 +3,7 @@ import { and, asc, gt, isNull, lt } from "drizzle-orm";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 import { sendLeadNotification } from "./email";
+import { leadDetails } from "./leadDelivery";
 
 /**
  * Durable backstop for lead notifications.
@@ -69,6 +70,7 @@ export async function sweepUnnotifiedLeads(now = new Date()): Promise<void> {
         message: row.message,
         preferredDate: row.preferredDate,
         createdAt: row.createdAt,
+        ...(await leadDetails(row.id)),
       });
       if (!sent) continue; // try again next sweep
 

@@ -7,9 +7,10 @@ import "./index.css";
 
 const root = document.getElementById("root")!;
 const liveData = document.getElementById(LIVE_DATA_ID)?.textContent;
+const sent = liveData ? JSON.parse(liveData) : undefined;
 const app = (
   <StrictMode>
-    <LiveData live={liveData ? JSON.parse(liveData) : undefined}>
+    <LiveData live={sent?.apartment ? undefined : sent} apartment={sent?.apartment}>
       <App />
     </LiveData>
   </StrictMode>

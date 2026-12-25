@@ -1,4 +1,5 @@
 import { COMPANY_LEGAL_NAME, COMPANY_NAME } from "../../../lib/company/index.mjs";
+import { apartmentFromPath } from "../../../lib/live-pages.mjs";
 import { config, siteFacts, verifiedContent } from "../data/generated";
 import type { Article, ArticleCollection, Faq, FloorPlan, PageKey } from "../data/siteTypes";
 import { ARTICLE_HUBS } from "./articles";
@@ -121,8 +122,17 @@ function findPage(path: string): Found | null {
   return null;
 }
 
+/** An apartment comes and goes, so its page stays out of the sitemap and the AI files. */
+function apartmentSeo(path: string): Found | null {
+  const encoded = apartmentFromPath(path, paths.availableUnits!);
+  if (!encoded) return null;
+  let number = encoded;
+  try { number = decodeURIComponent(encoded); } catch { /* shown as written */ }
+  return { title: `Apartment ${number}`, description: `Apartment ${number} at ${name} in ${nap.locality}.`, trail: [{ name: "Available Apartments", path: paths.availableUnits! }, { name: `Apartment ${number}`, path }] };
+}
+
 export function buildSeo(path: string): SeoModel {
-  const canonical = `${ORIGIN}${path}`, page = findPage(path);
+  const canonical = `${ORIGIN}${path}`, page = findPage(path) ?? apartmentSeo(path);
   if (!page) return { title: "Page not found", description: seo.defaultDescription, canonical, jsonLd: [] };
   const context = { "@context": "https://schema.org" };
   const jsonLd: object[] = [{ ...context, "@type": "WebPage", name: page.title, url: canonical, ...page.jsonLd }];

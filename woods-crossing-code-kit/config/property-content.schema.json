@@ -35,11 +35,12 @@
         "confirmedOn": { "type": "string", "format": "date" },
         "pricingRule": { "$ref": "#/$defs/text" },
         "monthly": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/feeItem" } },
-        "moveIn": { "description": "Must include security-deposit, application-fee and admin-fee.", "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/feeItem" } },
-        "parkingStorage": { "description": "Must include parking and storage.", "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/feeItem" } },
+        "moveIn": { "description": "Must include security-deposit, application-fee and admin-fee.", "type": "array", "items": { "$ref": "#/$defs/feeItem" } },
+        "parkingStorage": { "description": "Must include parking and storage.", "type": "array", "items": { "$ref": "#/$defs/feeItem" } },
         "insurance": { "type": "object", "additionalProperties": false, "required": ["items", "disclosure"], "properties": { "items": { "description": "Must include renters-insurance.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/feeItem" } }, "disclosure": { "$ref": "#/$defs/text" } } },
         "includedInRent": { "type": "array", "items": { "$ref": "#/$defs/text" } },
-        "residentPaidUtilities": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+        "residentPaidUtilities": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "bypasses": { "description": "Only Joe Ridler can authorize one: one record for each missing fee of this property, with his exact words. It stops after expiresOn.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["fee", "property", "reason", "approvedBy", "approvedOn", "words", "expiresOn"], "properties": { "fee": { "$ref": "#/$defs/text" }, "property": { "$ref": "#/$defs/text" }, "reason": { "$ref": "#/$defs/text" }, "approvedBy": { "const": "Joe Ridler" }, "approvedOn": { "type": "string", "format": "date" }, "words": { "$ref": "#/$defs/text" }, "expiresOn": { "type": "string", "format": "date" } } } }
       }
     },
     "pets": {

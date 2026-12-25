@@ -5,7 +5,7 @@
  * data and are never defaulted.
  */
 import { resolvePropertyLocation } from "../jurisdiction/index.mjs";
-import { feeListErrors, formatFeeValue } from "../fees/index.mjs";
+import { bypassedFees, feeListErrors, formatFeeValue, withPendingFees } from "../fees/index.mjs";
 
 export const ILLINOIS_PET_POLICY = Object.freeze({
   title: "Pet-friendly apartments: all breeds and sizes welcome",
@@ -45,26 +45,27 @@ function customPolicyErrors(policy) {
   return errors;
 }
 
-export function petPolicyErrors({ config, content }) {
+export function petPolicyErrors({ config, content, today }) {
   const { pets } = content;
+  const bypasses = bypassedFees(content.fees, { slug: config.property.slug, today });
   if (!pets || typeof pets !== "object") return ["pet facts are missing; the kit has no default pet fees"];
   const illinois = resolvePropertyLocation(config).regionCode === "IL";
   const errors = [];
   if (illinois && pets.policy !== undefined) errors.push("pets.policy must be left out in Illinois, where the standard policy applies");
   if (!illinois) errors.push(...customPolicyErrors(pets.policy));
-  if (illinois || pets.policy?.accepted) errors.push(...feeListErrors(pets.fees, "pets"));
+  if (illinois || pets.policy?.accepted) errors.push(...feeListErrors(pets.fees, "pets", bypasses));
   if (pets.cityLicense !== undefined && (pets.cityLicense.verified !== true || !isText(pets.cityLicense.text))) errors.push("pets.cityLicense may appear only with verified text");
   return errors;
 }
 
-export function buildPetPolicy({ config, content }) {
-  const errors = petPolicyErrors({ config, content });
+export function buildPetPolicy({ config, content, today }) {
+  const errors = petPolicyErrors({ config, content, today });
   if (errors.length) throw new Error(`Pet policy is not complete for ${config.property?.name}:\n- ${errors.join("\n- ")}`);
   const { pets } = content;
   const illinois = resolvePropertyLocation(config).regionCode === "IL";
   const policy = illinois ? { accepted: true, ...ILLINOIS_PET_POLICY } : pets.policy;
   const feeLines = policy.accepted
-    ? pets.fees.map((item) => ({ id: item.id, label: item.label.trim(), value: formatFeeValue(item), note: isText(item.note) ? item.note.trim() : null }))
+    ? withPendingFees(pets.fees, "pets", bypassedFees(content.fees, { slug: config.property.slug, today })).map((item) => ({ id: item.id, label: item.label.trim(), value: formatFeeValue(item), note: isText(item.note) ? item.note.trim() : null }))
     : [];
   return {
     standard: illinois ? "STD-2026-6" : null,

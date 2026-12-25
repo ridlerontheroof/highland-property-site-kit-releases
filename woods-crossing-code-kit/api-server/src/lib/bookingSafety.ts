@@ -4,7 +4,8 @@ import { db } from "@workspace/db";
 import { positiveIntFromEnv } from "./emailThrottle";
 import { insertIfNew } from "./insertIfNew";
 
-/** Booking safety (KP-47): one attempt per request key, one hold per time, one guest card per renter and apartment. */
+/** Booking safety (KP-47): one attempt per request key, one hold per time, one guest card per renter and apartment.
+ * A renter is the same only when the email address AND the phone number both match. */
 const HOLD_MS = 5 * 60_000;
 const CLAIM_STALE_MS = 2 * 60_000;
 const DAY_MS = 86_400_000;
@@ -12,6 +13,10 @@ const RENTER_DAILY_MAX = positiveIntFromEnv("RENTER_BOOKING_DAILY_MAX", 3);
 
 const digest = (...parts: string[]) => createHash("sha256").update(parts.join("\n")).digest("hex");
 const renter = (email: string) => email.trim().toLowerCase();
+export interface Renter { email: string; phone: string }
+/** Ten or more digits; a leading US country code does not make a different number. */
+const digits = (phone: string) => phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+const cardKey = (who: Renter, listableUid: string) => digest(renter(who.email), digits(who.phone), listableUid);
 
 export interface Attempt { status: "pending" | "booked" | "checking"; response: unknown }
 
@@ -61,12 +66,12 @@ const NO_NUMBER = "-";
  * which AppFolio merges into the existing one.
  */
 export async function guestCardOnce(
-  email: string,
+  who: Renter,
   listableUid: string,
   create: () => Promise<string | null>,
   { needNumber = false, now = Date.now() } = {},
 ): Promise<{ guestCardId: string | null; reused: boolean }> {
-  const key = digest(renter(email), listableUid);
+  const key = cardKey(who, listableUid);
   const claim = () => insertIfNew(sql`INSERT INTO renter_guest_cards (card_key, claimed_at) VALUES (${key}, ${new Date(now)})`);
   if (!(await claim())) {
     const found = await db.execute(sql`SELECT guest_card_id, claimed_at FROM renter_guest_cards WHERE card_key = ${key}`);
@@ -86,6 +91,6 @@ export async function guestCardOnce(
 }
 
 /** A card AppFolio refused to book with is forgotten. */
-export async function forgetGuestCard(email: string, listableUid: string): Promise<void> {
-  await db.execute(sql`DELETE FROM renter_guest_cards WHERE card_key = ${digest(renter(email), listableUid)}`);
+export async function forgetGuestCard(who: Renter, listableUid: string): Promise<void> {
+  await db.execute(sql`DELETE FROM renter_guest_cards WHERE card_key = ${cardKey(who, listableUid)}`);
 }

@@ -78,6 +78,7 @@ export interface SiteFacts {
   faqs: Faq[];
   officeHours: string | null;
   hasTourUnit: boolean;
+  feesPending: string[];
   openingHours: object[] | null;
   legal: { approved: boolean; effectiveDate: string | null; pages: Record<LegalPageKey, LegalPage> };
   footer: { theme: "dark" | "light"; ownership: string | null; year: string; copyright: string; legalLinks: Array<{ href: string; label: string }> };

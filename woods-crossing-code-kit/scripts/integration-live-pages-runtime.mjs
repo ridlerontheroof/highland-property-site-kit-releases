@@ -17,7 +17,14 @@ const units = [
   { unit: "ACCEPTANCE-BARE", bedrooms: null, bathrooms: null, sqft: null, rent: null, availableOn: null },
 ];
 let payload;
+const apartment = (name) => {
+  const unit = payload.units.find((entry) => entry.unit === name);
+  if (unit) return { state: "listed", unit, updatedAt };
+  return name === "RENTED-1" ? { state: "not-listed", anyOpen: payload.units.length > 0 } : { state: "unknown" };
+};
 const api = createServer((req, res) => {
+  const asked = /^\/api\/apartments\/(.+)$/.exec(req.url)?.[1];
+  if (asked && payload) { res.setHeader("content-type", "application/json"); return res.end(JSON.stringify(apartment(decodeURIComponent(asked)))); }
   if (req.url !== "/api/availability" || !payload) { res.statusCode = 503; return res.end(); }
   res.setHeader("content-type", "application/json");
   return res.end(JSON.stringify(payload));
@@ -85,6 +92,17 @@ try {
     assert.match(fees.text, /From \$2,345\* per month/);
     assertPriced(fees, paths.fees);
 
+    const own = await get(`${paths.availableUnits}/ACCEPTANCE-7F91`), ownHtml = await own.text();
+    assert.equal(own.status, 200);
+    assert.match(ownHtml, /<title>Apartment ACCEPTANCE-7F91 /);
+    assert.match(ownHtml, /application\/ld\+json/);
+    assert.match(new JSDOM(ownHtml).window.document.querySelector("main").textContent, /\$2,345\*/);
+    const rented = await get(`${paths.availableUnits}/RENTED-1`);
+    assert.equal(rented.status, 302);
+    assert.equal(rented.headers.get("location"), paths.availableUnits);
+    assert.equal((await get(`${paths.availableUnits}/NO-SUCH-NUMBER`)).status, 404);
+    for (const file of ["/sitemap.xml", "/llms-full.txt", "/AGENTS.md"]) assert.ok(!(await (await get(file)).text()).includes("RENTED-1"), file);
+
     const head = await get(paths.availableUnits, { method: "HEAD" });
     assert.equal(head.headers.get("x-inventory-updated-at"), updatedAt);
     const markdown = await get(paths.availableUnits, { headers: { accept: "text/markdown" } });
@@ -102,6 +120,9 @@ try {
     assert.equal(page.main.querySelector('[data-testid="link-join-waitlist"], [data-testid="link-apply-waitlist"]').getAttribute("href"), paths.contact);
     if (siteFacts.screeningNotice) assert.ok(page.text.includes(siteFacts.screeningNotice.body));
     assert.equal(page.response.headers.get("x-inventory-updated-at"), updatedAt);
+    const rented = await get(`${paths.availableUnits}/RENTED-1`);
+    assert.equal(rented.status, 302);
+    assert.equal(rented.headers.get("location"), paths.floorPlans, "with nothing open it goes to the floor plans");
   });
 
   await withSite(null, async (get) => {
@@ -113,6 +134,12 @@ try {
       assert.ok(!/No (?:apartments|homes)[^.]* listed right now|Loading live availability/.test(page.text), `${path} must not claim that nothing is available`);
     }
     assert.match((await open(get, paths.availableUnits)).text, /does not mean that no apartments are available/);
+    for (const name of ["ACCEPTANCE-7F91", "RENTED-1"]) {
+      const response = await get(`${paths.availableUnits}/${name}`);
+      assert.equal(response.status, 503, "no redirect when the list cannot be read");
+      assert.equal(response.headers.get("location"), null);
+      assert.match(await response.text(), /can(?:'|&#x27;)t show this apartment right now/);
+    }
   });
   process.stdout.write(`live page acceptance passed: ${live.length} pages without JavaScript, with a list, an empty list and no answer\n`);
 } finally {
