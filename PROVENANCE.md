@@ -104,3 +104,22 @@ Known problems, found from a clean checkout of the tag on 2026-12-23. A project 
 
 Built on `kit-v2.3.0`. Version 2.2.1 is skipped: that candidate became this release after 2.3.0 was published.
 `pnpm release:prepare` passed from a clean checkout of the peeled commit on 2026-12-23.
+
+Known problem, found on 2026-12-23 by running the kit's code on a real AppFolio account, read only. Most
+apartments get only the property's general apply link, and no photos or tour booking of their own, unless their
+address in AppFolio is written with "Apt." and a number. A project should start from `kit-v2.3.2` instead.
+
+## kit-v2.3.2
+
+| Item | Value |
+|---|---|
+| Tag object | `4361bcf3a11f0eb6f1efab72c9b1fd81c1ef02ce` |
+| Peeled commit | `48babc689f2ef7f4fbc466768eab470ab2df649d` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `c75144841c022a129d773ec53b705acae490e962` |
+| Implementation digest | `42125974973f2d2bac391bce7ff3a14baa99ebe3153b5e5f9c1f0edc7a1d065e` (266 release files) |
+| Owner approval | Approved by the owner on 2026-12-23 |
+
+`pnpm release:prepare` passed from a clean checkout of the peeled commit on 2026-12-23. The kit's availability
+code was also run on one real AppFolio account, read only: all 138 posted apartments at 47 properties were listed
+and matched to their own listing. The answers of the public listings pages were stand-ins in that test. A test
+booking and Google reviews were not tested.
