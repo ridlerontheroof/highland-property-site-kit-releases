@@ -52,9 +52,15 @@ it("books once for one request key and reports success only for the same start t
   assert.equal(count("showing"), 1);
 });
 
+it("accepts the start time from showing.start_at", async () => {
+  showing = () => json({ showing: { start_at: TIME } });
+  assert.equal((await book("key-000009")).body.status, "booked");
+});
+
 for (const [name, answer] of [
   ["another time", () => json({ start_at: "2030-02-04T11:00:00-06:00" })],
   ["no time", () => json({})],
+  ["the time only under another name", () => json({ startAt: TIME })],
   ["a server error", () => new Response("down", { status: 503 })],
   ["no answer", () => Promise.reject(new Error("timed out"))],
 ] as const) {

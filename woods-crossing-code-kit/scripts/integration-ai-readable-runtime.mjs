@@ -35,7 +35,8 @@ try {
     assert.equal(header(live, "x-robots-tag"), "index, follow");
     assert.equal(header(live, "x-inventory-updated-at"), updatedAt);
     assert.equal(header(live, "x-inventory-apartments-omitted"), null);
-    assert.ok(text.includes(LIVE_HEADING) && text.includes(unit) && text.includes("$2,345 per month"));
+    assert.ok(text.includes(LIVE_HEADING) && text.includes(unit) && text.includes("$2,345* per month"));
+    assert.equal(text.split("*Prices checked on January 1, 2030").length, 2, `${file} has one price footnote`);
 
     payload = { updatedAt, units: [] };
     assert.ok(!(await (await get(file)).text()).includes(unit), "a rented apartment must leave the file at once");

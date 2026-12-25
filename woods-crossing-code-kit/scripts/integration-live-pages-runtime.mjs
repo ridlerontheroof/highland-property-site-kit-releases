@@ -24,6 +24,13 @@ const api = createServer((req, res) => {
 });
 await new Promise((done) => api.listen(4543, "127.0.0.1", done));
 
+const FOOTNOTE = '[data-testid="price-footnote"]';
+/** A page that shows the price has its asterisk and one footnote, dated by the list. */
+function assertPriced({ main, text }, path) {
+  assert.ok(text.includes("$2,345*"), `${path} marks the price`);
+  assert.deepEqual([...main.querySelectorAll(FOOTNOTE)].map((note) => note.textContent), ["*Prices checked on January 1, 2030"], path);
+}
+
 /** Each state gets its own server, because a server keeps a list for a few seconds. */
 async function withSite(state, check) {
   payload = state;
@@ -65,14 +72,18 @@ try {
     }
     const list = await open(get, paths.availableUnits), row = list.main.querySelector('[data-testid="unit-row-ACCEPTANCE-7F91"]');
     for (const fact of ["ACCEPTANCE-7F91", `${plan.beds} bed`, `${plan.baths} bath`, `${plan.sqft.toLocaleString("en-US")} sq ft`, "$2,345", "April 5, 2035", plan.name]) assert.ok(row.textContent.includes(fact), fact);
+    assertPriced(list, paths.availableUnits);
     assert.equal(row.querySelector("time").getAttribute("datetime"), "2035-04-05");
     assert.equal(row.querySelector('[data-testid="link-apply-ACCEPTANCE-7F91"]').getAttribute("href"), units[0].listingUrl);
     assert.match(list.main.querySelector('[data-testid="unit-row-ACCEPTANCE-BARE"]').textContent, /Ask us for the rent/);
     for (const path of [paths.floorPlans, planPath]) {
-      const { text } = await open(get, path);
+      const page = await open(get, path), { text } = page;
+      assertPriced(page, path);
       assert.ok(text.includes("ACCEPTANCE-7F91") && text.includes("$2,345") && !text.includes("ACCEPTANCE-BARE"), path);
     }
-    assert.match((await open(get, paths.fees)).text, /From \$2,345 per month/);
+    const fees = await open(get, paths.fees);
+    assert.match(fees.text, /From \$2,345\* per month/);
+    assertPriced(fees, paths.fees);
 
     const head = await get(paths.availableUnits, { method: "HEAD" });
     assert.equal(head.headers.get("x-inventory-updated-at"), updatedAt);

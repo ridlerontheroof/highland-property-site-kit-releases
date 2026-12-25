@@ -146,6 +146,10 @@ accessibility details.
   `pnpm book:test-tour -- --unit <name>` lists open times. Add
   `--time "YYYY/MM/DD HH:mm" --email <address> --phone <number> --confirm` to book.
   It books once; cancel the appointment in AppFolio afterwards.
+- **Each new property needs one owner-approved real test booking before launch.**
+  The site reads AppFolio's start time from `start_at` or `showing.start_at`, and
+  shows "being checked" when neither matches. Only a real booking confirms that
+  the property's AppFolio answers this way.
 
 ## Legal pages
 

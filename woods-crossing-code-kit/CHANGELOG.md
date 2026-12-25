@@ -50,6 +50,8 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
   listings with TEST in the title.
 - `scheduleTour.closedDates` and `scheduleTour.minimumNoticeHours` are new.
 - `pnpm book:test-tour` makes one real test booking and cannot run twice.
+- The start time is read from `start_at` or `showing.start_at`. Each new property
+  needs one owner-approved real test booking before launch to confirm it.
 
 ## 2.3.2 - 2026-12-23
 

@@ -100,3 +100,5 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 12. Test with `NODE_ENV=development` first (CSP is report-only). Preview and test runs never send email,
     alerts or AppFolio writes; to see the mail, point `MAIL_STANDIN_SMTP` at a mail catcher on this computer
 13. Set `NODE_ENV=production` and `CSP_ENFORCE=1` once `check:csp` passes cleanly
+14. Before launch, make one owner-approved real test booking (`pnpm book:test-tour`). It confirms that the
+    property's AppFolio returns the booked start time as `start_at` or `showing.start_at`
