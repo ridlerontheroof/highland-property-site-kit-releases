@@ -1,2 +1,3 @@
-# Build output. The release checks require a clean tree after building.
+# Installed and built files. The release checks require a clean tree afterwards.
+node_modules/
 web/dist/
