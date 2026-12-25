@@ -42,9 +42,12 @@ if (config.environmentManifestPath) {
     }
     if (config.kitVersion?.startsWith("kit-v2")) for (const [name,[artifact,classification]] of Object.entries(g5Roster)) {
       const matches=(manifest.entries||[]).filter(entry=>entry.name===name);
+      const optional=["SESSION_SECRET","VITE_API_URL","VITE_GA4_MEASUREMENT_ID","VITE_UTM_STORAGE_KEY"].includes(name);
+      if(optional&&matches.length===0)continue;
       if(matches.length!==1){errors.push(`G5 roster requires exactly one ${name} row`);continue}
       const entry=matches[0], terminal=classification==="account-secret-link"?"LINKED":"CONFIGURED";
-      if(entry.artifact!==artifact||entry.environment!=="production"||entry.classification!==classification||entry.required!==true)errors.push(`G5 ${name} has wrong artifact/environment/classification`);
+      if(entry.artifact!==artifact||entry.environment!=="production"||entry.classification!==classification||(!optional&&entry.required!==true))errors.push(`G5 ${name} has wrong artifact/environment/classification`);
+      if(optional&&entry.required!==true)continue;
       if(["prelaunch","golive"].includes(phase)&&(entry.approval!=="APPROVED"||entry.status!==terminal||!entry.approvedBy||!entry.approvedAt))errors.push(`G5 ${name} is not terminal`);
       if(["prelaunch","golive"].includes(phase)&&classification==="account-secret-link"&&(entry.accountSecretName!==name||entry.scopeVerified!==true))errors.push(`G5 ${name} account link scope is invalid`);
     }

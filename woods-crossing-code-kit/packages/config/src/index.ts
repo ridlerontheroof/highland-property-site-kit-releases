@@ -50,18 +50,24 @@ const G5_ROSTER = {
   VITE_UTM_STORAGE_KEY: ["web", "non-secret"],
 } as const;
 
+/** Listed so their use is recorded, but a site may run without them: a row is optional and need not be configured. */
+const OPTIONAL_ROWS = new Set(["SESSION_SECRET", "VITE_API_URL", "VITE_GA4_MEASUREMENT_ID", "VITE_UTM_STORAGE_KEY"]);
+
 export function validateKitV2EnvironmentManifest(manifest: any): void {
   if (!manifest || manifest.reviewStatus !== "APPROVED" || !manifest.reviewedBy || !manifest.reviewedAt) throw new Error("kit-v2 production requires approved G5 review metadata");
   const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
   const seen = new Set<string>();
   for (const [name, [artifact, classification]] of Object.entries(G5_ROSTER)) {
     const matches = entries.filter((entry: any) => entry.name === name);
+    const optional = OPTIONAL_ROWS.has(name);
+    if (optional && matches.length === 0) continue;
     if (matches.length !== 1) throw new Error(`G5 roster requires exactly one ${name} row`);
     const entry = matches[0];
     if (seen.has(name)) throw new Error(`duplicate G5 roster row: ${name}`);
     seen.add(name);
-    if (entry.artifact !== artifact || entry.environment !== "production" || entry.classification !== classification || entry.required !== true) throw new Error(`G5 ${name} has wrong artifact/environment/classification`);
+    if (entry.artifact !== artifact || entry.environment !== "production" || entry.classification !== classification || (!optional && entry.required !== true)) throw new Error(`G5 ${name} has wrong artifact/environment/classification`);
     const terminal = classification === "account-secret-link" ? "LINKED" : "CONFIGURED";
+    if (optional && entry.required !== true) continue;
     if (entry.approval !== "APPROVED" || entry.status !== terminal || !entry.approvedBy || !entry.approvedAt) throw new Error(`G5 ${name} is not approved/${terminal}`);
     if (classification === "account-secret-link" && (entry.accountSecretName !== name || entry.scopeVerified !== true)) throw new Error(`G5 ${name} account-secret link is not scope verified`);
   }

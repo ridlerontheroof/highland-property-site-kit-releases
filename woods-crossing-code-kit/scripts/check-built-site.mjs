@@ -10,7 +10,7 @@ import { sourceTestFileErrors, testFileErrors } from "../lib/release-guards/test
 import { visibleIdErrors } from "../lib/release-guards/visible-ids.mjs";
 import { keywordSplitErrors } from "../lib/seo/keyword-split.mjs";
 import { directTagErrors } from "../lib/tracking/index.mjs";
-import { accessibleNameErrors, pageMetadataErrors } from "../lib/page-guards/index.mjs";
+import { accessibleNameErrors, leftoverErrors, pageMetadataErrors } from "../lib/page-guards/index.mjs";
 import { loadSelected, publicDir, root } from "./lib-selected-property.mjs";
 
 const { config, allContent, content, today, siteFacts } = await loadSelected();
@@ -21,6 +21,12 @@ for (const entry of await readdir(publicDir, { withFileTypes: true, recursive: t
   if (!entry.isFile() || ![".html", ".js", ".md", ".txt", ".xml", ".json"].includes(extname(entry.name))) continue;
   const file = resolve(entry.parentPath, entry.name);
   files.push([`/${relative(publicDir, file)}`, await readFile(file, "utf8")]);
+}
+
+const styles = [];
+for (const entry of await readdir(publicDir, { withFileTypes: true, recursive: true })) {
+  const file = resolve(entry.parentPath, entry.name);
+  if (entry.isFile() && entry.name.endsWith(".css")) styles.push([`/${relative(publicDir, file)}`, await readFile(file, "utf8")]);
 }
 
 const live = new Set([...siteFacts.routes.map((route) => route.path), ...files.map(([name]) => name)]);
@@ -47,7 +53,7 @@ const errors = [
   ...keywordSplitErrors({ sisterProperties: config.seo.sisterProperties, pages }),
   ...structuredPriceErrors(pages),
   ...companyNameErrors({ pages, files, legalPaths: ["privacy", "terms", "accessibility"].flatMap((key) => siteFacts.paths[key] ?? []) }),
-  ...linkErrors, ...accessibleNameErrors(pages), ...(draft ? [] : [...emptyErrors, ...pageMetadataErrors(pages)]),
+  ...linkErrors, ...accessibleNameErrors(pages), ...(draft ? [] : [...emptyErrors, ...pageMetadataErrors(pages), ...leftoverErrors({ pages, files: files.filter(([name]) => /\.(?:md|txt|xml)$/.test(name)), styles })]),
 ];
 if (errors.length) throw new Error(`check:built-site failed (${errors.length}):\n- ${[...new Set(errors)].join("\n- ")}`);
 process.stdout.write(`built site checks passed: ${pages.length} pages, ${files.length} files\n`);

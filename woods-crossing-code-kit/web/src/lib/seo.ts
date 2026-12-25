@@ -1,5 +1,6 @@
 import { COMPANY_LEGAL_NAME, COMPANY_NAME } from "../../../lib/company/index.mjs";
 import { apartmentFromPath } from "../../../lib/live-pages.mjs";
+import { shareImagePath } from "../../../lib/seo/share-image.mjs";
 import { config, siteFacts, verifiedContent } from "../data/generated";
 import type { Article, ArticleCollection, Faq, FloorPlan, PageKey } from "../data/siteTypes";
 import { ARTICLE_HUBS } from "./articles";
@@ -144,8 +145,7 @@ export function buildSeo(path: string): SeoModel {
   return { title: `${page.title} ${seo.defaultTitleSuffix}`, description: page.description, canonical, jsonLd };
 }
 
-/** The picture shown when a page is shared: the chosen one, else the first gallery or floor plan image. */
-const sharePath = (config.seo as { shareImage?: string }).shareImage ?? verifiedContent.gallery[0]?.src ?? verifiedContent.floorPlans.find((plan) => plan.image)?.image;
+const sharePath = shareImagePath(config, verifiedContent);
 
 export function renderHeadTags({ title, description, canonical, jsonLd }: SeoModel) {
   const share = sharePath ? `\n<meta property="og:image" content="${esc(new URL(sharePath, `${ORIGIN}/`).href)}">` : "";

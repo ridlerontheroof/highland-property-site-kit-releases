@@ -7,6 +7,7 @@ import "./lib/validateEnv";
 import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
+import rateLimit from "express-rate-limit";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -51,6 +52,8 @@ function resolveAllowedOrigin(): string {
 
 const allowedOrigin = resolveAllowedOrigin();
 
+export const API_LIMIT_PER_MINUTE = 300;
+
 const app: Express = express();
 
 // Trust Replit's proxy chain. The platform adds multiple internal hops, so
@@ -76,7 +79,8 @@ app.use(
 );
 app.use(cors({ origin: allowedOrigin, methods: ["GET", "POST"] }));
 app.use(express.json({ limit: "16kb" }));
-app.use(express.urlencoded({ extended: true }));
-app.use("/api", router);
+app.use(express.urlencoded({ extended: false, limit: "16kb" }));
+// A ceiling for one address across the whole API. The routes that write have their own, lower limits.
+app.use("/api", rateLimit({ windowMs: 60_000, max: API_LIMIT_PER_MINUTE, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Please try again in a minute." } }), router);
 
 export default app;

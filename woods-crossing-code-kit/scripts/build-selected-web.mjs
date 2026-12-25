@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { buildAiReadableFiles, builtHtmlPath, readBuiltPages, siteOrigin, sourceDigest } from "../lib/ai-readable/generate.mjs";
 import { fillPage, livePagePaths } from "../lib/live-pages.mjs";
 import { SAMPLE_IMAGES } from "../lib/release-guards/test-files.mjs";
+import { SAMPLE_SHARE_IMAGE } from "../lib/seo/share-image.mjs";
 import { trackingScript, trackingSettings } from "../lib/tracking/index.mjs";
 import { buildInfoPath, loadSelected, publicDir, root } from "./lib-selected-property.mjs";
 
@@ -15,7 +16,7 @@ const { config, content, siteFacts, today } = await loadSelected();
 const run = (command, args, env) => execFileSync(command, args, { cwd: root, env, stdio: "inherit" });
 
 const { favicon, tokens } = config.brand;
-const usedImages = [...(favicon ? [favicon] : []), ...content.gallery.map((image) => image.src), ...content.floorPlans.flatMap((plan) => plan.image ?? [])];
+const usedImages = [...(favicon ? [favicon] : []), ...content.gallery.map((image) => image.src), ...content.floorPlans.flatMap((plan) => plan.image ?? []), ...(config.seo.shareImage?.startsWith("/") ? [config.seo.shareImage] : [])];
 for (const src of usedImages) {
   if (!src.startsWith("/") || src.includes("..")) throw new Error(`unsupported local image path: ${src}`);
   try { await readFile(resolve(root, `web/public${src}`)); } catch { throw new Error(`manifest-referenced local image is missing: ${src}`); }
@@ -31,7 +32,7 @@ for (const bundle of bundles) {
   if (bundle.status === "rejected") throw new Error(`web bundle failed:\n${bundle.reason.stdout}${bundle.reason.stderr}`);
   process.stdout.write(bundle.value.stdout);
 }
-for (const image of SAMPLE_IMAGES) if (!usedImages.includes(image)) await rm(resolve(publicDir, `.${image}`), { force: true });
+for (const image of [...SAMPLE_IMAGES, SAMPLE_SHARE_IMAGE]) if (!usedImages.includes(image)) await rm(resolve(publicDir, `.${image}`), { force: true });
 
 const { render } = await import(`${pathToFileURL(resolve(root, "web/dist/server/entry-server.js")).href}?v=${Date.now()}`);
 // Without its own icon, a site gets its initial on the brand color, so the browser never asks for a missing one.

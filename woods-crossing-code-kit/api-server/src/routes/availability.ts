@@ -6,6 +6,8 @@ import { failureCategory } from "../lib/availabilityBudget";
 import { carryUnreadMedia } from "../lib/mediaCarry";
 import { sendSeedStaleAlert } from "../lib/email";
 import bakedSeed from "../data/availabilitySeed.json";
+import rateLimit from "express-rate-limit";
+import { LIST_MAX_AGE_MS } from "../../../lib/inventory-limits.mjs";
 import { inventoryChanged, notifyAvailabilityChanged } from "../lib/indexnow";
 import { logger } from "../lib/logger";
 import { getAvailabilityFixture } from "../lib/availabilityFixture";
@@ -28,7 +30,7 @@ const router: IRouter = Router();
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 /** How long visitors may browse the last good list while refreshes fail. */
-export const BROWSING_GRACE_MS = 4 * 60 * 60 * 1000;
+export const BROWSING_GRACE_MS = LIST_MAX_AGE_MS;
 /** How long a visitor waits on a first fetch before being told to try again. */
 export const COLD_REQUEST_CAP_MS = 700;
 const OPEN_WAIT_MS = 3000;
@@ -290,7 +292,17 @@ async function withinCap(refresh: Promise<AvailabilityPayload>, ms = COLD_REQUES
   }
 }
 
-router.get("/apartments/:unit", async (req, res) => {
+/** One visitor cannot keep asking about apartments. */
+export const APARTMENT_LIMIT_PER_MINUTE = 60;
+const apartmentLimiter = rateLimit({
+  windowMs: 60_000,
+  max: APARTMENT_LIMIT_PER_MINUTE,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please try again in a minute." },
+});
+
+router.get("/apartments/:unit", apartmentLimiter, async (req, res) => {
   res.set("Cache-Control", "no-store");
   const name = String(req.params.unit);
   const result: ApartmentState = name.length <= 60 ? await apartmentState(name) : { state: "unknown" };

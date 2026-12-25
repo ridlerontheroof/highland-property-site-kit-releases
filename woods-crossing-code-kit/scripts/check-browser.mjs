@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { addMenuItems, footnoteCovered, heroLinkOnTop, menuProblems, sidewaysScroll, tallButtons } from "../lib/page-guards/browser.mjs";
 import { loadSelected, root } from "./lib-selected-property.mjs";
 
 const require = createRequire(import.meta.url);
@@ -100,32 +101,45 @@ try {
     const page = await open(width);
     for (const { path } of routes) {
       await page.goto(SITE + path, { waitUntil: "networkidle" });
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways at ${width}px`);
-      if (width === 390) {
-        const tall = await page.evaluate(() => [...document.querySelectorAll('button, [role="button"], a[class*="inline-flex"]')].filter((node) => node.getBoundingClientRect().height > 72).map((node) => node.textContent.trim()));
-        assert.deepEqual(tall, [], `${path} has a button over 72px tall on a phone`);
-      }
-      const footnote = page.getByTestId("price-footnote");
-      if (await footnote.count()) {
-        await footnote.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
-        assert.ok(await footnote.evaluate((node) => { const { left, top, width, height } = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(left + Math.min(width, 200) / 2, top + height / 2)); }), `${path}: the price footnote is covered at ${width}px`);
-      }
+      assert.equal(await sidewaysScroll(page), 0, `${path} scrolls sideways at ${width}px`);
+      if (width === 390) assert.deepEqual(await tallButtons(page), [], `${path} has a button over 72px tall on a phone`);
+      if (await page.getByTestId("price-footnote").count()) assert.ok(!(await footnoteCovered(page)), `${path}: the price footnote is covered at ${width}px`);
     }
     await page.close();
   }
+  // Failing cases: each check has to notice what it is there for.
+  const broken = await open(390);
+  await broken.goto(SITE + paths.availableUnits, { waitUntil: "networkidle" });
+  await broken.evaluate(() => { const wide = document.createElement("div"); wide.style.cssText = "width:900px;height:1px"; document.body.append(wide); });
+  assert.ok((await sidewaysScroll(broken)) > 0, "the sideways scroll check misses a wide element");
+  await broken.evaluate(() => { const button = document.createElement("button"); button.textContent = "Too tall"; button.style.height = "90px"; document.body.append(button); });
+  assert.deepEqual(await tallButtons(broken), ["Too tall"], "the button height check misses a tall button");
+  await broken.evaluate(() => { const cover = document.createElement("div"); cover.style.cssText = "position:fixed;inset:0;z-index:999;background:red"; document.body.append(cover); });
+  assert.ok(await footnoteCovered(broken), "the footnote check misses a covered footnote");
+  await broken.close();
+
   // The full menu still fits on one line with one more item in it.
   const wider = await open(1300);
   await wider.goto(SITE);
-  const extra = await wider.evaluate(() => {
-    const nav = document.querySelector('header nav[aria-label="Main"]'), link = nav.querySelector(":scope > a");
-    const added = link.cloneNode(true);
-    added.textContent = "Specials";
-    link.after(added);
-    const middles = [...nav.querySelectorAll(":scope > a")].map((item) => { const box = item.getBoundingClientRect(); return box.top + box.height / 2; });
-    return { rows: Math.max(...middles) - Math.min(...middles), overflow: document.documentElement.scrollWidth - innerWidth };
-  });
-  assert.ok(extra.rows < 2 && extra.overflow === 0, "the menu does not fit after an added item");
+  await addMenuItems(wider, ["Specials"]);
+  assert.deepEqual(await menuProblems(wider), [], "the menu does not fit after an added item");
+  await addMenuItems(wider, Array(8).fill("Another long menu item"));
+  assert.ok((await menuProblems(wider)).length, "the menu check misses a menu that no longer fits");
   await wider.close();
+
+  // The scroll curtain: the hero comes above the content only for something focused by keyboard (KP-53).
+  const curtain = await open(1300);
+  await curtain.goto(SITE, { waitUntil: "networkidle" });
+  await curtain.evaluate(() => document.querySelector("main section").classList.add("curtain"));
+  const covered = async () => { await curtain.evaluate(() => scrollTo({ top: innerHeight * 0.9, behavior: "instant" })); return !(await heroLinkOnTop(curtain)); };
+  assert.ok(await covered(), "without focus the content slides over the hero");
+  await curtain.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await curtain.keyboard.press("Tab");
+  for (let tabs = 0; tabs < 40 && !(await curtain.evaluate(() => document.activeElement?.dataset.testid === "link-view-availability")); tabs += 1) await curtain.keyboard.press("Tab");
+  assert.ok(!(await covered()), "a link focused by keyboard stays hidden behind the content");
+  await curtain.evaluate(() => { const style = document.createElement("style"); style.textContent = ".curtain:has(:focus-visible){z-index:auto!important}"; document.head.append(style); });
+  assert.ok(await covered(), "the curtain check misses a hero that stays covered");
+  await curtain.close();
 
   const page = await open(1280);
   await page.goto(SITE + paths.privacy, { waitUntil: "networkidle" });

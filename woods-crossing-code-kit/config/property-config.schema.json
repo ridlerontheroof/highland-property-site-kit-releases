@@ -60,7 +60,7 @@
       }
     },
     "appfolio": { "type": "object", "required": ["database", "propertyName", "leadSourceDefault"], "additionalProperties": true },
-    "seo": { "type": "object", "required": ["defaultTitleSuffix", "defaultDescription", "ogSiteName"], "additionalProperties": true },
+    "seo": { "type": "object", "required": ["defaultTitleSuffix", "defaultDescription", "ogSiteName"], "additionalProperties": true, "properties": { "shareImage": { "description": "Picture shown when a page is shared: a JPEG or PNG, not an SVG. Without it the first gallery or floor plan image is used.", "type": "string", "pattern": "^(?:/|https://)" } } },
     "analytics": { "type": "object", "required": ["ga4MeasurementId", "utmStorageKey"], "additionalProperties": true, "properties": { "gtmContainerId": { "description": "Required to launch.", "type": "string" }, "privacyWordingApproved": { "description": "Nothing is measured until this is true.", "type": "boolean" }, "idRegistryPath": { "description": "Private file with the Google IDs of every property, relative to this config.", "type": "string" } } },
     "email": { "type": "object", "required": ["leasingInbox", "alertInbox", "senderAddress"], "additionalProperties": true },
     "secrets": {

@@ -17,7 +17,7 @@
   },
   "migration": {
     "from": "kit-v2.3.2",
-    "note": "Set kitVersion to kit-v2.4.0 in the property config and environment manifest. No new secret is required. The API now creates the tables in packages/db/migrations/0002_delivery_and_booking.sql when it starts, so its database user must be allowed to create tables, or apply that file by hand. Email, alerts and AppFolio writes now happen only on a published, non-preview site (REPLIT_DEPLOYMENT=1 and NODE_ENV=production); after publishing, confirm that /api/healthz answers \"mail\": \"live\". The publish check now fails when a mail setting is missing. A saved availability list older than 4 hours is no longer used. POST /api/showings/contact was removed. Before a launch, add source and approvedBy to every fee, and change any page address that states a year, price or offer. Change the production run command to node web/server/index.mjs. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "note": "Set kitVersion to kit-v2.4.0 in the property config and environment manifest. No new secret is required. The API now creates the tables in packages/db/migrations/0002_delivery_and_booking.sql when it starts, so its database user must be allowed to create tables, or apply that file by hand. Email, alerts and AppFolio writes now happen only on a published, non-preview site (REPLIT_DEPLOYMENT=1 and NODE_ENV=production); after publishing, confirm that /api/healthz answers \"mail\": \"live\". The publish check now fails when a mail setting is missing. A saved availability list older than 4 hours is no longer used. POST /api/showings/contact was removed. Before a launch, add source and approvedBy to every fee, and change any page address that states a year, price or offer. Change the production run command to node web/server/index.mjs. Set seo.shareImage to a JPEG or PNG if the first gallery or floor plan image is an SVG. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -30,7 +30,7 @@
     ],
     "evidence": "Candidate, not released. Unit and route tests cover the company names, starting and interim prices, the structured-data price guard, preview and test runs, mail settings, lead delivery, booking safety, the four hour list limit, apartment redirects and the owner-only fee bypass, each guard with a failing case. The required commands must pass on the candidate commit before any tag."
   },
-  "implementationDigest": "e2924673f60c6fb660e561660b00a0d81c0f592a37b2ef4d50c383489c520090",
+  "implementationDigest": "3b833487bd26455127c8e7c19958bf4401463d36da727dcce8082c2380c5d31d",
   "publication": {
     "status": "candidate",
     "approval": "Joe Ridler approved building this release on 2026-12-25. The tag and the push need his separate approval.",

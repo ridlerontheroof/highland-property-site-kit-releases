@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { checkingProblems, keptProblems, preselectProblems, stepProblems, tourOrderProblems, waitingTextProblems } from "../lib/page-guards/browser.mjs";
 import { BEING_CHECKED } from "../lib/tour-booking.mjs";
 import { loadSelected, root } from "./lib-selected-property.mjs";
 
@@ -45,8 +46,7 @@ async function open(width, path, { book = { status: "booked" }, rented = false }
 
 const DETAILS = { firstName: "Ada", lastName: "Tester", email: "ada@example.invalid", phone: "5550100100" };
 const fill = async (page) => { for (const [name, value] of Object.entries(DETAILS)) await page.getByTestId(`input-${name}`).fill(value); };
-const kept = async (page) => { for (const [name, value] of Object.entries(DETAILS)) assert.equal(await page.getByTestId(`input-${name}`).inputValue(), value, `${name} is kept`); };
-const disabled = (page, selector) => page.locator(selector).isDisabled();
+const kept = async (page) => assert.deepEqual(await keptProblems(page, DETAILS), []);
 async function pick(page, choice) {
   await page.selectOption("#tour-unit", choice);
   await page.selectOption("#tour-date", "2030/02/04");
@@ -63,22 +63,21 @@ try {
     // Step order: apartment, then day, then time; booking only with a time.
     units = [unit("101"), unit("102")];
     let { page, sent } = await open(width, paths.scheduleTour);
-    assert.equal(await page.inputValue("#tour-unit"), "", "with several choices none is preselected");
-    assert.ok(await disabled(page, "#tour-date") && await disabled(page, "#tour-time") && await disabled(page, SUBMIT));
-    const order = await page.evaluate(() => ["#tour-unit", "#tour-date", "#tour-time", '[data-testid="input-firstName"]'].map((selector) => document.querySelector(selector).getBoundingClientRect()).map(({ top, left }) => top * 10000 + left));
-    assert.deepEqual(order, [...order].sort((a, b) => a - b), "apartment, day, time, then details");
+    assert.deepEqual(await preselectProblems(page, ""), [], "with several choices none is preselected");
+    assert.deepEqual(await stepProblems(page, []), []);
+    assert.deepEqual(await tourOrderProblems(page), []);
     await fill(page);
     await page.selectOption("#tour-unit", "101");
     await page.locator("#tour-date:not([disabled])").waitFor();
-    assert.ok(await disabled(page, "#tour-time") && await disabled(page, SUBMIT));
+    assert.deepEqual(await stepProblems(page, ["day"]), []);
     await page.selectOption("#tour-date", "2030/02/04");
-    assert.ok(!(await disabled(page, "#tour-time")) && await disabled(page, SUBMIT));
+    assert.deepEqual(await stepProblems(page, ["day", "time"]), []);
     await page.selectOption("#tour-time", "2030/02/04 10:00");
-    assert.ok(!(await disabled(page, SUBMIT)));
+    assert.deepEqual(await stepProblems(page, ["day", "time", "book"]), []);
     await kept(page);
     await page.selectOption("#tour-unit", "102");
     await kept(page);
-    assert.ok(await disabled(page, SUBMIT), "another apartment needs its own time");
+    assert.ok(await page.locator(SUBMIT).isDisabled(), "another apartment needs its own time");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `no sideways scroll at ${width}px`);
     await pick(page, "101");
     await shot(page, `tour-${width}`);
@@ -104,8 +103,7 @@ try {
     await pick(page, "101");
     await page.click(SUBMIT);
     await page.getByText(BEING_CHECKED).waitFor();
-    assert.equal(await page.getByRole("button", { name: /Book Another|Send Another/ }).count(), 0, "no link to book again");
-    assert.equal(await page.getByText("Your tour is booked").count(), 0);
+    assert.deepEqual(await checkingProblems(page), []);
     await shot(page, `tour-checking-${width}`);
     await page.close();
 
@@ -129,22 +127,36 @@ try {
     units = hasTourUnit ? [] : [unit("101")];
     ({ page } = await open(width, paths.scheduleTour));
     await page.locator("#tour-date:not([disabled])").waitFor();
-    assert.equal(await page.inputValue("#tour-unit"), hasTourUnit ? "TOUR" : "101");
+    assert.deepEqual(await preselectProblems(page, hasTourUnit ? "TOUR" : "101"), []);
     await page.close();
 
     // The fee page: the waiting text shows only while there is no price.
-    const waiting = /None listed right now\.|See live rents on the floor plan page\./;
     for (const [listed, priced] of [[[], false], [[unit("101")], true]]) {
       units = listed;
       await new Promise((done) => setTimeout(done, 10_500)); // the server keeps a list for ten seconds
       ({ page } = await open(width, paths.fees));
       const row = await page.locator("main section").first().locator("li").first().textContent();
-      assert.equal(waiting.test(row), !priced, `waiting text with ${listed.length} listed: ${row}`);
-      assert.equal(row.includes("From $1,500*"), priced);
+      assert.deepEqual(waitingTextProblems(row, priced), [], `waiting text with ${listed.length} listed: ${row}`);
+      assert.ok(waitingTextProblems(row, !priced).length, "the waiting text check misses the wrong state");
       if (priced) await shot(page, `fees-${width}`);
       await page.close();
     }
   }
+  // Failing cases: break the finished page and see that each check notices.
+  units = [unit("101"), unit("102")];
+  const { page } = await open(390, paths.scheduleTour);
+  await fill(page);
+  await page.getByTestId("input-firstName").fill("Changed");
+  assert.deepEqual(await keptProblems(page, DETAILS), ["firstName was not kept"]);
+  assert.ok((await preselectProblems(page, "101")).length, "the preselect check misses an empty choice");
+  await page.evaluate(() => { document.querySelector("#tour-date").disabled = false; });
+  assert.deepEqual(await stepProblems(page, []), ["day should be disabled"]);
+  await page.evaluate(() => { const name = document.querySelector('[data-testid="input-firstName"]'); document.querySelector("form").prepend(name); });
+  assert.ok((await tourOrderProblems(page)).length, "the order check misses details before the apartment");
+  await page.evaluate(() => { const button = document.createElement("button"); button.textContent = "Book Another Tour"; document.body.append(button, "Your tour is booked"); });
+  assert.equal((await checkingProblems(page)).length, 2, "the wording check misses a second booking offer");
+  await page.close();
+
   assert.deepEqual(problems, [], "browser errors");
   process.stdout.write(`tour page browser checks passed at 390 and 1300 px (${hasTourUnit ? "with" : "without"} a tour unit)\n`);
 } finally {

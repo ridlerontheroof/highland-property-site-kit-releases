@@ -109,6 +109,11 @@ try {
       assert.equal(moved.headers.get("location"), address, file);
     }
 
+    const asked = [];
+    for (let index = 0; index < 31; index += 1) asked.push((await get(`${paths.availableUnits}/ACCEPTANCE-7F91`, { headers: { "x-forwarded-for": "203.0.113.5" } })).status);
+    assert.deepEqual([asked[0], asked[29], asked[30]], [200, 200, 429], "one visitor is limited");
+    assert.equal((await get(`${paths.availableUnits}/ACCEPTANCE-7F91`, { headers: { "x-forwarded-for": "203.0.113.6" } })).status, 200);
+
     const head = await get(paths.availableUnits, { method: "HEAD" });
     assert.equal(head.headers.get("x-inventory-updated-at"), updatedAt);
     const markdown = await get(paths.availableUnits, { headers: { accept: "text/markdown" } });

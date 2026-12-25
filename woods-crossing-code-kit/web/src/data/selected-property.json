@@ -54,7 +54,8 @@
     "seo": {
       "defaultTitleSuffix": "| Example Property",
       "defaultDescription": "Official information for Example Property.",
-      "ogSiteName": "Example Property"
+      "ogSiteName": "Example Property",
+      "shareImage": "/images/example-share.png"
     },
     "analytics": {
       "ga4MeasurementId": "G-FXTRKT7Q2W",

@@ -1,3 +1,4 @@
+import { listTooOld } from "../lib/inventory-limits.mjs";
 const id = process.argv[2];
 const base = process.env.SITE_URL?.replace(/\/$/, "");
 if (!base) throw new Error("SITE_URL is required");
@@ -17,8 +18,7 @@ if (id === "leads.bot-guard") {
   const response = await fetch(`${api}/api/availability`, { signal: AbortSignal.timeout(20000) });
   const { units, updatedAt } = response.ok ? await response.json() : {};
   if (!response.ok) throw new Error(`availability returned ${response.status}`);
-  const age = Date.now() - Date.parse(updatedAt);
-  if (!Array.isArray(units) || !(age < 2 * 60 * 60 * 1000)) throw new Error("the availability list is missing or more than 2 hours old");
+  if (!Array.isArray(units) || listTooOld(updatedAt)) throw new Error("the availability list is missing or 4 hours old or more");
 } else {
   throw new Error(`No dedicated online contract: ${id}`);
 }

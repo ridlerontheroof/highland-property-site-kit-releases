@@ -6,8 +6,8 @@ import { testDatabase } from "../test/db";
 import { client } from "../test/http";
 
 process.env.DATABASE_URL = "postgres://fixture.invalid/fixture";
-const { default: app } = await import("../app");
-const { apartmentState, BROWSING_GRACE_MS, getAvailabilitySnapshot, resetAvailabilityCacheForTests } = await import("./availability");
+const { default: app, API_LIMIT_PER_MINUTE } = await import("../app");
+const { APARTMENT_LIMIT_PER_MINUTE, apartmentState, BROWSING_GRACE_MS, getAvailabilitySnapshot, resetAvailabilityCacheForTests } = await import("./availability");
 const server = app.listen(0, "127.0.0.1");
 const call = client(server);
 after(() => server.close());
@@ -108,4 +108,21 @@ it("the published site holds back a listing until its page has been read", async
   resetAvailabilityCacheForTests();
   mockAppFolio({ detail: () => new Response("down", { status: 503 }) });
   assert.equal((await call("/api/availability")).status, 503, "all waiting is not the same as nothing to rent");
+});
+
+it("guard: one visitor cannot keep asking about apartments, or about anything", async () => {
+  mockAppFolio();
+  const from = (address: string) => ({ "x-forwarded-for": address });
+  const ask = (path: string, address: string) => call(path, undefined, from(address));
+  for (let index = 0; index < APARTMENT_LIMIT_PER_MINUTE; index += 1) assert.equal((await ask("/api/apartments/101", "203.0.113.7")).status, 200);
+  assert.equal((await ask("/api/apartments/101", "203.0.113.7")).status, 429);
+  assert.equal((await ask("/api/apartments/101", "203.0.113.8")).status, 200, "another visitor is not affected");
+  for (let index = 0; index < API_LIMIT_PER_MINUTE; index += 1) await ask("/api/nothing", "203.0.113.9");
+  assert.equal((await ask("/api/nothing", "203.0.113.9")).status, 429);
+});
+
+it("guard: an oversized request body is refused", async () => {
+  const post = (body: string, type: string) => call("/api/leads", body, { "content-type": type, "x-forwarded-for": "203.0.113.10" });
+  assert.equal((await post(JSON.stringify({ message: "x".repeat(20_000) }), "application/json")).status, 413);
+  assert.equal((await post(`message=${"x".repeat(20_000)}`, "application/x-www-form-urlencoded")).status, 413);
 });

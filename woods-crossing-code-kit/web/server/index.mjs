@@ -28,6 +28,7 @@ import {
 import { createLlmsHandler, resolveAlias } from './ai-readable.mjs';
 import { createApartmentPages, createApartmentSource, createInventorySource, createLivePages, loadRenderer, resolveApiOrigin } from './live-pages.mjs';
 import { apartmentFromPath } from '../../lib/live-pages.mjs';
+import { createRateLimit } from '../../lib/rate-limit.mjs';
 import { addReviewsCsp } from '../../lib/google-reviews/index.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -307,6 +308,8 @@ function serveFile(req, res, filePath, status = 200, urlPathForCache = null) {
 }
 
 const app = express();
+// One visitor cannot make this server ask about apartments without end.
+const allowApartment = createRateLimit({ max: 30 });
 app.disable('x-powered-by');
 app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
 
@@ -441,6 +444,11 @@ app.use((req, res, next) => {
   // One apartment: shown when listed, moved for now when not, 404 when there is no such number.
   const apartment = apartmentFromPath(urlPath, buildInfo.unitsPath);
   if (apartment) {
+    if (!allowApartment(req.ip)) {
+      res.set('Retry-After', '60');
+      res.set('Cache-Control', 'no-store');
+      return res.status(429).type('text/plain').send('Too many requests. Please try again in a minute.');
+    }
     return apartmentPages(res, urlPath, apartment, () => serveFile(req, res, notFoundPage, 404)).catch(next);
   }
 

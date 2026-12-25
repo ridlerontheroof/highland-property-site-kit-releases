@@ -53,8 +53,10 @@ export function createLivePages({ publicDir, buildInfo, render, readInventory })
 }
 
 /** Asks the API about one apartment, which reads AppFolio again for it. */
-export function createApartmentSource({ apiOrigin, fetchImpl = fetch, timeoutMs = 5000 }) {
-  return async function readApartment(name) {
+export function createApartmentSource({ apiOrigin, fetchImpl = fetch, timeoutMs = 5000, now = Date.now, keepMs = 10_000 }) {
+  // The API sees every page request as this one server, so answers are kept for a few seconds.
+  const kept = new Map();
+  const read = async (name) => {
     try {
       const response = await fetchImpl(new URL(`api/apartments/${encodeURIComponent(name)}`, apiOrigin.replace(/\/?$/, '/')), { signal: AbortSignal.timeout(timeoutMs) });
       const state = await response.json();
@@ -62,6 +64,14 @@ export function createApartmentSource({ apiOrigin, fetchImpl = fetch, timeoutMs 
     } catch {
       return { state: 'unavailable' };
     }
+  };
+  return function readApartment(name) {
+    const saved = kept.get(name);
+    if (saved && now() - saved.at < keepMs) return saved.answer;
+    if (kept.size >= 500) kept.delete(kept.keys().next().value);
+    const answer = read(name);
+    kept.set(name, { answer, at: now() });
+    return answer;
   };
 }
 

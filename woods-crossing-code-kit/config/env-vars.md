@@ -55,10 +55,10 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 
 | Variable | Secret? | Required | Config field | Description |
 |---|---|---|---|---|
-| `VITE_API_URL` | No | Yes | — | API server origin for browser fetches, e.g. `https://api.example-property.invalid/api` |
-| `VITE_UTM_STORAGE_KEY` | No | **Yes** | `analytics.utmStorageKey` | sessionStorage key for UTM capture, e.g. `example_property_utm_params`. Also drives the visit-source key (`example-property-visit-source`). |
+| `VITE_API_URL` | No | No | — | API server origin for browser fetches, e.g. `https://api.example-property.invalid/api` |
+| `VITE_UTM_STORAGE_KEY` | No | No | `analytics.utmStorageKey` | sessionStorage key for UTM capture, e.g. `example_property_utm_params`. Also drives the visit-source key (`example-property-visit-source`). |
 | `VITE_GTM_CONTAINER_ID` | No | **Yes** | `analytics.gtmContainerId` | The property's own GTM container, e.g. `GTM-XXXXXXX`. Must match the property config. GTM is the only way the site loads Google tags. |
-| `VITE_GA4_MEASUREMENT_ID` | No | **Yes** | `analytics.ga4MeasurementId` | The property's own GA4 Measurement ID, e.g. `G-XXXXXXXXXX`. Must match the property config. |
+| `VITE_GA4_MEASUREMENT_ID` | No | No | `analytics.ga4MeasurementId` | The property's own GA4 Measurement ID, e.g. `G-XXXXXXXXXX`. Must match the property config. |
 | `VITE_SIGHTMAP_ID` | No | No | — | Engrain SightMap property ID (if using) |
 | `PORT` | No | Yes | — | Web server port (Replit injects this automatically) |
 
@@ -95,7 +95,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 7. Set `ALLOWED_ORIGIN` to match the web artifact's deployed domain (usually same as `SITE_URL`)
 8. Set `GMAIL_SMTP_USER`, `LEASING_INBOX_EMAIL`, and `SEED_ALERT_EMAIL`
 9. Generate an IndexNow key, host `<key>.txt`, set `INDEXNOW_KEY`
-10. Set `VITE_API_URL`, `VITE_GTM_CONTAINER_ID`, `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` in both artifacts
+10. Set `VITE_GTM_CONTAINER_ID` in both artifacts. `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` are optional; the build takes them from the property config.
 11. Fill in `web/server/csp-property.mjs` (run `check:csp` → paste the listed hashes)
 12. Test with `NODE_ENV=development` first (CSP is report-only). Preview and test runs never send email,
     alerts or AppFolio writes; to see the mail, point `MAIL_STANDIN_SMTP` at a mail catcher on this computer
@@ -103,3 +103,6 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 14. Record each fee's `source` and `approvedBy` in the content file.
 15. Before launch, make one owner-approved real test booking (`pnpm book:test-tour`). It confirms that the
     property's AppFolio returns the booked start time as `start_at` or `showing.start_at`
+16. Run `pnpm audit`. Fix what a minor or patch update fixes, and record what is left before publishing.
+    Known on 2026-12-25: `parse5` through `jsdom` (high), fixed only by a major upgrade; it reads the
+    site's own built pages during checks, never a visitor's input.

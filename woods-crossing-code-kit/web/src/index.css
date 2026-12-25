@@ -185,6 +185,8 @@
 @media (prefers-reduced-motion: no-preference) and (min-height: 660px) {
   .curtain { position: sticky; top: 0; min-height: 100svh; }
   .curtain ~ * { position: relative; z-index: 1; }
+  /* Something focused by keyboard in the hero is never left hidden behind what slid over it. */
+  .curtain:has(:focus-visible) { z-index: 2; }
 }
 .skeleton { border-radius: var(--radius-sm); background: hsl(var(--muted)); }
 .button-progress { position: relative; overflow: hidden; }

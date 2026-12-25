@@ -150,6 +150,7 @@ accessibility details.
   listing, add `interimPrices` to the content file:
   `{ "checkedOn": "YYYY-MM-DD", "expiresOn": "YYYY-MM-DD", "plans": { "<floor plan id>": 1500 } }`.
 - When AppFolio cannot be read, the last good list is shown for up to 4 hours.
+- A launch needs a share image that is not an SVG: set `seo.shareImage`.
 - Email, alerts and AppFolio writes happen only on the published site. After
   publishing, `/api/healthz` should answer `"mail": "live"` and
   `"leadDelivery": { "status": "ok" }`.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.4.0 - candidate, not released
+## 2.4.0 - 2026-12-25
 
 Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
 
@@ -27,7 +27,8 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
 
 - When AppFolio fails, the last good list is shown for up to 4 hours (it was 2
   hours, and a saved list was accepted for 48). After that the site says the list
-  cannot be shown. A successful empty answer still clears the list at once.
+  cannot be shown. A successful empty answer still clears the list at once. The
+  online health check uses the same 4 hours (it used 2).
 - Each listed apartment has its own page under the available apartments address,
   and AppFolio is read again when it is opened. A real apartment that is not
   listed redirects for now (302) to the available apartments, or to the floor
@@ -87,12 +88,35 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
 - Production servers start with Node directly: `node web/server/index.mjs`, and
   `node --import tsx src/runtime.ts` in `api-server`.
 - `SESSION_SECRET`, `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID` and
-  `VITE_UTM_STORAGE_KEY` no longer stop the API from starting; it never read them.
+  `VITE_UTM_STORAGE_KEY` are no longer required, by the API at startup or by the
+  environment manifest.
 - Compressed copies of page, script and style files are now made, as the last
   build step. Text, Markdown and XML files are left uncompressed.
 - Fixed: the available apartments page scrolled sideways on a phone.
 - `pnpm check:browser` also checks sideways scroll, button height, the price
-  footnote and the menu.
+  footnote, the menu and the scroll curtain, each with a failing case.
+- A launch is refused when the share image is an SVG. Set `seo.shareImage` to a
+  JPEG or PNG where the first gallery or floor plan image is an SVG.
+- The build fails on a leftover placeholder or draft class, style or marker.
+- With the scroll curtain on, something focused by keyboard in the first section
+  comes above the content that slid over it.
+
+### Limits, snapshot and dependencies
+
+- The API takes at most 300 requests a minute from one address, 60 of them for
+  single apartments, and refuses bodies over 16 KB. The web server answers one
+  visitor at most 30 apartment pages a minute. The kit has no API proxy, so there
+  is no proxy to stream responses through.
+- The availability snapshot script works again:
+  `pnpm --filter @highland/property-web run fetch:availability-snapshot`, with
+  `SITE_URL` set. It writes one at a time and its messages carry no address or list.
+- `tsx` 4.23.16 and `esbuild` 0.28 close one low advisory. One high advisory is
+  left: `parse5` through `jsdom`, used by build checks and tests, needs a major
+  upgrade.
+
+### Not included
+
+- Signed data packages. The kit has none, so there is nothing to guard yet.
 
 ## 2.3.2 - 2026-12-23
 
