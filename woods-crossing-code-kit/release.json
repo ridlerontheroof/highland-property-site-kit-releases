@@ -30,7 +30,7 @@
     ],
     "evidence": "Candidate, not released. Unit and route tests cover the company names, starting and interim prices, the structured-data price guard, preview and test runs, mail settings, lead delivery, booking safety, the four hour list limit, apartment redirects and the owner-only fee bypass, each guard with a failing case. The required commands must pass on the candidate commit before any tag."
   },
-  "implementationDigest": "992c9014486091546b9b8be95a87ebc384a70957db9ca68b2dba7ed1c7033f8f",
+  "implementationDigest": "e2924673f60c6fb660e561660b00a0d81c0f592a37b2ef4d50c383489c520090",
   "publication": {
     "status": "candidate",
     "approval": "Joe Ridler approved building this release on 2026-12-25. The tag and the push need his separate approval.",

@@ -88,7 +88,8 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
   `node --import tsx src/runtime.ts` in `api-server`.
 - `SESSION_SECRET`, `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID` and
   `VITE_UTM_STORAGE_KEY` no longer stop the API from starting; it never read them.
-- Compressed copies of the files are now made, as the last build step.
+- Compressed copies of page, script and style files are now made, as the last
+  build step. Text, Markdown and XML files are left uncompressed.
 - Fixed: the available apartments page scrolled sideways on a phone.
 - `pnpm check:browser` also checks sideways scroll, button height, the price
   footnote and the menu.
