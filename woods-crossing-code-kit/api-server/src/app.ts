@@ -8,6 +8,7 @@ import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import rateLimit from "express-rate-limit";
+import { fromWebServer, WEB_SERVER_HEADER } from "../../lib/web-server-key.mjs";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -81,6 +82,6 @@ app.use(cors({ origin: allowedOrigin, methods: ["GET", "POST"] }));
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: false, limit: "16kb" }));
 // A ceiling for one address across the whole API. The routes that write have their own, lower limits.
-app.use("/api", rateLimit({ windowMs: 60_000, max: API_LIMIT_PER_MINUTE, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Please try again in a minute." } }), router);
+app.use("/api", rateLimit({ windowMs: 60_000, max: API_LIMIT_PER_MINUTE, skip: (req) => req.method === "GET" && fromWebServer(req.headers[WEB_SERVER_HEADER]), standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Please try again in a minute." } }), router);
 
 export default app;

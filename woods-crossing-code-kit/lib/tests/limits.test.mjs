@@ -6,6 +6,7 @@ import test from "node:test";
 import { createApartmentSource } from "../../web/server/live-pages.mjs";
 import { LIST_MAX_AGE_MS, listTooOld } from "../inventory-limits.mjs";
 import { createRateLimit } from "../rate-limit.mjs";
+import { fromWebServer, webServerHeaders } from "../web-server-key.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const HOUR = 60 * 60 * 1000;
@@ -48,4 +49,11 @@ test("the web server asks the API once for the same apartment within a few secon
   assert.equal(calls, 1);
   now = 10_000;
   assert.equal((await read("1")).state, "not-listed");
+});
+
+test("guard: a short or missing key marks nothing", () => {
+  assert.equal(fromWebServer("short", "short"), false);
+  assert.equal(fromWebServer(undefined, undefined), false);
+  assert.deepEqual(webServerHeaders("short"), {});
+  assert.equal(fromWebServer("a".repeat(32), "a".repeat(32)), true);
 });

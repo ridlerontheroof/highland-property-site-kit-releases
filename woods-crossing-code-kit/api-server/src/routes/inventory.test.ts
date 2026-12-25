@@ -126,3 +126,14 @@ it("guard: an oversized request body is refused", async () => {
   assert.equal((await post(JSON.stringify({ message: "x".repeat(20_000) }), "application/json")).status, 413);
   assert.equal((await post(`message=${"x".repeat(20_000)}`, "application/x-www-form-urlencoded")).status, 413);
 });
+
+it("guard: only the right key marks the web server's calls", async () => {
+  mockAppFolio();
+  process.env.WEB_SERVER_KEY = "k".repeat(40);
+  const ask = (key: string) => call("/api/apartments/101", undefined, { "x-forwarded-for": "203.0.113.20", "x-web-server-key": key });
+  for (let index = 0; index <= APARTMENT_LIMIT_PER_MINUTE; index += 1) assert.equal((await ask("k".repeat(40))).status, 200);
+  for (let index = 0; index < APARTMENT_LIMIT_PER_MINUTE; index += 1) await ask("wrong");
+  assert.equal((await ask("x".repeat(40))).status, 429);
+  delete process.env.WEB_SERVER_KEY;
+  assert.equal((await ask("")).status, 429);
+});

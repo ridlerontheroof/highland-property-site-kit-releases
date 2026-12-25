@@ -10,6 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fetchInventory } from '../../lib/ai-readable/live.mjs';
 import { apartmentAnswer, refillPage } from '../../lib/live-pages.mjs';
+import { webServerHeaders } from '../../lib/web-server-key.mjs';
 
 /** VITE_API_URL can be a full address or, behind a proxy, just "/". */
 export function resolveApiOrigin(buildInfo) {
@@ -58,7 +59,7 @@ export function createApartmentSource({ apiOrigin, fetchImpl = fetch, timeoutMs 
   const kept = new Map();
   const read = async (name) => {
     try {
-      const response = await fetchImpl(new URL(`api/apartments/${encodeURIComponent(name)}`, apiOrigin.replace(/\/?$/, '/')), { signal: AbortSignal.timeout(timeoutMs) });
+      const response = await fetchImpl(new URL(`api/apartments/${encodeURIComponent(name)}`, apiOrigin.replace(/\/?$/, '/')), { headers: webServerHeaders(), signal: AbortSignal.timeout(timeoutMs) });
       const state = await response.json();
       return ['listed', 'not-listed', 'unknown'].includes(state?.state) ? state : { state: 'unavailable' };
     } catch {

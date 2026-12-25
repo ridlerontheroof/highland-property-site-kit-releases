@@ -107,7 +107,9 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
 
 - The API takes at most 300 requests a minute from one address, 60 of them for
   single apartments, and refuses bodies over 16 KB. The web server answers one
-  visitor at most 30 apartment pages a minute. The kit has no API proxy, so there
+  visitor at most 30 apartment pages a minute. Set the secret `WEB_SERVER_KEY` to
+  the same value on both servers; without it the API counts every apartment page
+  visit as one visitor, the web server. The kit has no API proxy, so there
   is no proxy to stream responses through.
 - The availability snapshot script works again:
   `pnpm --filter @highland/property-web run fetch:availability-snapshot`, with

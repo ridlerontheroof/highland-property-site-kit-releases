@@ -7,6 +7,7 @@ import { carryUnreadMedia } from "../lib/mediaCarry";
 import { sendSeedStaleAlert } from "../lib/email";
 import bakedSeed from "../data/availabilitySeed.json";
 import rateLimit from "express-rate-limit";
+import { fromWebServer, WEB_SERVER_HEADER } from "../../../lib/web-server-key.mjs";
 import { LIST_MAX_AGE_MS } from "../../../lib/inventory-limits.mjs";
 import { inventoryChanged, notifyAvailabilityChanged } from "../lib/indexnow";
 import { logger } from "../lib/logger";
@@ -300,6 +301,7 @@ const apartmentLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again in a minute." },
+  skip: (req) => fromWebServer(req.headers[WEB_SERVER_HEADER]),
 });
 
 router.get("/apartments/:unit", apartmentLimiter, async (req, res) => {

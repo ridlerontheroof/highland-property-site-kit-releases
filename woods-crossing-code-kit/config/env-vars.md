@@ -28,6 +28,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 | `SEED_ALERT_EMAIL` | No | Yes | `email.alertInbox` | Operational alerts recipient (can redeploy) |
 | `GSC_SITE_URL` | No | No | *(derived)* | Override for the Search Console property string (default: derived as `sc-domain:<apex>` from SITE_URL) |
 | `SESSION_SECRET` | ✅ | No | `secrets.required` | Express session secret |
+| `WEB_SERVER_KEY` | ✅ | No | *(deployment)* | Same value on the web and API servers, 32 characters or more, so apartment page visits are limited per visitor |
 | `VITE_API_URL` | No | No | *(deployment)* | Origin of this API, the same value as in the web artifact |
 | `VITE_GA4_MEASUREMENT_ID` | No | No | `analytics.ga4MeasurementId` | GA4 Measurement ID that the tracking check expects |
 | `VITE_UTM_STORAGE_KEY` | No | No | `analytics.utmStorageKey` | Same value as in the web artifact |
@@ -95,7 +96,9 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 7. Set `ALLOWED_ORIGIN` to match the web artifact's deployed domain (usually same as `SITE_URL`)
 8. Set `GMAIL_SMTP_USER`, `LEASING_INBOX_EMAIL`, and `SEED_ALERT_EMAIL`
 9. Generate an IndexNow key, host `<key>.txt`, set `INDEXNOW_KEY`
-10. Set `VITE_GTM_CONTAINER_ID` in both artifacts. `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` are optional; the build takes them from the property config.
+10. Set the secret `WEB_SERVER_KEY` to the same random value of 32 characters or more on both the web and
+    API servers. Without it the API counts all apartment page visits as one visitor.
+    Then set `VITE_GTM_CONTAINER_ID` in both artifacts. `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` are optional; the build takes them from the property config.
 11. Fill in `web/server/csp-property.mjs` (run `check:csp` → paste the listed hashes)
 12. Test with `NODE_ENV=development` first (CSP is report-only). Preview and test runs never send email,
     alerts or AppFolio writes; to see the mail, point `MAIL_STANDIN_SMTP` at a mail catcher on this computer
