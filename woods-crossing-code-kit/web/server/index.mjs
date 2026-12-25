@@ -377,7 +377,14 @@ app.use((req, res, next) => {
   }
   if (!path.posix.extname(urlPath)) res.set('Vary', 'Accept');
 
-  if (urlPath === '/' || urlPath === '/index.html') {
+  // The built file of a page is not a second address for it.
+  if (/(?:^|\/)index\.html$/.test(urlPath)) {
+    const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    res.set('Cache-Control', 'public, max-age=3600');
+    return res.redirect(301, (urlPath.replace(/\/?index\.html$/, '') || '/') + query);
+  }
+
+  if (urlPath === '/') {
     return serveFile(req, res, path.join(publicDir, 'index.html'), 200, '/x.html');
   }
 

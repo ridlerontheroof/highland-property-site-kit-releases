@@ -9,6 +9,7 @@
  * module-level throw.
  *
  * Source of truth: config/env-vars.md — Required=Yes rows for the API server.
+ * Only names this server reads are demanded here; a test enforces that.
  *
  * Behaviour:
  *   - Production (NODE_ENV === "production"): throws with ALL missing var
@@ -45,10 +46,6 @@ const REQUIRED_VARS = [
   "GMAIL_SMTP_USER",
   "LEASING_INBOX_EMAIL",
   "SEED_ALERT_EMAIL",
-  "SESSION_SECRET",
-  "VITE_API_URL",
-  "VITE_GA4_MEASUREMENT_ID",
-  "VITE_UTM_STORAGE_KEY",
 ] as const;
 
 export type RequiredEnvVar = (typeof REQUIRED_VARS)[number];

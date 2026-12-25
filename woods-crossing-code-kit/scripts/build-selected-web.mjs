@@ -72,3 +72,5 @@ run(process.execPath, [resolve(root, "web/scripts/write-build-id.mjs")], process
 process.stdout.write(`prerendered ${pages.length} selected routes with their AI-readable files\n`);
 
 for (const check of ["check-city-rules.mjs", "check-ai-readable.mjs", "check-built-site.mjs"]) run(process.execPath, [resolve(root, "scripts", check)], { ...process.env, PROPERTY_CONFIG_PATH: configPath });
+// Last: compressed copies are made from the files exactly as they will be served.
+run(process.execPath, [resolve(root, "web/scripts/precompress.mjs")], process.env);

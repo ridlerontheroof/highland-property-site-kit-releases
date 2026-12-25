@@ -17,7 +17,8 @@ startup, so it and the platform use a single source of truth.
 ```toml
 [services.production]
   build = "pnpm --filter @workspace/YOUR-ARTIFACT-NAME run build"
-  run   = "pnpm --filter @workspace/YOUR-ARTIFACT-NAME run preview"
+  # Start Node directly, so it receives stop signals itself.
+  run   = "node web/server/index.mjs"
 ```
 
 ---

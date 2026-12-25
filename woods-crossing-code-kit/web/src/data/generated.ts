@@ -146,6 +146,8 @@ export const verifiedContent:VerifiedContent={
     "monthly": [
       {
         "id": "utility-fee",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Monthly utility fee",
         "shortLabel": "utility fee",
         "requiredWithRent": true,
@@ -171,6 +173,8 @@ export const verifiedContent:VerifiedContent={
     "moveIn": [
       {
         "id": "security-deposit",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Security deposit",
         "amounts": [
           {
@@ -180,6 +184,8 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "application-fee",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Application fee",
         "amounts": [
           {
@@ -191,6 +197,8 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "admin-fee",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Administrative fee",
         "amounts": [
           {
@@ -204,6 +212,8 @@ export const verifiedContent:VerifiedContent={
     "parkingStorage": [
       {
         "id": "parking",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Parking",
         "amounts": [
           {
@@ -215,6 +225,8 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "storage",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Storage",
         "text": "Not offered"
       }
@@ -223,6 +235,8 @@ export const verifiedContent:VerifiedContent={
       "items": [
         {
           "id": "renters-insurance",
+          "source": "Fictional fixture",
+          "approvedBy": "Fictional owner",
           "label": "Renter's liability insurance",
           "text": "Required"
         }
@@ -256,6 +270,8 @@ export const verifiedContent:VerifiedContent={
     "fees": [
       {
         "id": "pet-fee",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "One-time pet fee",
         "amounts": [
           {
@@ -267,6 +283,8 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "pet-rent",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Monthly pet rent",
         "amounts": [
           {
@@ -277,6 +295,8 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "pet-deposit",
+        "source": "Fictional fixture",
+        "approvedBy": "Fictional owner",
         "label": "Pet deposit",
         "amounts": [
           {

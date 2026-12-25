@@ -73,3 +73,14 @@ test("a charge shown with rent can be bypassed for the home size that lacks it, 
   const text = renderLiveSection({ units: [{ unit: "1", bedrooms: 2, rent: 1000 }], updatedAt: "2030-01-02T12:00:00Z" }, { origin: "https://x.invalid", contactPath: "/c", unitsPath: "/u", timezone: "America/Chicago", feesPending: built.feesPending, feesPath: "/fees" });
   assert.match(text, /A fee is being confirmed \(.*\)\. Fee list: https:\/\/x\.invalid\/fees/);
 });
+
+test("guard: a launch records each fee's source and approver", () => {
+  const launch = (selected) => propertyErrors({ ...selected, today: TODAY, launching: true, registry: null }).join("\n");
+  assert.doesNotMatch(launch(fixture()), /does not record/);
+  const selected = fixture();
+  delete selected.content.fees.moveIn[0].source;
+  delete selected.content.pets.fees[0].approvedBy;
+  assert.match(launch(selected), /fee "security-deposit" does not record its source/);
+  assert.match(launch(selected), /fee "pet-fee" does not record its approver/);
+  assert.equal(errors(selected), "", "a draft or preview check does not ask yet");
+});

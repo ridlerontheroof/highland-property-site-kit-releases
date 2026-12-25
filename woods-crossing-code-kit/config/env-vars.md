@@ -27,10 +27,10 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 | `LEASING_INBOX_EMAIL` | No | Yes | `email.leasingInbox` | Leasing team's notification inbox |
 | `SEED_ALERT_EMAIL` | No | Yes | `email.alertInbox` | Operational alerts recipient (can redeploy) |
 | `GSC_SITE_URL` | No | No | *(derived)* | Override for the Search Console property string (default: derived as `sc-domain:<apex>` from SITE_URL) |
-| `SESSION_SECRET` | ✅ | **Yes** | `secrets.required` | Express session secret |
-| `VITE_API_URL` | No | **Yes** | *(deployment)* | Origin of this API, the same value as in the web artifact |
-| `VITE_GA4_MEASUREMENT_ID` | No | **Yes** | `analytics.ga4MeasurementId` | GA4 Measurement ID that the tracking check expects |
-| `VITE_UTM_STORAGE_KEY` | No | **Yes** | `analytics.utmStorageKey` | Same value as in the web artifact |
+| `SESSION_SECRET` | ✅ | No | `secrets.required` | Express session secret |
+| `VITE_API_URL` | No | No | *(deployment)* | Origin of this API, the same value as in the web artifact |
+| `VITE_GA4_MEASUREMENT_ID` | No | No | `analytics.ga4MeasurementId` | GA4 Measurement ID that the tracking check expects |
+| `VITE_UTM_STORAGE_KEY` | No | No | `analytics.utmStorageKey` | Same value as in the web artifact |
 | `VITE_GTM_CONTAINER_ID` | No | No | `analytics.gtmContainerId` | GTM container that the tracking check expects. Default: the property config |
 | `NODE_ENV` | No | Yes (prod) | — | Set to `production` in deployed environment |
 | `LOG_LEVEL` | No | No | — | Pino log level (default: `info`) |
@@ -100,5 +100,6 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 12. Test with `NODE_ENV=development` first (CSP is report-only). Preview and test runs never send email,
     alerts or AppFolio writes; to see the mail, point `MAIL_STANDIN_SMTP` at a mail catcher on this computer
 13. Set `NODE_ENV=production` and `CSP_ENFORCE=1` once `check:csp` passes cleanly
-14. Before launch, make one owner-approved real test booking (`pnpm book:test-tour`). It confirms that the
+14. Record each fee's `source` and `approvedBy` in the content file.
+15. Before launch, make one owner-approved real test booking (`pnpm book:test-tour`). It confirms that the
     property's AppFolio returns the booked start time as `start_at` or `showing.start_at`

@@ -76,6 +76,23 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
 - The start time is read from `start_at` or `showing.start_at`. Each new property
   needs one owner-approved real test booking before launch to confirm it.
 
+### Pages, fees and running the site
+
+- A launch needs each fee's `source` and `approvedBy` in the content file.
+- Every page carries a share image (`seo.shareImage`, else the first gallery or
+  floor plan image). The build fails on a page without a site name, share image or
+  structured data, or a control whose `aria-label` does not contain its visible text.
+- A launch is refused when a page address states a year, price or offer.
+- `/…/index.html` now redirects to the page's one address.
+- Production servers start with Node directly: `node web/server/index.mjs`, and
+  `node --import tsx src/runtime.ts` in `api-server`.
+- `SESSION_SECRET`, `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID` and
+  `VITE_UTM_STORAGE_KEY` no longer stop the API from starting; it never read them.
+- Compressed copies of the files are now made, as the last build step.
+- Fixed: the available apartments page scrolled sideways on a phone.
+- `pnpm check:browser` also checks sideways scroll, button height, the price
+  footnote and the menu.
+
 ## 2.3.2 - 2026-12-23
 
 Problems found by running the kit's own code on a real AppFolio account, read only.

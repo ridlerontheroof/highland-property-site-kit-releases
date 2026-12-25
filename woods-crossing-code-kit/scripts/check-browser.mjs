@@ -95,6 +95,38 @@ try {
   assert.equal(await menu.isVisible(), false, "Escape does not close the menu");
   await phone.close();
 
+  // Layout on a phone and a desktop (KP-53): no sideways scroll, no oversized button, the footnote in clear view.
+  for (const width of [390, 1300]) {
+    const page = await open(width);
+    for (const { path } of routes) {
+      await page.goto(SITE + path, { waitUntil: "networkidle" });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways at ${width}px`);
+      if (width === 390) {
+        const tall = await page.evaluate(() => [...document.querySelectorAll('button, [role="button"], a[class*="inline-flex"]')].filter((node) => node.getBoundingClientRect().height > 72).map((node) => node.textContent.trim()));
+        assert.deepEqual(tall, [], `${path} has a button over 72px tall on a phone`);
+      }
+      const footnote = page.getByTestId("price-footnote");
+      if (await footnote.count()) {
+        await footnote.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+        assert.ok(await footnote.evaluate((node) => { const { left, top, width, height } = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(left + Math.min(width, 200) / 2, top + height / 2)); }), `${path}: the price footnote is covered at ${width}px`);
+      }
+    }
+    await page.close();
+  }
+  // The full menu still fits on one line with one more item in it.
+  const wider = await open(1300);
+  await wider.goto(SITE);
+  const extra = await wider.evaluate(() => {
+    const nav = document.querySelector('header nav[aria-label="Main"]'), link = nav.querySelector(":scope > a");
+    const added = link.cloneNode(true);
+    added.textContent = "Specials";
+    link.after(added);
+    const middles = [...nav.querySelectorAll(":scope > a")].map((item) => { const box = item.getBoundingClientRect(); return box.top + box.height / 2; });
+    return { rows: Math.max(...middles) - Math.min(...middles), overflow: document.documentElement.scrollWidth - innerWidth };
+  });
+  assert.ok(extra.rows < 2 && extra.overflow === 0, "the menu does not fit after an added item");
+  await wider.close();
+
   const page = await open(1280);
   await page.goto(SITE + paths.privacy, { waitUntil: "networkidle" });
   await page.evaluate(() => scrollTo({ top: 900, behavior: "instant" }));

@@ -10,6 +10,7 @@ import { sourceTestFileErrors, testFileErrors } from "../lib/release-guards/test
 import { visibleIdErrors } from "../lib/release-guards/visible-ids.mjs";
 import { keywordSplitErrors } from "../lib/seo/keyword-split.mjs";
 import { directTagErrors } from "../lib/tracking/index.mjs";
+import { accessibleNameErrors, pageMetadataErrors } from "../lib/page-guards/index.mjs";
 import { loadSelected, publicDir, root } from "./lib-selected-property.mjs";
 
 const { config, allContent, content, today, siteFacts } = await loadSelected();
@@ -46,7 +47,7 @@ const errors = [
   ...keywordSplitErrors({ sisterProperties: config.seo.sisterProperties, pages }),
   ...structuredPriceErrors(pages),
   ...companyNameErrors({ pages, files, legalPaths: ["privacy", "terms", "accessibility"].flatMap((key) => siteFacts.paths[key] ?? []) }),
-  ...linkErrors, ...(draft ? [] : emptyErrors),
+  ...linkErrors, ...accessibleNameErrors(pages), ...(draft ? [] : [...emptyErrors, ...pageMetadataErrors(pages)]),
 ];
 if (errors.length) throw new Error(`check:built-site failed (${errors.length}):\n- ${[...new Set(errors)].join("\n- ")}`);
 process.stdout.write(`built site checks passed: ${pages.length} pages, ${files.length} files\n`);

@@ -99,6 +99,13 @@ export function feeListErrors(list, group, bypassed = new Set()) {
   return errors;
 }
 
+/** Before launch every amount says where it came from and who approved it. */
+export function feeProvenanceErrors(content) {
+  const fees = content.fees ?? {};
+  return [fees.monthly, fees.moveIn, fees.parkingStorage, fees.insurance?.items, content.pets?.fees].flatMap((list) => (Array.isArray(list) ? list : []))
+    .flatMap((item) => ["source", "approvedBy"].filter((key) => !isText(item?.[key])).map((key) => `fee "${item?.id}" does not record its ${key === "source" ? "source" : "approver (approvedBy)"}`));
+}
+
 export function feeScheduleErrors(fees, context, bedroomCounts = []) {
   if (!fees || typeof fees !== "object") return ["the fee schedule is missing; the kit has no default amounts"];
   const errors = [];

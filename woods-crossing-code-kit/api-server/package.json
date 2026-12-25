@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx src/runtime.ts",
-    "start": "tsx src/runtime.ts",
+    "start": "node --import tsx src/runtime.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit",
     "test": "tsx --test $(find src -name \"*.test.ts\" | sort)"

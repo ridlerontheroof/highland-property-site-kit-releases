@@ -103,6 +103,12 @@ try {
     assert.equal((await get(`${paths.availableUnits}/NO-SUCH-NUMBER`)).status, 404);
     for (const file of ["/sitemap.xml", "/llms-full.txt", "/AGENTS.md"]) assert.ok(!(await (await get(file)).text()).includes("RENTED-1"), file);
 
+    for (const [file, address] of [["/index.html", "/"], [`${paths.availableUnits}/index.html?a=1`, `${paths.availableUnits}?a=1`], [`${paths.contact}/`, paths.contact]]) {
+      const moved = await get(file);
+      assert.equal(moved.status, 301, file);
+      assert.equal(moved.headers.get("location"), address, file);
+    }
+
     const head = await get(paths.availableUnits, { method: "HEAD" });
     assert.equal(head.headers.get("x-inventory-updated-at"), updatedAt);
     const markdown = await get(paths.availableUnits, { headers: { accept: "text/markdown" } });

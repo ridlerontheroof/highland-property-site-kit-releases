@@ -144,7 +144,11 @@ export function buildSeo(path: string): SeoModel {
   return { title: `${page.title} ${seo.defaultTitleSuffix}`, description: page.description, canonical, jsonLd };
 }
 
+/** The picture shown when a page is shared: the chosen one, else the first gallery or floor plan image. */
+const sharePath = (config.seo as { shareImage?: string }).shareImage ?? verifiedContent.gallery[0]?.src ?? verifiedContent.floorPlans.find((plan) => plan.image)?.image;
+
 export function renderHeadTags({ title, description, canonical, jsonLd }: SeoModel) {
+  const share = sharePath ? `\n<meta property="og:image" content="${esc(new URL(sharePath, `${ORIGIN}/`).href)}">` : "";
   return `<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
@@ -152,7 +156,7 @@ export function renderHeadTags({ title, description, canonical, jsonLd }: SeoMod
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(seo.ogSiteName)}">
+<meta property="og:site_name" content="${esc(seo.ogSiteName)}">${share}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">

@@ -7,7 +7,7 @@ them from the kit root with `PROPERTY_CONFIG_PATH` set.
 |---|---|
 | `pnpm build` | Builds the site and the API. Stops on a missing, stale or unsafe page or file. |
 | `pnpm check:prepublish` | Every offline check. It must pass before each publish. |
-| `pnpm check:browser` | Opens the build in Chromium: every page starts without errors, the nav bar stays on one line, the phone menu works, Back returns to the same place, and the tour page works at phone and desktop width. Needs Playwright. |
+| `pnpm check:browser` | Opens the build in Chromium: every page starts without errors, the nav bar stays on one line, the phone menu works, Back returns to the same place, the tour page works at phone and desktop width, and no page scrolls sideways or has a button over 72 px on a phone. Needs Playwright. |
 | `pnpm prepublish:online` | The acceptance check on the live site, plus the bot trap, the availability list and the build stamp. Needs `SITE_URL`, and `API_SERVER_URL` when the API has its own address. |
 
 ## Files to adapt, not run

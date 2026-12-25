@@ -81,7 +81,7 @@ export function UnitList({ units, isLoading, error, emptyText, details }: Props)
             {details?.(unit)}
             {unit.availableOn && <p className="text-sm text-muted-foreground"><time dateTime={unit.availableOn} suppressHydrationWarning>{availableText(unit.availableOn)}</time></p>}
           </div>
-          <div className="flex items-center justify-between gap-6 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 w-full sm:w-auto">
             {typeof unit.rent === "number"
               ? <p className="font-serif text-xl tracking-tight whitespace-nowrap" data-testid={`text-unit-rent-${unit.unit}`}>${unit.rent.toLocaleString("en-US")}*</p>
               : <p className="text-muted-foreground">Ask us for the rent</p>}
