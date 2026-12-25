@@ -53,7 +53,7 @@ async function pick(page, choice) {
   await page.selectOption("#tour-time", "2030/02/04 10:00");
 }
 const SUBMIT = '[data-testid="button-submit-lead"]';
-const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }); };
+const shot = async (page, name) => { if (process.env.SHOTS) await (await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })), await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true })); };
 
 try {
   for (let i = 0; ; i++) {
