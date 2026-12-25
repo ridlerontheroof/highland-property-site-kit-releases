@@ -17,7 +17,7 @@
   },
   "migration": {
     "from": "kit-v2.3.2",
-    "note": "Set kitVersion to kit-v2.4.0 in the property config and environment manifest. No new secret is required. The API now creates the tables in packages/db/migrations/0002_delivery_and_booking.sql when it starts, so its database user must be allowed to create tables, or apply that file by hand. Email, alerts and AppFolio writes now happen only on a published, non-preview site (REPLIT_DEPLOYMENT=1 and NODE_ENV=production); after publishing, confirm that /api/healthz answers \"mail\": \"live\". The publish check now fails when a mail setting is missing. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "note": "Set kitVersion to kit-v2.4.0 in the property config and environment manifest. No new secret is required. The API now creates the tables in packages/db/migrations/0002_delivery_and_booking.sql when it starts, so its database user must be allowed to create tables, or apply that file by hand. Email, alerts and AppFolio writes now happen only on a published, non-preview site (REPLIT_DEPLOYMENT=1 and NODE_ENV=production); after publishing, confirm that /api/healthz answers \"mail\": \"live\". The publish check now fails when a mail setting is missing. A saved availability list older than 4 hours is no longer used. POST /api/showings/contact was removed. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -28,9 +28,9 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Candidate, not released. Unit and route tests cover the company names, starting and interim prices, the structured-data price guard, preview and test runs, mail settings, lead delivery, and booking safety, each guard with a failing case. The required commands must pass on the candidate commit before any tag."
+    "evidence": "Candidate, not released. Unit and route tests cover the company names, starting and interim prices, the structured-data price guard, preview and test runs, mail settings, lead delivery, booking safety, the four hour list limit, apartment redirects and the owner-only fee bypass, each guard with a failing case. The required commands must pass on the candidate commit before any tag."
   },
-  "implementationDigest": "621c70c5c60112e83b96e4d4d38d4f39e08f18d00b49da4d5f48634aee6737e2",
+  "implementationDigest": "1aba9d1d8cf556c80f7d14dbfa73859fc6a49f767a0fe02cc0302ec8df111b4c",
   "publication": {
     "status": "candidate",
     "approval": "Joe Ridler approved building this release on 2026-12-25. The tag and the push need his separate approval.",

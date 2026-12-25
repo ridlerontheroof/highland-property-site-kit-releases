@@ -109,6 +109,17 @@ monthly charge to the line shown next to every rent. The fields are described in
 `config/property-content.schema.json`; `config/release-content-manifest.json` is
 a complete fictional example.
 
+A missing required fee blocks launch. Only Joe Ridler can authorize a bypass.
+Add one record for that fee to `fees.bypasses`, with his exact words:
+
+```json
+{ "fee": "admin-fee", "property": "<property slug>", "reason": "...", "approvedBy": "Joe Ridler",
+  "approvedOn": "YYYY-MM-DD", "words": "...", "expiresOn": "YYYY-MM-DD" }
+```
+
+There is no general switch and no environment setting. The site then says the fee
+is being confirmed and states no amount. After `expiresOn` the build fails again.
+
 Illinois sites use the standard Illinois pet policy, so leave `pets.policy` out.
 Every other state must supply `pets.policy`. The rules in `lib/jurisdiction` are
 chosen from `nap.locality` and `nap.region` and scan every built page and file.
@@ -138,6 +149,7 @@ accessibility details.
 - Starting prices come from the live list. To show prices before the first
   listing, add `interimPrices` to the content file:
   `{ "checkedOn": "YYYY-MM-DD", "expiresOn": "YYYY-MM-DD", "plans": { "<floor plan id>": 1500 } }`.
+- When AppFolio cannot be read, the last good list is shown for up to 4 hours.
 - Email, alerts and AppFolio writes happen only on the published site. After
   publishing, `/api/healthz` should answer `"mail": "live"` and
   `"leadDelivery": { "status": "ok" }`.

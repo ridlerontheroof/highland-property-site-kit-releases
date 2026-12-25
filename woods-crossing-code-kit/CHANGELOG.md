@@ -23,6 +23,22 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
 - Each price has an asterisk and each page one "*Prices checked on" footnote.
 - The build fails if a rent, price or Offer is in structured data.
 
+### Old listings, single apartments and missing fees
+
+- When AppFolio fails, the last good list is shown for up to 4 hours (it was 2
+  hours, and a saved list was accepted for 48). After that the site says the list
+  cannot be shown. A successful empty answer still clears the list at once.
+- Each listed apartment has its own page under the available apartments address,
+  and AppFolio is read again when it is opened. A real apartment that is not
+  listed redirects for now (302) to the available apartments, or to the floor
+  plans when none is open. A number that does not exist is 404. When the list
+  cannot be read there is no redirect. These pages are not in the sitemap or the
+  AI files.
+- A missing required fee still blocks launch. Only Joe Ridler can authorize a
+  bypass, with one record for each fee and property in `fees.bypasses`. The site
+  then says the fee is being confirmed beside the rent, with a link to the fee
+  list, and states no amount. An expired or incomplete record blocks again.
+
 ### Preview and test runs
 
 - Only a published, production, non-preview site sends email or alerts or writes
@@ -36,19 +52,26 @@ Set `kitVersion` to `kit-v2.4.0`. Read the upgrade note in `release.json` first.
   AppFolio. The API now starts the retry of unsent lead emails, which no earlier
   release started, and retries for 30 days.
 - A lead with no apartment chosen is never sent to AppFolio as a guest card.
+- A retried lead email names the apartment and campaign source, now stored.
 
 ### Tour booking
 
 - The tour page asks for the apartment, then a live time, then the visitor's
   details, and keeps typed details. A single apartment is preselected.
-- One request key for each attempt, a five minute hold on the time, one guest card
-  for each renter and apartment, and a daily limit for each email address.
+- One request key for each attempt, a five minute hold on the time, and a daily
+  limit for each email address. A guest card is reused only when the email address
+  and the phone number both match for the same apartment. Booking is now one call
+  to the server; `POST /api/showings/contact` is gone and no card number reaches
+  the browser.
 - Success is shown only when AppFolio returns the same start time. Otherwise the
   visitor is told that it is being checked, with no link to book again, and the
-  leasing inbox is told.
+  leasing inbox is told. If the database fails after the AppFolio call, leasing
+  is emailed directly and it is logged.
 - A preview reads real times and never writes. The published site ignores
-  listings with TEST in the title.
+  listings with TEST in the title, and holds back a listing until its page has
+  been read.
 - `scheduleTour.closedDates` and `scheduleTour.minimumNoticeHours` are new.
+- `pnpm check:browser` now also checks the tour page at phone and desktop width.
 - `pnpm book:test-tour` makes one real test booking and cannot run twice.
 - The start time is read from `start_at` or `showing.start_at`. Each new property
   needs one owner-approved real test booking before launch to confirm it.
