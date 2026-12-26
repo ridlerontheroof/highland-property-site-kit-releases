@@ -5,5 +5,4 @@ const template = (subject: string, value: unknown): EmailTemplate => {
 };
 export const renderLeadNotification = (value: unknown) => template("New property lead", value);
 export const renderProspectConfirmation = (value: unknown) => template("We received your request", value);
-export const renderSeedStaleAlert = (value: unknown) => template("Availability seed needs attention", value);
 export const renderGeneralTourConfirmation = (value: unknown) => template("Tour request received", value);

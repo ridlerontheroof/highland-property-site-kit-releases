@@ -19,6 +19,8 @@ const { content, siteFacts } = await loadSelected();
 const { paths, hasTourUnit } = siteFacts, [plan] = content.floorPlans;
 const unit = (name) => ({ unit: name, bedrooms: plan.beds, bathrooms: plan.baths, sqft: plan.sqft, rent: 1500, availableOn: "2030-01-05", listingUrl: "https://apply.example.invalid/1" });
 let units = [];
+let refreshes = 0;
+let days = [{ date: "2030/02/04", slots: [{ time: "2030/02/04 10:00", agentId: 7 }] }];
 const list = () => ({ units, updatedAt: new Date().toISOString() });
 const api = createServer((req, res) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(list())); }).listen(PORT + 1, "127.0.0.1");
 const server = spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, CSP_ENFORCE: "1", PORT: String(PORT), VITE_API_URL: `http://127.0.0.1:${PORT + 1}` }, stdio: "ignore" });
@@ -32,7 +34,8 @@ async function open(width, path, { book = { status: "booked" }, rented = false }
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url()), headers = { "access-control-allow-origin": "*" };
     if (url.pathname === "/api/availability") return route.fulfill({ json: list(), headers });
-    if (url.pathname === "/api/showings/slots") return route.fulfill({ json: { days: [{ date: "2030/02/04", slots: [{ time: "2030/02/04 10:00", agentId: 7 }] }] }, headers });
+    if (url.pathname === "/api/showings/slots") return route.fulfill({ json: { days }, headers });
+    if (url.pathname === "/api/availability/refresh") { refreshes += 1; return route.fulfill({ status: 204, headers }); }
     if (url.pathname.startsWith("/api/apartments/")) return route.fulfill({ json: rented ? { state: "not-listed", anyOpen: true } : { state: "listed", unit: unit("101"), updatedAt: list().updatedAt }, headers });
     if (url.pathname === "/api/leads") return route.fulfill({ status: 201, json: {}, headers });
     sent.push(route.request().postDataJSON());
@@ -142,6 +145,31 @@ try {
       await page.close();
     }
   }
+  // Fourteen days with 84 times on a phone: every day and time can be chosen and the page does not stretch.
+  units = [unit("101"), unit("102")];
+  days = Array.from({ length: 14 }, (_, i) => {
+    const date = new Date(Date.UTC(2030, 1, 4 + i)).toISOString().slice(0, 10).replaceAll("-", "/");
+    return { date, slots: [10, 11, 12, 13, 14, 15].map((hour) => ({ time: `${date} ${hour}:00`, agentId: 7 })) };
+  });
+  {
+    const before = refreshes;
+    const { page, sent } = await open(390, paths.scheduleTour);
+    assert.ok(refreshes > before, "a page view asks for a due refresh");
+    await fill(page);
+    await page.selectOption("#tour-unit", "101");
+    await page.locator("#tour-date:not([disabled])").waitFor();
+    assert.equal(await page.locator("#tour-date option[value^='2030']").count(), 14);
+    await page.selectOption("#tour-date", days[13].date);
+    assert.equal(await page.locator("#tour-time option[value^='2030']").count(), 6);
+    await page.selectOption("#tour-time", days[13].slots[5].time);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll with 84 times");
+    await shot(page, "tour-84-times");
+    await page.click(SUBMIT);
+    await page.getByText("Your tour is booked for Sunday, February 17 at 3:00 PM.").waitFor();
+    assert.equal(sent.length, 1);
+    await page.close();
+  }
+
   // Failing cases: break the finished page and see that each check notices.
   units = [unit("101"), unit("102")];
   const { page } = await open(390, paths.scheduleTour);

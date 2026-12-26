@@ -55,8 +55,9 @@ if (process.env.DATABASE_URL) {
 }
 if (mailRoute().kind === "held") logger.warn("Preview or test run: email, alerts and AppFolio writes are held");
 
-const { startAvailabilityCacheWarmer } = await import("./routes/availability");
-startAvailabilityCacheWarmer(logger);
+// Apartments are read when someone visits, never on a timer.
+const { prepareAvailability } = await import("./routes/availability");
+prepareAvailability(logger);
 
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1) throw new Error("PORT must be a positive integer");

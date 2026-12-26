@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.5.0 - candidate, not released
+
+Set `kitVersion` to `kit-v2.5.0` once released. Read the upgrade note in `release.json` first.
+
+- Fixed: tour times stopped after AppFolio's first four-day answer. The site now reads forward to 14 days from
+  today, with a cap of 6 further requests and 15 seconds in all. A failed later request keeps the times found.
+- Changed (owner decision, 2026-12-25): a visit, not a timer, refreshes prices. Each page view sends
+  `POST /api/availability/refresh`. One server at a time reads AppFolio.
+- The last good list is saved in the new `availability_list` table and survives a restart or sleep. It is still
+  shown for at most 4 hours.
+- A visitor with no usable list now waits up to 3 seconds (before: 0.7).
+- New alerts "Apartment list at risk" (two failures in a row, one hour or less left) and "Apartment list
+  recovered", one each per incident. The "availability seed" alert is removed.
+- New standards `appfolio.tour-days-forward` and `appfolio.visit-refresh`; see `standards/LESSONS.md`.
+
 ## 2.4.1 - 2026-12-25
 
 Set `kitVersion` to `kit-v2.4.1`. **Any site on 2.4.0 or earlier with online

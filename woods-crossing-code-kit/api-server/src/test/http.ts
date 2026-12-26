@@ -10,7 +10,7 @@ export function client(server: Server) {
       const req = request({ port: (server.address() as AddressInfo).port, path, method: body ? "POST" : "GET", headers: { ...(body ? { "content-type": "application/json" } : {}), ...headers } }, (res) => {
         let text = "";
         res.on("data", (chunk) => { text += chunk; });
-        res.on("end", () => resolve({ status: res.statusCode ?? 0, body: text.startsWith("<") ? text : JSON.parse(text) }));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, body: !text || text.startsWith("<") ? text : JSON.parse(text) }));
       }).on("error", reject);
       req.end(typeof body === "string" ? body : body ? JSON.stringify(body) : undefined);
     });

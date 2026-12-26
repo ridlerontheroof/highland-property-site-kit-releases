@@ -11,7 +11,10 @@ const { APARTMENT_LIMIT_PER_MINUTE, apartmentState, BROWSING_GRACE_MS, getAvaila
 const server = app.listen(0, "127.0.0.1");
 const call = client(server);
 after(() => server.close());
-beforeEach(async () => { await testDatabase(); resetAvailabilityCacheForTests(); });
+let db: Awaited<ReturnType<typeof testDatabase>>;
+beforeEach(async () => { db = await testDatabase(); resetAvailabilityCacheForTests(); });
+/** A server that has never read a list: nothing in memory and nothing saved. */
+const newSite = async () => { resetAvailabilityCacheForTests(); await db.run("DELETE FROM availability_list"); };
 afterEach(() => { mock.restoreAll(); mock.timers.reset(); delete process.env.REPLIT_DEPLOYMENT; process.env.NODE_ENV = "test"; });
 
 const empty = () => mockAppFolio({ vacancy: () => json({ results: [] }), listings: () => html("") , directory: () => json({ results: [directory("101", { posted_to_website: "No" })] }) });
@@ -20,12 +23,12 @@ it("interim prices are retired for good by the first real listing", async () => 
   empty();
   assert.equal((await call("/api/availability")).body.interimRetired, false);
   mock.restoreAll();
-  resetAvailabilityCacheForTests();
+  await newSite();
   mockAppFolio();
   await call("/api/availability");
   await new Promise((resolve) => setTimeout(resolve, 50));
   mock.restoreAll();
-  resetAvailabilityCacheForTests();
+  await newSite();
   empty();
   const later = await call("/api/availability");
   assert.deepEqual(later.body.units, []);
@@ -105,7 +108,7 @@ it("the published site holds back a listing until its page has been read", async
   assert.deepEqual((await getAvailabilitySnapshot())!.units.map((unit) => unit.unit), ["101"]);
   assert.deepEqual(await apartmentState("102"), { state: "unavailable" });
   mock.restoreAll();
-  resetAvailabilityCacheForTests();
+  await newSite();
   mockAppFolio({ detail: () => new Response("down", { status: 503 }) });
   assert.equal((await call("/api/availability")).status, 503, "all waiting is not the same as nothing to rent");
 });

@@ -115,6 +115,8 @@ export interface ShowingAvailabilities {
    * hosted AppFolio page had open times on 7/30 and 7/31).
    */
   nearTermRecovery: NearTermRecovery | null;
+  /** Set when reading forward ended before the days were covered. */
+  stoppedEarly?: "error" | "time" | "cap";
 }
 
 export interface NearTermRecovery {
@@ -339,11 +341,28 @@ function mmddyyyyToKey(startDate: string): string {
   return `${y}/${mo}/${d}`;
 }
 
+/** Tour times are read this far ahead, counting today. */
+export const TOUR_DAYS_AHEAD = 14;
+/** Requests made after the first window, at most. */
+export const MAX_FORWARD_REQUESTS = 6;
+/** Everything for one visitor, first window included, ends within this. */
+export const AVAILABILITY_TIME_LIMIT_MS = 15_000;
+const AVAILABILITY_REQUEST_MS = 8_000;
+
+/** "YYYY/MM/DD" date key → that many calendar days later. */
+function addDaysKey(dateKey: string, count: number): string {
+  const [y, mo, d] = dateKey.split("/").map(Number);
+  const t = new Date(Date.UTC(y, mo - 1, d + count));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${t.getUTCFullYear()}/${pad(t.getUTCMonth() + 1)}/${pad(t.getUTCDate())}`;
+}
+
 /** One availabilities request, normalized — no jump-ahead logic. */
 async function fetchAvailabilitiesOnce(
   listableUid: string,
   startDateMMDDYYYY: string,
   findFirstAvailableDate: boolean,
+  deadline = Date.now() + AVAILABILITY_REQUEST_MS,
 ): Promise<ShowingAvailabilities> {
   const query = new URLSearchParams({
     start_date: startDateMMDDYYYY,
@@ -351,7 +370,7 @@ async function fetchAvailabilitiesOnce(
   });
   const res = await fetch(
     `${LISTINGS_BASE}/api/listings/${encodeURIComponent(listableUid)}/availabilities?${query}`,
-    { headers: { Accept: "application/json" } },
+    { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(Math.max(1, Math.min(AVAILABILITY_REQUEST_MS, deadline - Date.now()))) },
   );
   if (!res.ok) {
     throw await appfolioResponseError("AppFolio availabilities failed", res);
@@ -381,19 +400,20 @@ async function fetchAvailabilitiesOnce(
  *  3. If the jump window reveals slots on days before first_available_date,
  *     flag that too (`jump_overshoot`).
  */
-export async function fetchShowingAvailabilities(
+async function fetchFirstWindow(
   listableUid: string,
   startDateMMDDYYYY: string,
-  findFirstAvailableDate = true,
+  findFirstAvailableDate: boolean,
+  deadline: number,
 ): Promise<ShowingAvailabilities> {
-  const first = await fetchAvailabilitiesOnce(listableUid, startDateMMDDYYYY, findFirstAvailableDate);
+  const first = await fetchAvailabilitiesOnce(listableUid, startDateMMDDYYYY, findFirstAvailableDate, deadline);
   const hasSlots = first.days.some((d) => d.slots.length > 0);
   if (hasSlots || !findFirstAvailableDate || !first.firstAvailableDate) return first;
   const fad = first.firstAvailableDate;
 
   // Guard 1: re-check the original window without the jump hint before
   // trusting it. Only runs on the (rare) fully-empty-window path.
-  const recheck = await fetchAvailabilitiesOnce(listableUid, startDateMMDDYYYY, false);
+  const recheck = await fetchAvailabilitiesOnce(listableUid, startDateMMDDYYYY, false, deadline);
   const recoveredDates = recheck.days.filter((d) => d.slots.length > 0).map((d) => d.date);
   if (recoveredDates.length > 0) {
     return {
@@ -408,7 +428,7 @@ export async function fetchShowingAvailabilities(
   const startKey = mmddyyyyToKey(startDateMMDDYYYY);
   const dayBefore = previousDayKey(fad);
   const jumpKey = dayBefore > startKey ? dayBefore : fad;
-  const jumped = await fetchAvailabilitiesOnce(listableUid, keyToMMDDYYYY(jumpKey), false);
+  const jumped = await fetchAvailabilitiesOnce(listableUid, keyToMMDDYYYY(jumpKey), false, deadline);
   const earlyDates = jumped.days
     .filter((d) => d.slots.length > 0 && d.date < fad)
     .map((d) => d.date);
@@ -419,6 +439,74 @@ export async function fetchShowingAvailabilities(
     };
   }
   return jumped;
+}
+
+/** One entry for each day, in date order, with each time once, in AppFolio's order. */
+function mergeDays(days: ShowingDay[]): ShowingDay[] {
+  const byDate = new Map<string, Map<string, ShowingSlot>>();
+  for (const day of days) {
+    const slots = byDate.get(day.date) ?? new Map<string, ShowingSlot>();
+    byDate.set(day.date, slots);
+    for (const slot of day.slots) if (!slots.has(`${slot.time}|${slot.agentId}`)) slots.set(`${slot.time}|${slot.agentId}`, slot);
+  }
+  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, slots]) => ({ date, slots: [...slots.values()] }));
+}
+
+const lastDate = (days: ShowingDay[]) => days.reduce((last, day) => (day.date > last ? day.date : last), "");
+
+/**
+ * AppFolio answers with a few days from `start_date` (four, when this was
+ * written), lists empty days too and ignores an end date. So each further
+ * request starts the day after the last day it listed, until `daysAhead` days
+ * are covered or AppFolio says there is nothing later. A later request that
+ * fails keeps the times already found.
+ */
+async function readForward(listableUid: string, first: ShowingAvailabilities, endKey: string, deadline: number): Promise<ShowingAvailabilities> {
+  const days = [...first.days];
+  let last = lastDate(first.days);
+  let more = first.futureAvailabilitiesExist;
+  let { rawTimeslotCount, acceptedSlotCount } = first;
+  let stoppedEarly: ShowingAvailabilities["stoppedEarly"];
+  let failure: unknown;
+  for (let requests = 0; more && last && last < endKey; requests += 1) {
+    if (requests >= MAX_FORWARD_REQUESTS) { stoppedEarly = "cap"; break; }
+    if (Date.now() >= deadline) { stoppedEarly = "time"; break; }
+    let next: ShowingAvailabilities;
+    try {
+      next = await fetchAvailabilitiesOnce(listableUid, keyToMMDDYYYY(addDaysKey(last, 1)), false, deadline);
+    } catch (error) {
+      stoppedEarly = "error";
+      failure = error;
+      break;
+    }
+    const reached = lastDate(next.days);
+    if (reached <= last) break;
+    days.push(...next.days.filter((day) => day.date > last && day.date <= endKey));
+    last = reached;
+    more = next.futureAvailabilitiesExist;
+    rawTimeslotCount += next.rawTimeslotCount;
+    acceptedSlotCount += next.acceptedSlotCount;
+  }
+  const merged = mergeDays(days);
+  // With no time found yet, a failed request leaves the answer unknown, not "no times".
+  if (stoppedEarly && !merged.some((day) => day.slots.length > 0)) throw failure ?? new Error(`AppFolio availabilities stopped early (${stoppedEarly}) before any time was found`);
+  return { ...first, days: merged, futureAvailabilitiesExist: more, rawTimeslotCount, acceptedSlotCount, ...(stoppedEarly ? { stoppedEarly } : {}) };
+}
+
+/**
+ * The open tour times from `startDateMMDDYYYY`. Without `daysAhead` it is one
+ * window, which is all a booking needs for the chosen date.
+ */
+export async function fetchShowingAvailabilities(
+  listableUid: string,
+  startDateMMDDYYYY: string,
+  findFirstAvailableDate = true,
+  { daysAhead }: { daysAhead?: number } = {},
+): Promise<ShowingAvailabilities> {
+  const deadline = Date.now() + AVAILABILITY_TIME_LIMIT_MS;
+  const first = await fetchFirstWindow(listableUid, startDateMMDDYYYY, findFirstAvailableDate, deadline);
+  if (!daysAhead) return first;
+  return readForward(listableUid, first, addDaysKey(mmddyyyyToKey(startDateMMDDYYYY), daysAhead - 1), deadline);
 }
 
 /**

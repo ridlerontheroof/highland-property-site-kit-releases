@@ -149,7 +149,9 @@ accessibility details.
 - Starting prices come from the live list. To show prices before the first
   listing, add `interimPrices` to the content file:
   `{ "checkedOn": "YYYY-MM-DD", "expiresOn": "YYYY-MM-DD", "plans": { "<floor plan id>": 1500 } }`.
-- When AppFolio cannot be read, the last good list is shown for up to 4 hours.
+- Apartments are read from AppFolio when someone visits, never on a timer. When AppFolio cannot be read, the
+  last good list (kept in the database, so it survives a restart) is shown for up to 4 hours.
+- The tour page offers 14 days of times. Lessons behind these rules: `standards/LESSONS.md`.
 - A launch needs a share image that is not an SVG: set `seo.shareImage`.
 - Email, alerts and AppFolio writes happen only on the published site. After
   publishing, `/api/healthz` should answer `"mail": "live"` and

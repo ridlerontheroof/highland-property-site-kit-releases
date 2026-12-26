@@ -17,7 +17,7 @@ export function resolveApiOrigin(buildInfo) {
   return new URL(process.env.VITE_API_URL || buildInfo.apiOrigin, buildInfo.origin).href;
 }
 
-export function createInventorySource({ apiOrigin, fetchImpl = fetch, now = Date.now, keepMs = 10_000, timeoutMs = 2500 }) {
+export function createInventorySource({ apiOrigin, fetchImpl = fetch, now = Date.now, keepMs = 10_000, timeoutMs = 3500 }) {
   let saved = null, pending = null;
   return function readInventory() {
     if (saved && now() - saved.at < keepMs) return Promise.resolve(saved.inventory);

@@ -1,5 +1,5 @@
 {
-  "version": "2.4.1",
+  "version": "2.5.0",
   "contracts": [
     { "id": "config.valid", "command": "validate:config", "required": true },
     { "id": "property.neutral", "command": "validate:neutral", "required": true },
@@ -22,6 +22,8 @@
     { "id": "nav.resident-portal", "command": "check:acceptance", "required": true },
     { "id": "tracking.contract-1.9", "command": "test:standards", "required": true },
     { "id": "dependencies.patched", "command": "test:standards", "required": true },
-    { "id": "appfolio.outage-behavior", "command": "test", "required": true }
+    { "id": "appfolio.outage-behavior", "command": "test", "required": true },
+    { "id": "appfolio.tour-days-forward", "command": "check:tour-days", "required": true },
+    { "id": "appfolio.visit-refresh", "command": "check:visit-refresh", "required": true }
   ]
 }

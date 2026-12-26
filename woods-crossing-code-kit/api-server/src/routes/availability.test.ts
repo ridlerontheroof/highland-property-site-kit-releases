@@ -35,7 +35,7 @@ it("serves a fresh list and lets browsers reuse it briefly", async () => {
   assert.equal(res.body.units.length, 2);
 });
 
-it("keeps the last good list for two hours while AppFolio is down, then says so", async () => {
+it("keeps the last good list for four hours while AppFolio is down, then says so", async () => {
   mockAppFolio();
   await getAvailabilitySnapshot();
   mock.restoreAll();

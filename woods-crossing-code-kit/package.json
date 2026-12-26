@@ -1,6 +1,6 @@
 {
   "name": "@highland/property-site-kit",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "private": true,
   "packageManager": "pnpm@10.28.2",
   "scripts": {
@@ -12,6 +12,8 @@
     "test:ai-readable-runtime": "node scripts/integration-ai-readable-runtime.mjs",
     "test:live-pages-runtime": "node scripts/integration-live-pages-runtime.mjs",
     "check:ai-readable": "node scripts/check-ai-readable.mjs",
+    "check:tour-days": "pnpm --filter @highland/property-api exec tsx --test src/lib/tourDays.test.ts src/routes/tourBookingDays.test.ts",
+    "check:visit-refresh": "node --test lib/tests/visit-refresh.test.mjs && pnpm --filter @highland/property-api exec tsx --test src/routes/visitRefresh.test.ts src/routes/inventory.test.ts src/routes/availability.test.ts",
     "check:built-site": "node scripts/check-built-site.mjs",
     "check:browser": "node scripts/check-browser.mjs && node scripts/check-tour-browser.mjs",
     "check:env-docs": "node api-server/scripts/check-api-env-docs.mjs",
@@ -45,7 +47,7 @@
     "check:postpublish": "node scripts/run-baseline-guard.mjs ops.postpublish-watch",
     "check:content": "node scripts/run-baseline-guard.mjs content.systems-live",
     "check:mail-settings": "node scripts/check-mail-settings.mjs",
-    "check:prepublish": "node scripts/require-property-config.mjs && node scripts/check-mail-settings.mjs && KIT_GUARD_MODE=offline pnpm validate && pnpm validate:config \"$PROPERTY_CONFIG_PATH\" --phase prelaunch && pnpm validate:release && pnpm validate:source && pnpm check:hydrated-seo && pnpm check:server:built && pnpm check:schema && pnpm check:a11y && pnpm check:redirects && pnpm check:api && pnpm check:rented && pnpm check:postpublish && pnpm check:content && pnpm test:g5-roster && pnpm check:env-docs && pnpm typecheck && pnpm smoke && pnpm build && node scripts/check-no-workshop-fixtures.mjs --source web --build web/dist && pnpm check:city-rules && pnpm check:ai-readable && pnpm check:built-site && pnpm check:acceptance && pnpm test:accepted-lead && pnpm test:alerts",
+    "check:prepublish": "node scripts/require-property-config.mjs && node scripts/check-mail-settings.mjs && KIT_GUARD_MODE=offline pnpm validate && pnpm validate:config \"$PROPERTY_CONFIG_PATH\" --phase prelaunch && pnpm validate:release && pnpm validate:source && pnpm check:hydrated-seo && pnpm check:server:built && pnpm check:schema && pnpm check:a11y && pnpm check:redirects && pnpm check:api && pnpm check:rented && pnpm check:postpublish && pnpm check:content && pnpm check:tour-days && pnpm check:visit-refresh && pnpm test:g5-roster && pnpm check:env-docs && pnpm typecheck && pnpm smoke && pnpm build && node scripts/check-no-workshop-fixtures.mjs --source web --build web/dist && pnpm check:city-rules && pnpm check:ai-readable && pnpm check:built-site && pnpm check:acceptance && pnpm test:accepted-lead && pnpm test:alerts",
     "prepublish:online": "KIT_GUARD_MODE=online node scripts/run-all-online.mjs",
     "check:no-workshop-fixtures": "node scripts/check-no-workshop-fixtures.mjs"
   },

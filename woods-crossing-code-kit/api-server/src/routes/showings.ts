@@ -28,6 +28,7 @@ import {
   hostedShowingsUrl,
   isIdentityVerificationEnabled,
   propertyTodayMMDDYYYY,
+  TOUR_DAYS_AHEAD,
 } from "../lib/showings";
 import { db, leadsTable } from "@workspace/db";
 import { DEFAULT_LEAD_SOURCE } from "../lib/leadSource";
@@ -124,7 +125,7 @@ router.get("/showings/slots", showingLimiter, async (req, res) => {
       res.status(404).json({ error: "unit_not_listed" });
       return;
     }
-    const availabilities = await fetchShowingAvailabilities(listableUid, propertyTodayMMDDYYYY());
+    const availabilities = await fetchShowingAvailabilities(listableUid, propertyTodayMMDDYYYY(), true, { daysAhead: TOUR_DAYS_AHEAD });
     // Loud drop detection: AppFolio sent slots but none parsed → format
     // drifted again. Error log + slots_degraded heartbeat + once-a-day
     // leasing alert email; the response still goes out (empty calendar) so
@@ -143,8 +144,10 @@ router.get("/showings/slots", showingLimiter, async (req, res) => {
       rawTimeslotCount: _raw,
       acceptedSlotCount: _accepted,
       nearTermRecovery: _recovery,
+      stoppedEarly,
       ...publicAvailabilities
     } = availabilities;
+    if (stoppedEarly) req.log.warn({ unit, stoppedEarly, days: availabilities.days.length }, "Later tour days could not all be read; showing the times found");
     res.json({
       unit,
       hostedUrl: hostedShowingsUrl(listableUid),

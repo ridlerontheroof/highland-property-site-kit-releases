@@ -4,7 +4,6 @@ import { sendRawEmail, SENDER_EMAIL, warnIfUnconfigured } from "./mailer";
 import {
   renderLeadNotification,
   renderProspectConfirmation,
-  renderSeedStaleAlert,
   renderGeneralTourConfirmation,
   // PROPERTY CONFIG: import implemented alert renderers from emailTemplates.ts
 } from "./emailTemplates";
@@ -231,17 +230,6 @@ function buildAlertMessage(
   return `${headers}\r\n\r\n${body}`;
 }
 
-export async function sendSeedStaleAlert(opts: {
-  seedUpdatedAt: string | null;
-  seedAgeHours: number | null;
-  maxAgeHours: number;
-}): Promise<void> {
-  warnIfUnconfigured();
-  const { subject, html: htmlBody, text: textBody } = renderSeedStaleAlert(opts);
-  await sendRawEmail(buildAlertMessage("seedalert", subject, htmlBody, textBody, SEED_ALERT_EMAIL), SEED_ALERT_EMAIL);
-  logger.info({ recipient: SEED_ALERT_EMAIL }, "Sent stale availability-seed alert email");
-}
-
 async function sendWatchdogAlert(kind: string, values: unknown[]): Promise<void> {
   warnIfUnconfigured();
   const label = kind;
@@ -254,6 +242,8 @@ async function sendWatchdogAlert(kind: string, values: unknown[]): Promise<void>
   await sendRawEmail(buildAlertMessage("watchdog", subject, html, text, SEED_ALERT_EMAIL), SEED_ALERT_EMAIL);
   logger.info({ recipient: SEED_ALERT_EMAIL, kind }, "Sent watchdog alert email");
 }
+export const sendListAtRiskAlert = (...v: unknown[]) => sendWatchdogAlert("Apartment list at risk", v);
+export const sendListRecoveredAlert = (...v: unknown[]) => sendWatchdogAlert("Apartment list recovered", v);
 export const sendApexRedirectAlert = (...v: unknown[]) => sendWatchdogAlert("Apex redirect alert", v);
 export const sendApplyLinkAlert = (...v: unknown[]) => sendWatchdogAlert("Apply link alert", v);
 export const sendAcceptedSilenceAlert = (...v: unknown[]) => sendWatchdogAlert("Accepted lead silence alert", v);

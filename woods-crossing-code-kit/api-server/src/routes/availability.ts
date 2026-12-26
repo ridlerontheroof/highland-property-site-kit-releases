@@ -4,7 +4,8 @@ import { isTourUnitRequest } from "../lib/tourUnit";
 import { liveRun } from "../lib/runMode";
 import { failureCategory } from "../lib/availabilityBudget";
 import { carryUnreadMedia } from "../lib/mediaCarry";
-import { sendSeedStaleAlert } from "../lib/email";
+import { sendListAtRiskAlert, sendListRecoveredAlert } from "../lib/email";
+import { createListKeeper, RefreshNotDue } from "../lib/listKeeper";
 import bakedSeed from "../data/availabilitySeed.json";
 import rateLimit from "express-rate-limit";
 import { fromWebServer, WEB_SERVER_HEADER } from "../../../lib/web-server-key.mjs";
@@ -22,34 +23,35 @@ const router: IRouter = Router();
  * report, proxied server-side so the Reports API credentials never reach the
  * browser.
  *
- * Responses are cached in memory for five minutes (AppFolio rate-limits to 7
- * requests per 15 seconds, so refreshes must never be per-visitor). If a
- * refresh fails we keep serving the last good snapshot for up to four hours.
- * After that, or when nothing has ever been fetched, the endpoint returns 503
- * and the web app says that the list is not available right now.
+ * No timer reads AppFolio. A request that finds the list older than five
+ * minutes starts one refresh (see listKeeper: one at a time across servers,
+ * saved in the database). If a refresh fails the last good list is served for
+ * up to four hours. After that, or when nothing has ever been fetched, the
+ * endpoint returns 503 and the web app says that the list is not available.
  */
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 /** How long visitors may browse the last good list while refreshes fail. */
 export const BROWSING_GRACE_MS = LIST_MAX_AGE_MS;
-/** How long a visitor waits on a first fetch before being told to try again. */
-export const COLD_REQUEST_CAP_MS = 700;
+/** How long a visitor with no usable list waits for a refresh. */
+export const COLD_REQUEST_CAP_MS = 3000;
 const OPEN_WAIT_MS = 3000;
-const WARM_INTERVAL_MS = CACHE_TTL_MS - 30 * 1000;
+/** How long the browser's refresh request may stay open, giving the refresh full power. */
+const HOLD_MS = 25_000;
+/** An alert goes out only when the list has an hour or less left. */
+export const LIST_AT_RISK_MS = BROWSING_GRACE_MS - 60 * 60 * 1000;
 
-// Build-time baked seed: last-known availability committed into the bundle so
-// a cold-started autoscale instance can answer instantly while the first live
-// AppFolio fetch completes. A seed is a last good list, so it has the same
-// four hour limit. Only a seed older than two days raises an alert.
+// Build-time baked seed: last-known availability committed into the bundle,
+// used when the database has nothing newer. A seed is a last good list, so it
+// has the same four hour limit.
 const SEED_MAX_AGE_MS = BROWSING_GRACE_MS;
-const SEED_ALERT_AGE_HOURS = 48;
 /** Opening one apartment asks AppFolio again, at most this often. */
 const OPEN_REFRESH_MS = 60 * 1000;
 
 /** Interim prices are retired for good by the first real listing (KP-49). */
 let firstListingSeen = false;
 async function noteFirstListing(payload: AvailabilityPayload): Promise<void> {
-  if (firstListingSeen || !process.env.DATABASE_URL || !payload.units.some((unit) => !cached?.unconfirmed?.has(unit.unit) && !isTestListing(unit))) return;
+  if (firstListingSeen || !process.env.DATABASE_URL || !payload.units.some((unit) => !unconfirmedUnits()?.has(unit.unit) && !isTestListing(unit))) return;
   await claimFlag("first-listing");
   firstListingSeen = true;
 }
@@ -69,11 +71,54 @@ async function interimRetired(): Promise<boolean | undefined> {
   }
 }
 
-let cached: { payload: AvailabilityPayload; fetchedAt: number; unconfirmed?: ReadonlySet<string> } | null = null;
-let known: { units: ReadonlySet<string>; readAt: number } | null = null;
-let lastAttemptAt = 0;
-let inflight: Promise<AvailabilityPayload> | null = null;
-let mediaReadAt = new Map<string, number>();
+/** Everything one good read of AppFolio gives, saved together. */
+interface ListState {
+  payload: AvailabilityPayload;
+  /** Homes whose listing title is not known yet. */
+  unconfirmed: ReadonlySet<string>;
+  known: { units: ReadonlySet<string>; readAt: number } | null;
+  mediaReadAt: Map<string, number>;
+}
+
+async function readList(previous: ListState | null): Promise<ListState> {
+  const clientId = process.env.APPFOLIO_CLIENT_ID!, clientSecret = process.env.APPFOLIO_CLIENT_SECRET!;
+  const fetched = await fetchAvailability(clientId, clientSecret, previous?.unconfirmed);
+  const { payload, readAt, carried } = carryUnreadMedia(fetched, previous?.payload ?? null, previous?.mediaReadAt ?? new Map(), Date.now());
+  if (carried.length > 0) logger.warn({ units: carried }, "Kept the last good photos for homes whose listing page could not be read");
+  const unconfirmed = new Set([...unitsWithUnreadMedia(fetched)].filter((unit) => !carried.includes(unit)));
+  const names = unitsKnownWith(fetched);
+  return { payload, unconfirmed, mediaReadAt: readAt, known: names ? { units: names, readAt: Date.now() } : previous?.known ?? null };
+}
+
+const keeper = createListKeeper<ListState>({
+  read: readList,
+  encode: (state) => JSON.stringify({ payload: state.payload, unconfirmed: [...state.unconfirmed], known: state.known && { units: [...state.known.units], readAt: state.known.readAt }, media: [...state.mediaReadAt] }),
+  decode: (text) => {
+    const saved = JSON.parse(text);
+    if (!Array.isArray(saved?.payload?.units)) return null;
+    return { payload: saved.payload, unconfirmed: new Set(saved.unconfirmed), known: saved.known && { units: new Set(saved.known.units), readAt: saved.known.readAt }, mediaReadAt: new Map(saved.media) };
+  },
+  freshMs: CACHE_TTL_MS,
+  warnMs: LIST_AT_RISK_MS,
+  retryMs: OPEN_REFRESH_MS,
+  leaseMs: 90_000,
+  alerts: {
+    atRisk: (info) => sendListAtRiskAlert("AppFolio could not be read. The website stops showing apartments 4 hours after the last good read.", info),
+    recovered: (info) => sendListRecoveredAlert("AppFolio is being read again.", info),
+  },
+  warn: (info, message) => logger.warn(info, message),
+  onNew: (previous, next) => {
+    if (inventoryChanged(previous?.payload ?? null, next.payload)) notifyAvailabilityChanged(logger);
+    void noteFirstListing(next.payload).catch((err) => logger.warn({ err }, "The first listing could not be recorded"));
+  },
+});
+const unconfirmedUnits = () => keeper.kept()?.data.unconfirmed;
+const age = () => { const kept = keeper.kept(); return kept ? Date.now() - kept.fetchedAt : Infinity; };
+const visible = () => forSite(keeper.kept()!.data.payload, unconfirmedUnits());
+const configured = () => Boolean(process.env.APPFOLIO_CLIENT_ID && process.env.APPFOLIO_CLIENT_SECRET);
+const logFailure = (err: unknown) => logger.warn({ category: failureCategory(err) }, "Availability refresh failed");
+/** Starts a refresh without waiting for it. */
+const startRefresh = () => { keeper.refresh().catch((err) => { if (!(err instanceof RefreshNotDue)) logFailure(err); }); };
 
 export type BakedSeedStatus = "used" | "stale" | "invalid" | "superseded" | "unevaluated";
 
@@ -97,7 +142,7 @@ export function getBakedSeedHealth(): BakedSeedHealth {
 
 export function seedCacheFromBakedSnapshot(now = Date.now()): boolean {
   const maxAgeHours = SEED_MAX_AGE_MS / (60 * 60 * 1000);
-  if (cached) {
+  if (keeper.kept()) {
     seedHealth = { status: "superseded", seedUpdatedAt: null, seedAgeHours: null, maxAgeHours };
     return false;
   }
@@ -117,19 +162,14 @@ export function seedCacheFromBakedSnapshot(now = Date.now()): boolean {
     return false;
   }
   seedHealth = { status: "used", seedUpdatedAt: seed.updatedAt, seedAgeHours, maxAgeHours };
-  cached = { payload: seed, fetchedAt: updatedAt };
-  mediaReadAt = new Map(seed.units.map((unit) => [unit.unit, updatedAt]));
+  keeper.seed({ payload: seed, unconfirmed: new Set(), known: null, mediaReadAt: new Map(seed.units.map((unit) => [unit.unit, updatedAt])) }, updatedAt);
   return true;
 }
 
+/** What a restart forgets. The database keeps the list. */
 export function resetAvailabilityCacheForTests(): void {
-  cached = null;
-  inflight = null;
-  mediaReadAt = new Map();
-  staleSeedAlertSent = false;
+  keeper.resetForTests();
   firstListingSeen = false;
-  known = null;
-  lastAttemptAt = 0;
   seedHealth = {
     status: "unevaluated",
     seedUpdatedAt: null,
@@ -138,95 +178,24 @@ export function resetAvailabilityCacheForTests(): void {
   };
 }
 
-let staleSeedAlertSent = false;
-
-export async function alertIfSeedStale(
-  log: { warn: (o: object, msg: string) => void } = { warn: () => {} },
-): Promise<void> {
-  if (seedHealth.status !== "stale" || (seedHealth.seedAgeHours ?? 0) < SEED_ALERT_AGE_HOURS || staleSeedAlertSent) return;
-  staleSeedAlertSent = true;
-  log.warn(
-    { seedUpdatedAt: seedHealth.seedUpdatedAt, seedAgeHours: seedHealth.seedAgeHours },
-    "Baked availability seed is stale — cold starts will wait on the first live AppFolio fetch",
-  );
-  try {
-    await sendSeedStaleAlert(seedHealth);
-  } catch (err) {
-    log.warn({ err }, "Failed to send stale-seed alert email");
-  }
+/** At start: take the list shipped with the build. Nothing is read until a visit. */
+export function prepareAvailability(log: { info: (o: object, msg: string) => void } = { info: () => {} }): void {
+  if (getAvailabilityFixture() || !configured()) return;
+  if (seedCacheFromBakedSnapshot()) log.info({}, "Availability cache seeded from baked build-time snapshot");
 }
-
-async function refreshAvailability(
-  clientId: string,
-  clientSecret: string,
-): Promise<AvailabilityPayload> {
-  inflight ??= (async () => {
-    lastAttemptAt = Date.now();
-    const fetched = await fetchAvailability(clientId, clientSecret, cached?.unconfirmed);
-    const previous = cached?.payload ?? null;
-    const { payload, readAt, carried } = carryUnreadMedia(fetched, previous, mediaReadAt, Date.now());
-    if (carried.length > 0) logger.warn({ units: carried }, "Kept the last good photos for homes whose listing page could not be read");
-    mediaReadAt = readAt;
-    const unconfirmed = new Set([...unitsWithUnreadMedia(fetched)].filter((unit) => !carried.includes(unit)));
-    cached = { payload, fetchedAt: Date.now(), unconfirmed };
-    const names = unitsKnownWith(fetched);
-    if (names) known = { units: names, readAt: Date.now() };
-    if (inventoryChanged(previous, payload)) notifyAvailabilityChanged(logger);
-    void noteFirstListing(payload).catch((err) => logger.warn({ err }, "The first listing could not be recorded"));
-    return payload;
-  })().finally(() => { inflight = null; });
-  return inflight;
-}
-
-export function startAvailabilityCacheWarmer(
-  log: { info: (o: object, msg: string) => void; warn: (o: object, msg: string) => void } = {
-    info: () => {},
-    warn: () => {},
-  },
-): NodeJS.Timeout | null {
-  if (getAvailabilityFixture()) return null;
-  const clientId = process.env.APPFOLIO_CLIENT_ID;
-  const clientSecret = process.env.APPFOLIO_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return null;
-
-  if (seedCacheFromBakedSnapshot()) {
-    log.info({}, "Availability cache seeded from baked build-time snapshot");
-  } else {
-    void alertIfSeedStale(log);
-  }
-
-  const warm = async (reason: string) => {
-    try {
-      await refreshAvailability(clientId, clientSecret);
-      log.info({ reason }, "Availability cache warmed");
-    } catch (err) {
-      log.warn({ category: failureCategory(err), reason }, "Availability cache warm-up failed; keeping last good snapshot");
-    }
-  };
-
-  void warm("startup");
-  const timer = setInterval(() => void warm("interval"), WARM_INTERVAL_MS);
-  timer.unref();
-  return timer;
-}
-
-const age = () => (cached ? Date.now() - cached.fetchedAt : Infinity);
-const visible = () => forSite(cached!.payload, cached!.unconfirmed);
 
 /** The list other parts of the server may act on: never one older than four hours. */
 export async function getAvailabilitySnapshot(): Promise<AvailabilityPayload | null> {
   const fixture = getAvailabilityFixture();
   if (fixture) return fixture;
-  if (age() < BROWSING_GRACE_MS) return visible();
-  const clientId = process.env.APPFOLIO_CLIENT_ID;
-  const clientSecret = process.env.APPFOLIO_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return null;
-  try {
-    await refreshAvailability(clientId, clientSecret);
+  await keeper.sync();
+  if (age() < BROWSING_GRACE_MS) {
+    if (age() >= CACHE_TTL_MS && configured()) startRefresh();
     return visible();
-  } catch {
-    return null;
   }
+  if (!configured()) return null;
+  await keeper.refreshWithin(60_000);
+  return age() < BROWSING_GRACE_MS ? visible() : null;
 }
 
 export type ApartmentState =
@@ -243,29 +212,25 @@ export async function apartmentState(name: string): Promise<ApartmentState> {
     const unit = fixture.units.find((entry) => entry.unit === name);
     return unit ? { state: "listed", unit, updatedAt: fixture.updatedAt } : { state: "unknown" };
   }
-  const clientId = process.env.APPFOLIO_CLIENT_ID;
-  const clientSecret = process.env.APPFOLIO_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return { state: "unavailable" };
-  if (age() >= OPEN_REFRESH_MS && (inflight || Date.now() - lastAttemptAt >= OPEN_REFRESH_MS)) {
-    const refresh = refreshAvailability(clientId, clientSecret);
-    refresh.catch((err) => logger.warn({ category: failureCategory(err) }, "Availability refresh failed"));
-    await withinCap(refresh, OPEN_WAIT_MS).catch(() => null);
-  }
+  if (!configured()) return { state: "unavailable" };
+  await keeper.sync(OPEN_REFRESH_MS);
+  if (age() >= OPEN_REFRESH_MS && (await keeper.refreshWithin(OPEN_WAIT_MS, OPEN_REFRESH_MS)) === "failed") logger.info({}, "The list was not read again for this apartment");
   if (age() >= BROWSING_GRACE_MS) return { state: "unavailable" };
   const list = visible();
   const unit = list.units.find((entry) => entry.unit === name);
   if (unit) return { state: "listed", unit, updatedAt: list.updatedAt };
   // Its title is not known yet, so it can be neither shown nor called unlisted.
-  if (liveRun() && cached!.unconfirmed?.has(name)) return { state: "unavailable" };
+  if (liveRun() && unconfirmedUnits()?.has(name)) return { state: "unavailable" };
+  const { known, payload } = keeper.kept()!.data;
   const names = known && Date.now() - known.readAt < BROWSING_GRACE_MS ? known.units : null;
-  if (cached!.payload.units.some((entry) => entry.unit === name) || names?.has(name)) return { state: "not-listed", anyOpen: list.units.length > 0 };
+  if (payload.units.some((entry) => entry.unit === name) || names?.has(name)) return { state: "not-listed", anyOpen: list.units.length > 0 };
   return names ? { state: "unknown" } : { state: "unavailable" };
 }
 
 async function sendSnapshot(res: Response, snapshot: AvailabilityPayload, freshness: "fresh" | "grace"): Promise<void> {
-  const payload = forSite(snapshot, cached?.unconfirmed);
+  const payload = forSite(snapshot, unconfirmedUnits());
   // Every listing is still waiting for its title: that is not the same as nothing to rent.
-  if (payload.units.length === 0 && snapshot.units.some((unit) => cached?.unconfirmed?.has(unit.unit))) {
+  if (payload.units.length === 0 && snapshot.units.some((unit) => unconfirmedUnits()?.has(unit.unit))) {
     res.set("Retry-After", "5");
     sendUnavailable(res, { error: "Availability feed is warming up", pending: true });
     return;
@@ -280,17 +245,6 @@ async function sendSnapshot(res: Response, snapshot: AvailabilityPayload, freshn
 
 function sendUnavailable(res: Response, body: { error: string; pending?: true }): void {
   res.set("Cache-Control", "no-store").status(503).json(body);
-}
-
-/** The refreshed payload, or null when it takes longer than a visitor should wait. */
-async function withinCap(refresh: Promise<AvailabilityPayload>, ms = COLD_REQUEST_CAP_MS): Promise<AvailabilityPayload | null> {
-  let timer: NodeJS.Timeout | undefined;
-  const cap = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); });
-  try {
-    return await Promise.race([refresh, cap]);
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /** One visitor cannot keep asking about apartments. */
@@ -311,45 +265,47 @@ router.get("/apartments/:unit", apartmentLimiter, async (req, res) => {
   res.status(result.state === "unavailable" ? 503 : result.state === "unknown" ? 404 : 200).json(result);
 });
 
-router.get("/availability", async (req, res) => {
+router.get("/availability", async (_req, res) => {
   const fixture = getAvailabilityFixture();
   if (fixture) {
     res.json(fixture);
     return;
   }
-  const clientId = process.env.APPFOLIO_CLIENT_ID;
-  const clientSecret = process.env.APPFOLIO_CLIENT_SECRET;
-
-  if (!clientId || !clientSecret) {
+  if (!configured()) {
     sendUnavailable(res, { error: "Availability feed is not configured" });
     return;
   }
 
-  const ageMs = cached ? Date.now() - cached.fetchedAt : Infinity;
-  if (cached && ageMs < CACHE_TTL_MS) {
-    await sendSnapshot(res, cached.payload, "fresh");
+  await keeper.sync();
+  if (age() < BROWSING_GRACE_MS) {
+    // A list still allowed is answered at once; a stale one is refreshed for the next view.
+    const freshness = age() < CACHE_TTL_MS ? "fresh" : "grace";
+    if (freshness === "grace") startRefresh();
+    await sendSnapshot(res, keeper.kept()!.data.payload, freshness);
     return;
   }
 
-  const refresh = refreshAvailability(clientId, clientSecret);
-  // Also covers a refresh that fails after this response was sent.
-  refresh.catch((err) => req.log.warn({ category: failureCategory(err) }, "Availability refresh failed"));
-  if (cached && ageMs < BROWSING_GRACE_MS) {
-    await sendSnapshot(res, cached.payload, "grace");
-    return;
-  }
-
-  try {
-    const payload = await withinCap(refresh);
-    if (payload) {
-      await sendSnapshot(res, payload, "fresh");
-      return;
-    }
+  const outcome = await keeper.refreshWithin(COLD_REQUEST_CAP_MS);
+  if (age() < BROWSING_GRACE_MS) {
+    await sendSnapshot(res, keeper.kept()!.data.payload, "fresh");
+  } else if (outcome === "late") {
     res.set("Retry-After", "5");
     sendUnavailable(res, { error: "Availability feed is warming up", pending: true });
-  } catch {
+  } else {
     sendUnavailable(res, { error: "Availability feed is temporarily unavailable" });
   }
+});
+
+/**
+ * The visitor's browser asks this once for each page it opens. The request stays
+ * open while a due refresh runs, so the refresh has the server's full power.
+ */
+router.post("/availability/refresh", async (_req, res) => {
+  if (!getAvailabilityFixture() && configured()) {
+    await keeper.sync();
+    if (age() >= CACHE_TTL_MS) await keeper.refreshWithin(HOLD_MS);
+  }
+  res.set("Cache-Control", "no-store").status(204).end();
 });
 
 export default router;

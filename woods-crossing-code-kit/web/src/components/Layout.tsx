@@ -2,6 +2,7 @@ import { type ReactNode, useEffect } from "react";
 import { useLocation } from "wouter";
 import { config } from "../data/generated";
 import { trackPageView } from "../lib/analytics";
+import { useVisitRefresh } from "../lib/visitRefresh";
 import { ScrollManager } from "./ScrollManager";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
@@ -19,6 +20,8 @@ const brandCss = `:root{${TOKENS.filter(([, value]) => value).map(([name, value]
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+
+  useVisitRefresh();
 
   // Runs after SeoUpdater, so the event carries the new page's title.
   useEffect(() => {

@@ -1,7 +1,7 @@
 /** One real test booking, made by the owner, once for each property (KP-47). */
 import { resolveTourUnitListableUid, listableUidFromListingUrl } from "./appfolio";
 import { isTourUnitRequest } from "./tourUnit";
-import { bookShowing, createShowingGuestCard, fetchShowingAvailabilities, propertyTodayMMDDYYYY } from "./showings";
+import { bookShowing, createShowingGuestCard, fetchShowingAvailabilities, propertyTodayMMDDYYYY, TOUR_DAYS_AHEAD } from "./showings";
 import { openDays } from "./tourRules";
 import { allowOwnerTestBooking } from "./runMode";
 import { claimFlag, hasFlag } from "./siteFlags";
@@ -15,7 +15,7 @@ export async function runTestBooking(input: TestBookingInput, say: (line: string
   const match = isTourUnitRequest(input.unit) ? null : (await getAvailabilitySnapshot())?.units.find((unit) => unit.unit === input.unit);
   const listableUid = isTourUnitRequest(input.unit) ? await resolveTourUnitListableUid() : match?.listingUrl ? listableUidFromListingUrl(match.listingUrl) : null;
   if (!listableUid) throw new Error(`No posted AppFolio listing was found for "${input.unit}"`);
-  const availabilities = await fetchShowingAvailabilities(listableUid, propertyTodayMMDDYYYY());
+  const availabilities = await fetchShowingAvailabilities(listableUid, propertyTodayMMDDYYYY(), true, { daysAhead: TOUR_DAYS_AHEAD });
   const slots = openDays(availabilities.days).flatMap((day) => day.slots);
   if (!input.confirm || !input.time || !input.email || !input.phone) {
     for (const slot of slots.slice(0, 20)) say(slot.time);

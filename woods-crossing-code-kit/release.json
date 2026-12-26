@@ -1,12 +1,12 @@
 {
   "kit": "@highland/property-site-kit",
-  "version": "2.4.1",
-  "tag": "kit-v2.4.1",
-  "released": "2026-12-25",
+  "version": "2.5.0",
+  "tag": "kit-v2.5.0",
+  "released": null,
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "3.0.0",
-    "baselineGuardsVersion": "2.4.1",
+    "baselineGuardsVersion": "2.5.0",
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
     "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json",
@@ -16,8 +16,8 @@
     ]
   },
   "migration": {
-    "from": "kit-v2.4.0",
-    "note": "Set kitVersion to kit-v2.4.1 in the property config and environment manifest. Any site on 2.4.0 or earlier with online booking needs this fix. AppFolio returns the booked start time as property time without an offset (\"2026/12/30 16:45\"): 2.4.0 reads it in the server's time zone, so on a UTC server a correct booking is shown as being checked, and 2.3.2 and earlier never compare the returned time. No new setting, secret or database change. Check the property's AppFolio Showing Settings (setup checklist, step 17). A site coming from 2.3.2 or earlier must also follow the kit-v2.4.0 upgrade note. The kit-v2.4.0 note: Set kitVersion to kit-v2.4.0 in the property config and environment manifest. No new secret is required. The API now creates the tables in packages/db/migrations/0002_delivery_and_booking.sql when it starts, so its database user must be allowed to create tables, or apply that file by hand. Email, alerts and AppFolio writes now happen only on a published, non-preview site (REPLIT_DEPLOYMENT=1 and NODE_ENV=production); after publishing, confirm that /api/healthz answers \"mail\": \"live\". The publish check now fails when a mail setting is missing. A saved availability list older than 4 hours is no longer used. POST /api/showings/contact was removed. Before a launch, add source and approvedBy to every fee, and change any page address that states a year, price or offer. Change the production run command to node web/server/index.mjs. Set the secret WEB_SERVER_KEY (32 characters or more) on both the web and API servers. Set seo.shareImage to a JPEG or PNG if the first gallery or floor plan image is an SVG. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "from": "kit-v2.4.1",
+    "note": "Set kitVersion to kit-v2.5.0 in the property config and environment manifest. One database change: packages/db/migrations/0003_availability_list.sql adds the table availability_list. The API creates it at start; if its database user may not create tables, apply the file by hand. No new setting or secret. AppFolio is no longer read on a timer: each page view asks for a due refresh. Without DATABASE_URL a site still works, but loses the last good list on restart. A site coming from 2.4.0 or earlier must also follow the earlier upgrade notes in CHANGELOG.md and in the release.json of those tags. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -28,14 +28,11 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Unit and route tests cover reading the booked start time from the answer a real booking gave, on servers set to different time zones, across both clock changes and for a property outside Central time, with wrong, missing and unreadable times, together with everything kit-v2.4.0 covered. The required commands passed before the tag."
+    "evidence": "Tests with stand-ins cover reading tour times forward (cap, time limit, failures, repeats), booking on day 1 and day 12, refresh by visit, two servers, restart with a saved list, AppFolio down for one and five hours, an idle night and one alert per incident, together with everything kit-v2.4.1 covered. Not yet tried against live AppFolio or a published autoscale site."
   },
-  "implementationDigest": "166704d74748eee59fd43b2d5db87de625fcbc333c7b772046f20a02d3f05cb6",
+  "implementationDigest": "600d4bdc8d8873b60f97a4a09a987f8598390e49bea5e3941b60755b337cc0c9",
   "publication": {
-    "status": "released",
-    "releasedAt": "2026-12-25",
-    "approval": "Approved by Joe Ridler on 2026-12-25. The owner’s own review and approval is enough for a kit release.",
-    "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
+    "status": "candidate"
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",
