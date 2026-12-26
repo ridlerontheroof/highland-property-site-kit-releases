@@ -153,3 +153,16 @@ property still needs its own owner-approved test booking before launch.
 The real test booking at The Main Evanston on December 25, 2026 answered status 201 with `start_at` as
 "2026/12/30 16:45", property time without an offset. kit-v2.4.0 reads that in the server's time zone; this release
 reads it in the property's. Any site on 2.4.0 or earlier with online booking needs it.
+
+## kit-v2.4.2
+
+| Item | Value |
+|---|---|
+| Tag object | `be484a2198f18dde1be64379f078252be2adb0b8` |
+| Peeled commit | `21c64531c902b861b77f94e95cff9e50523c0b3b` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `f2876fbd7676bf24a7d188d7dd6d777bcf371b58` |
+| Implementation digest | `61f8bff82331464457f5b87e177381f213c830f4c5614dae72a943ec84e8f29e` |
+| Owner approval | Approved by the owner on 2026-12-25 |
+
+Tour times are read 14 days forward, visits instead of a timer refresh prices, and the last good list is saved in
+the new availability_list table. GHSA-wp8c-jm64-5g84 (parse5) is fixed; no advisory is accepted for this release.
