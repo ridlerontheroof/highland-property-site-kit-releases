@@ -18,7 +18,7 @@ const { routes, paths, residents, reviews } = siteFacts;
 // Pages call the API at the address the build was given (VITE_API_URL). Answer those calls here.
 const units = [{ unit: "101", bedrooms: 1, bathrooms: 1, sqft: 700, rent: 1500, availableOn: "2030-01-05", photoUrl: null, listingUrl: null, videoUrl: null, photos: [], details: [], marketingTitle: null, description: null },
   { unit: "102", bedrooms: null, bathrooms: null, sqft: null, rent: null, availableOn: null }];
-const answers = { "/api/availability": { units, updatedAt: new Date().toISOString() }, "/api/reviews/config": { enabled: false, mapsKey: null }, "/api/showings/slots": { days: [] } };
+const answers = { "/api/availability": { units, updatedAt: new Date().toISOString() }, "/api/availability/refresh": {}, "/api/reviews/config": { enabled: false, mapsKey: null }, "/api/showings/slots": { days: [] } };
 const api = createServer((_req, res) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(answers["/api/availability"])); }).listen(PORT + 1, "127.0.0.1");
 const serve = (port, apiPort) => spawn(process.execPath, [resolve(root, "web/server/index.mjs")], { cwd: root, env: { ...process.env, CSP_ENFORCE: "1", PORT: String(port), VITE_API_URL: `http://127.0.0.1:${apiPort}` }, stdio: "ignore" });
 // The second server cannot reach the availability API; the visitor's browser can.
