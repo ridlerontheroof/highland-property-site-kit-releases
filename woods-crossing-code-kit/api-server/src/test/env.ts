@@ -16,5 +16,5 @@ Object.assign(process.env, {
   SEED_ALERT_EMAIL: "ops@example.invalid",
 });
 // These tests run on real sites too. They must never reach a real database, mail server or AppFolio stand-in.
-for (const name of ["DATABASE_URL", "REPLIT_DEPLOYMENT", "APPFOLIO_STANDIN", "MAIL_STANDIN_SMTP", "KIT_ACCEPTANCE_MODE", "AVAILABILITY_FIXTURE_PATH", "WEB_SERVER_KEY"]) delete process.env[name];
+for (const name of ["DATABASE_URL", "REPLIT_DEPLOYMENT", "APPFOLIO_STANDIN", "MAIL_STANDIN_SMTP", "KIT_ACCEPTANCE_MODE", "AVAILABILITY_FIXTURE_PATH", "WEB_SERVER_KEY", "KIT_TEST_RUN", "SITE_MODE", "PUBLIC_PROSPECT_DAILY_MAX", "PUBLIC_BOOKING_DAILY_MAX"]) delete process.env[name];
 export {};

@@ -30,7 +30,7 @@
     ],
     "evidence": "Tests with stand-ins cover reading tour times forward (cap, time limit, failures, repeats), booking on day 1 and day 12, refresh by visit, two servers, restart with a saved list, AppFolio down for one and five hours, an idle night and one alert per incident, together with everything kit-v2.4.1 covered. Not yet tried against live AppFolio or a published autoscale site."
   },
-  "implementationDigest": "600d4bdc8d8873b60f97a4a09a987f8598390e49bea5e3941b60755b337cc0c9",
+  "implementationDigest": "b7162bbc47c10ce04756fb806f58399293ceb84b1ca8d45d8b00bce26ba559a7",
   "publication": {
     "status": "candidate"
   },
