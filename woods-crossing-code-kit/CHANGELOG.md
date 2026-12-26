@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.5.0 - candidate, not released
+## 2.4.2 - release date in release.json
 
-Set `kitVersion` to `kit-v2.5.0` once released. Read the upgrade note in `release.json` first.
+Set `kitVersion` to `kit-v2.4.2`. Read the upgrade note in `release.json` first.
 
 - Fixed: tour times stopped after AppFolio's first four-day answer. The site now reads forward to 14 days from
   today, with a cap of 6 further requests and 15 seconds in all. A failed later request keeps the times found.

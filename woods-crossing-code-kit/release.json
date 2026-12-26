@@ -1,12 +1,12 @@
 {
   "kit": "@highland/property-site-kit",
-  "version": "2.5.0",
-  "tag": "kit-v2.5.0",
+  "version": "2.4.2",
+  "tag": "kit-v2.4.2",
   "released": null,
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "3.0.0",
-    "baselineGuardsVersion": "2.5.0",
+    "baselineGuardsVersion": "2.4.2",
     "propertyConfigSchema": "config/property-config.schema.json",
     "minimumConfigVersion": "1",
     "changeManifest": "../.agents/skills/property-site-onboarding/standards/changes/STD-2026-2.json",
@@ -17,7 +17,7 @@
   },
   "migration": {
     "from": "kit-v2.4.1",
-    "note": "Set kitVersion to kit-v2.5.0 in the property config and environment manifest. One database change: packages/db/migrations/0003_availability_list.sql adds the table availability_list. The API creates it at start; if its database user may not create tables, apply the file by hand. No new setting or secret. AppFolio is no longer read on a timer: each page view asks for a due refresh. Without DATABASE_URL a site still works, but loses the last good list on restart. A site coming from 2.4.0 or earlier must also follow the earlier upgrade notes in CHANGELOG.md and in the release.json of those tags. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "note": "Set kitVersion to kit-v2.4.2 in the property config and environment manifest. One database change: packages/db/migrations/0003_availability_list.sql adds the table availability_list. The API creates it at start; if its database user may not create tables, apply the file by hand. No new setting or secret. AppFolio is no longer read on a timer: each page view asks for a due refresh. Without DATABASE_URL a site still works, but loses the last good list on restart. A site coming from 2.4.0 or earlier must also follow the earlier upgrade notes in CHANGELOG.md and in the release.json of those tags. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -30,7 +30,7 @@
     ],
     "evidence": "Tests with stand-ins cover reading tour times forward (cap, time limit, failures, repeats), booking on day 1 and day 12, refresh by visit, two servers, restart with a saved list, AppFolio down for one and five hours, an idle night and one alert per incident, together with everything kit-v2.4.1 covered. Not yet tried against live AppFolio or a published autoscale site."
   },
-  "implementationDigest": "9f66642869349b00ee40ef32894f4ad883ab094481a796387b1feede08881f01",
+  "implementationDigest": "a83eb1c3dfe3e03fd4de970419b4018130908d4d69a44db9f48fa60b1b2b685c",
   "publication": {
     "status": "candidate"
   },
