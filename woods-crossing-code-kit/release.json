@@ -2,7 +2,7 @@
   "kit": "@highland/property-site-kit",
   "version": "2.4.2",
   "tag": "kit-v2.4.2",
-  "released": null,
+  "released": "2026-12-25",
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "3.0.0",
@@ -28,11 +28,14 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Tests with stand-ins cover reading tour times forward (cap, time limit, failures, repeats), booking on day 1 and day 12, refresh by visit, two servers, restart with a saved list, AppFolio down for one and five hours, an idle night and one alert per incident, together with everything kit-v2.4.1 covered. Not yet tried against live AppFolio or a published autoscale site. GHSA-wp8c-jm64-5g84 (parse5) is fixed by jsdom 29.1.1 with parse5 8.1.1, and no advisory is accepted for this release. vite 7.3.8 carries its own copy of the older parser, used only on the site's own index.html while building or previewing."
+    "evidence": "Tests with stand-ins cover reading tour times forward (cap, time limit, failures, repeats), booking on day 1 and day 12, refresh by visit, two servers, restart with a saved list, AppFolio down for one and five hours, an idle night and one alert per incident, together with everything kit-v2.4.1 covered. Not yet tried against live AppFolio or a published autoscale site. GHSA-wp8c-jm64-5g84 (parse5) is fixed by jsdom 29.1.1 with parse5 8.1.1, and no advisory is accepted for this release. vite 7.3.8 carries its own copy of the older parser, used only on the site's own index.html while building or previewing. The required commands passed before the tag."
   },
   "implementationDigest": "61f8bff82331464457f5b87e177381f213c830f4c5614dae72a943ec84e8f29e",
   "publication": {
-    "status": "candidate"
+    "status": "released",
+    "releasedAt": "2026-12-25",
+    "approval": "Approved by Joe Ridler on 2026-12-25. The owner’s own review and approval is enough for a kit release.",
+    "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",
