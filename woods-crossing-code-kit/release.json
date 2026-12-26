@@ -17,7 +17,7 @@
   },
   "migration": {
     "from": "kit-v2.4.1",
-    "note": "Set kitVersion to kit-v2.4.2 in the property config and environment manifest. One database change: packages/db/migrations/0003_availability_list.sql adds the table availability_list. The API creates it at start; if its database user may not create tables, apply the file by hand. No new setting or secret. AppFolio is no longer read on a timer: each page view asks for a due refresh. Without DATABASE_URL a site still works, but loses the last good list on restart. A site coming from 2.4.0 or earlier must also follow the earlier upgrade notes in CHANGELOG.md and in the release.json of those tags. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "note": "Set kitVersion to kit-v2.4.2 in the property config and environment manifest. One database change: packages/db/migrations/0003_availability_list.sql adds the table availability_list. The API creates it at start; if its database user may not create tables, apply the file by hand. No new setting or secret. AppFolio is no longer read on a timer: each page view asks for a due refresh. Without DATABASE_URL a site still works, but loses the last good list on restart. A site coming from 2.4.0 or earlier must also follow the earlier upgrade notes in CHANGELOG.md and in the release.json of those tags. Existing sites remain pinned until an owner approves an explicit upgrade. Building and testing now need Node 20.19.0 or later, because jsdom is 29.1.1."
   },
   "verification": {
     "requiredCommands": [
@@ -28,9 +28,9 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Tests with stand-ins cover reading tour times forward (cap, time limit, failures, repeats), booking on day 1 and day 12, refresh by visit, two servers, restart with a saved list, AppFolio down for one and five hours, an idle night and one alert per incident, together with everything kit-v2.4.1 covered. Not yet tried against live AppFolio or a published autoscale site."
+    "evidence": "Tests with stand-ins cover reading tour times forward (cap, time limit, failures, repeats), booking on day 1 and day 12, refresh by visit, two servers, restart with a saved list, AppFolio down for one and five hours, an idle night and one alert per incident, together with everything kit-v2.4.1 covered. Not yet tried against live AppFolio or a published autoscale site. GHSA-wp8c-jm64-5g84 (parse5) is fixed by jsdom 29.1.1 with parse5 8.1.1, and no advisory is accepted for this release. vite 7.3.8 carries its own copy of the older parser, used only on the site's own index.html while building or previewing."
   },
-  "implementationDigest": "a83eb1c3dfe3e03fd4de970419b4018130908d4d69a44db9f48fa60b1b2b685c",
+  "implementationDigest": "61f8bff82331464457f5b87e177381f213c830f4c5614dae72a943ec84e8f29e",
   "publication": {
     "status": "candidate"
   },

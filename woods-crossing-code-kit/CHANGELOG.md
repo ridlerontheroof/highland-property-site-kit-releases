@@ -14,6 +14,12 @@ Set `kitVersion` to `kit-v2.4.2`. Read the upgrade note in `release.json` first.
 - New alerts "Apartment list at risk" (two failures in a row, one hour or less left) and "Apartment list
   recovered", one each per incident. The "availability seed" alert is removed.
 - New standards `appfolio.tour-days-forward` and `appfolio.visit-refresh`; see `standards/LESSONS.md`.
+- Fixed: GHSA-wp8c-jm64-5g84 (high, `parse5`). `jsdom`, used by build checks and tests, goes from 26.1.0 to
+  29.1.1, which uses `parse5` 8.1.1. No advisory is accepted for this release. Building and testing now need
+  Node 20.19.0 or later.
+- Known: the build tool `vite` 7.3.8 carries its own copy of the older parser. It reads only the site's own
+  `index.html` while building or previewing, is not part of the published site or the API, and audits do not
+  report it.
 
 ## 2.4.1 - 2026-12-25
 
