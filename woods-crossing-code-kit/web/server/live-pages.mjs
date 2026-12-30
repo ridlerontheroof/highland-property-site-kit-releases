@@ -78,11 +78,11 @@ export function createApartmentSource({ apiOrigin, fetchImpl = fetch, timeoutMs 
 
 /** The page of one apartment, drawn on each visit from the available apartments page. */
 export function createApartmentPages({ publicDir, buildInfo, render, readApartment }) {
-  return async function handle(res, urlPath, name, notFound) {
+  return async function handle(req, res, urlPath, name, notFound) {
     const state = await readApartment(name);
     const answer = apartmentAnswer(state, buildInfo);
     res.set('Cache-Control', 'no-store');
-    if (answer.status === 302) return res.redirect(302, answer.location);
+    if (answer.status === 302) return res.redirect(302, answer.location + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''));
     if (answer.status === 404) return notFound();
     const built = fs.readFileSync(path.join(publicDir, buildInfo.unitsPath, 'index.html'), 'utf8');
     const { html, head } = await render(urlPath, undefined, { name, ...state });

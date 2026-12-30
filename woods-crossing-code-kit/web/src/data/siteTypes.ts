@@ -84,6 +84,8 @@ export interface SiteFacts {
   footer: { theme: "dark" | "light"; ownership: string | null; year: string; copyright: string; legalLinks: Array<{ href: string; label: string }> };
   travel: { facts: TravelFact[]; transit: TravelFact[]; nearby: TravelFact[] } | null;
   reviews: Reviews | null;
+  /** The site's own name in AppFolio, such as "Website (ExampleProperty)". */
+  leadSource: string;
   applyUrl: string | null;
   screeningNotice: { heading: string; body: string; linkHref: string | null; linkLabel: string | null } | null;
   motion: Record<"curtain" | "magneticCta" | "menuFromButton" | "skeletons" | "buttonProgress", boolean>;

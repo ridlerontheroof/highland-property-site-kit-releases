@@ -31,7 +31,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 | `WEB_SERVER_KEY` | ✅ | No | *(deployment)* | Same value on the web and API servers, 32 characters or more, so apartment page visits are limited per visitor |
 | `VITE_API_URL` | No | No | *(deployment)* | Origin of this API, the same value as in the web artifact |
 | `VITE_GA4_MEASUREMENT_ID` | No | No | `analytics.ga4MeasurementId` | GA4 Measurement ID that the tracking check expects |
-| `VITE_UTM_STORAGE_KEY` | No | No | `analytics.utmStorageKey` | Same value as in the web artifact |
+| `VITE_UTM_STORAGE_KEY` | No | No | `analytics.utmStorageKey` | No longer used since 2.5.0. Remove it from a site that still has it |
 | `VITE_GTM_CONTAINER_ID` | No | No | `analytics.gtmContainerId` | GTM container that the tracking check expects. Default: the property config |
 | `NODE_ENV` | No | Yes (prod) | — | Set to `production` in deployed environment |
 | `LOG_LEVEL` | No | No | — | Pino log level (default: `info`) |
@@ -57,7 +57,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 | Variable | Secret? | Required | Config field | Description |
 |---|---|---|---|---|
 | `VITE_API_URL` | No | No | — | API server origin for browser fetches, e.g. `https://api.example-property.invalid/api` |
-| `VITE_UTM_STORAGE_KEY` | No | No | `analytics.utmStorageKey` | sessionStorage key for UTM capture, e.g. `example_property_utm_params`. Also drives the visit-source key (`example-property-visit-source`). |
+| `VITE_UTM_STORAGE_KEY` | No | No | `analytics.utmStorageKey` | No longer used since 2.5.0: every site stores the visit under the same two names. Remove it from a site that still has it |
 | `VITE_GTM_CONTAINER_ID` | No | **Yes** | `analytics.gtmContainerId` | The property's own GTM container, e.g. `GTM-XXXXXXX`. Must match the property config. GTM is the only way the site loads Google tags. |
 | `VITE_GA4_MEASUREMENT_ID` | No | No | `analytics.ga4MeasurementId` | The property's own GA4 Measurement ID, e.g. `G-XXXXXXXXXX`. Must match the property config. |
 | `VITE_SIGHTMAP_ID` | No | No | — | Engrain SightMap property ID (if using) |
@@ -98,7 +98,7 @@ at `.agents/skills/property-site-onboarding/schema/property-config.schema.json`.
 9. Generate an IndexNow key, host `<key>.txt`, set `INDEXNOW_KEY`
 10. Set the secret `WEB_SERVER_KEY` to the same random value of 32 characters or more on both the web and
     API servers. Without it the API counts all apartment page visits as one visitor.
-    Then set `VITE_GTM_CONTAINER_ID` in both artifacts. `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID` and `VITE_UTM_STORAGE_KEY` are optional; the build takes them from the property config.
+    Then set `VITE_GTM_CONTAINER_ID` in both artifacts. `VITE_API_URL` and `VITE_GA4_MEASUREMENT_ID` are optional; the build takes the measurement ID from the property config.
 11. Fill in `web/server/csp-property.mjs` (run `check:csp` → paste the listed hashes)
 12. Test with `NODE_ENV=development` first (CSP is report-only). Preview and test runs never send email,
     alerts or AppFolio writes; to see the mail, point `MAIL_STANDIN_SMTP` at a mail catcher on this computer

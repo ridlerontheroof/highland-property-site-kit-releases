@@ -18,7 +18,7 @@ export function applySelectedConfig(config: PropertyConfig): void {
   setDefault("SEED_ALERT_EMAIL", config.email.alertInbox);
   setDefault("VITE_GA4_MEASUREMENT_ID", config.analytics.ga4MeasurementId);
   if (config.analytics.gtmContainerId) setDefault("VITE_GTM_CONTAINER_ID", config.analytics.gtmContainerId);
-  setDefault("VITE_UTM_STORAGE_KEY", config.analytics.utmStorageKey);
+  if (config.analytics.utmStorageKey) setDefault("VITE_UTM_STORAGE_KEY", config.analytics.utmStorageKey);
   if (scheduleTour?.closedDates?.length) setDefault("TOUR_CLOSED_DATES", scheduleTour.closedDates.join(","));
   if (scheduleTour?.minimumNoticeHours) setDefault("TOUR_MINIMUM_NOTICE_HOURS", String(scheduleTour.minimumNoticeHours));
   // A test site stays a test site whatever the environment says.

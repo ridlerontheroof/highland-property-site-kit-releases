@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import axe from "axe-core";
 import { JSDOM } from "jsdom";
 import { LIVE_HEADING } from "../lib/ai-readable/live.mjs";
+import { buildTagErrors } from "../lib/build-tag.mjs";
 import { loadSelected, root } from "./lib-selected-property.mjs";
 
 if (!process.env.PROPERTY_CONFIG_PATH) throw new Error("PROPERTY_CONFIG_PATH is required for selected-property acceptance");
@@ -60,6 +61,8 @@ try {
     need(blocking.length === 0, `${path} accessibility: ${blocking.map(({ id }) => id).join(",")}`);
     pages.set(path, { html, document, types: collectTypes(graph.map((text) => JSON.parse(text))) });
   }
+  const tagErrors = buildTagErrors([...pages].map(([path, { html }]) => [`${path}.html`, html]));
+  need(tagErrors.length === 0, tagErrors.join("; "));
   need(graphs.size > 1, "all routes emit identical JSON-LD");
 
   if (residents) {
@@ -104,6 +107,13 @@ try {
     need(response.status === 301 && response.headers.get("location")?.split("?")[0] === to.split("?")[0], `old address failed: ${from}`);
     if (to.startsWith("/")) need((await get(to, { redirect: "manual" })).status === 200, `old address ${from} needs more than one hop`);
   }
+  if (liveSite && new URL(liveSite).origin === origin) {
+    // The other spelling of the address reaches this app, not a registrar's forwarding, and keeps the whole query.
+    const { hostname } = new URL(origin), other = hostname.startsWith("www.") ? hostname.slice(4) : `www.${hostname}`, query = "?source=redirect-check&gclid=a%2Fb";
+    const moved = await fetch(`https://${other}/${query}`, { redirect: "manual" });
+    need([301, 308].includes(moved.status) && moved.headers.get("location") === `${origin}/${query}`, `https://${other} must redirect to ${origin} with its query, but answered ${moved.status} to ${moved.headers.get("location")}`);
+    need(!/squarespace/i.test(moved.headers.get("server") ?? ""), `https://${other} is forwarded by the registrar; point it at this app`);
+  }
   if (liveSite) {
     // The page and llms.txt must list the same apartments, read as a crawler without JavaScript reads them.
     const page = await get(paths.availableUnits), html = await page.text(), listed = (await (await get("/llms.txt")).text()).split(LIVE_HEADING)[1]?.split("\n## ")[0] ?? "";
@@ -122,7 +132,7 @@ try {
   for (const contract of [/\.flex[{,]/, /\.hidden[{,]/, /\.py-24[{,]/, /\.text-(?:sm|xl)[{,]/, /@media/, /\.sr-only\{[^}]*clip-path:inset\(50%\)/]) need(contract.test(css), `compiled utility CSS contract missing: ${contract}`);
   for (const needed of ["/api/availability", "/api/leads", "elapsedMs", "bedrooms", "bathrooms", "sqft", "availableOn"]) need(script.includes(needed), `web build lacks ${needed}`);
   for (const stale of ["floorPlanId", "floorPlanName", "availableDate"]) need(!script.includes(stale), `web uses nonexistent availability field: ${stale}`);
-  for (const event of ["generate_lead", "outbound_click", "phone_click"]) need(homeHtml.includes(event), `tracking script lacks ${event}`);
+  for (const event of ["page_view", "generate_lead", "outbound_click", "phone_click", "form_error", "attr_visit_source", "attr_utm_params"]) need(homeHtml.includes(event), `tracking script lacks ${event}`);
   process.stdout.write(`selected-property acceptance passed: ${routes.length} pages and ${Object.keys(redirects).length} old addresses for ${config.property.slug}\n`);
 } finally {
   if (server) try { process.kill(-server.pid, "SIGTERM"); } catch {}

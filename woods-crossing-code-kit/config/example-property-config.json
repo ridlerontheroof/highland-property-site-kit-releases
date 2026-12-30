@@ -1,6 +1,6 @@
 {
   "configVersion": "1",
-  "kitVersion": "kit-v2.4.2",
+  "kitVersion": "kit-v2.5.0",
   "environmentManifestPath": "release-environment-manifest.json",
   "contentManifestPath": "release-content-manifest.json",
   "property": {
@@ -59,7 +59,6 @@
   "analytics": {
     "gtmContainerId": "GTM-FXTRKT7",
     "ga4MeasurementId": "G-FXTRKT7Q2W",
-    "utmStorageKey": "example_property_utm",
     "privacyWordingApproved": true
   },
   "email": {

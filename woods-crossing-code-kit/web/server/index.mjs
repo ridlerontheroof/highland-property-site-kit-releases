@@ -26,6 +26,7 @@ import {
   EXTRA_FRAME_SRC_HOSTS,
 } from './csp-property.mjs';
 import { createLlmsHandler, resolveAlias } from './ai-readable.mjs';
+import { canonicalRedirect } from './canonical-host.mjs';
 import { createApartmentPages, createApartmentSource, createInventorySource, createLivePages, loadRenderer, resolveApiOrigin } from './live-pages.mjs';
 import { apartmentFromPath } from '../../lib/live-pages.mjs';
 import { createRateLimit } from '../../lib/rate-limit.mjs';
@@ -338,6 +339,13 @@ const livePages = createLivePages({
 app.get('/healthz', (_req, res) => res.type('text/plain').send('ok'));
 
 app.use((req, res, next) => {
+  const main = canonicalRedirect({ origin: buildInfo.origin, hostname: req.hostname, host: req.headers.host, url: req.originalUrl });
+  if (!main) return next();
+  res.set('Cache-Control', 'public, max-age=3600');
+  return res.redirect(301, main);
+});
+
+app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.set('Allow', 'GET, HEAD');
     return res.status(405).type('text/plain').send('Method Not Allowed');
@@ -359,7 +367,7 @@ app.use((req, res, next) => {
   const alias = resolveAlias(urlPath);
   if (alias) {
     res.set('Cache-Control', 'public, max-age=3600');
-    return res.redirect(301, alias);
+    return res.redirect(301, alias + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''));
   }
   if (urlPath === '/llms.txt' || urlPath === '/llms-full.txt') {
     return llmsHandler(req, res, urlPath, () => serveFile(req, res, notFoundPage, 404)).catch(next);
@@ -449,7 +457,7 @@ app.use((req, res, next) => {
       res.set('Cache-Control', 'no-store');
       return res.status(429).type('text/plain').send('Too many requests. Please try again in a minute.');
     }
-    return apartmentPages(res, urlPath, apartment, () => serveFile(req, res, notFoundPage, 404)).catch(next);
+    return apartmentPages(req, res, urlPath, apartment, () => serveFile(req, res, notFoundPage, 404)).catch(next);
   }
 
   // Pages that list apartments. If one cannot be drawn, the built page still opens.

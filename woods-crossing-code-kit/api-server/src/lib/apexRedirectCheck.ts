@@ -7,18 +7,17 @@ import { mailerConfigured } from "./mailer";
 import { sendApexRedirectAlert } from "./email";
 
 /**
- * Watchdog for the apex → www redirect.
+ * Watchdog for the redirect from the other spelling of the address (with or
+ * without www) to the main one.
  *
- * YOUR-APEX-DOMAIN issues a real HTTP 301 to www via a Squarespace Domain
- * Forwarding rule (July 26, 2026). If the domain is ever reconnected to the
- * deployment via Entri/Domain Connect (e.g. a future re-verification), the
- * apex A record (34.111.179.208) can be re-provisioned automatically,
- * silently replacing the 301 with site-serving again — reintroducing the
- * duplicate-host SEO issue.
+ * Both must point at this app, whose web server sends the redirect
+ * (web/server/canonical-host.mjs). A registrar's domain forwarding drops the
+ * query, and with it the visit source, campaign and ad click ID, so an answer
+ * from one is a fault even when it lands on the right page.
  *
- * This module periodically fetches https://YOUR-APEX-DOMAIN/fees without
- * following redirects and alerts when the response is not a 301/308 whose
- * Location points at www.YOUR-DOMAIN.com.
+ * This module periodically opens the other address without following redirects
+ * and alerts when the answer is not a 301/308 to the main address with the
+ * query still on it.
  *
  * Alerting matches the fee-copy conventions: at most one email per UTC day,
  * enforced cluster-wide via the shared `email_throttle_counters` table
@@ -28,23 +27,22 @@ import { sendApexRedirectAlert } from "./email";
  */
 
 // Read from SITE_URL env var (property-config identity.canonicalOrigin).
-// SITE_URL must be the canonical www origin, e.g. "https://www.example-property.invalid".
-// The apex check URL is derived automatically:
-//   canonicalOrigin "https://www.example-property.invalid"
-//     → EXPECTED_HOST  "www.example-property.invalid"
-//     → APEX_CHECK_URL "https://example-property.invalid/fees"  (www stripped, /fees appended)
+// Either spelling can be the main one:
+//   "https://www.example-property.invalid" → checks example-property.invalid
+//   "https://example-property.invalid"     → checks www.example-property.invalid
 //
 // PROPERTY CONFIG: set the SITE_URL env var; no other change is needed here.
 const _SITE_URL = process.env.SITE_URL?.trim();
 if (!_SITE_URL) {
   throw new Error(
     "SITE_URL env var is required for apexRedirectCheck but is not set. " +
-    "Set it to your canonical www origin (identity.canonicalOrigin from property-config.json).",
+    "Set it to your canonical origin (identity.canonicalOrigin from property-config.json).",
   );
 }
-const EXPECTED_HOST = new URL(_SITE_URL).hostname; // e.g. "www.example-property.invalid"
-const _APEX_HOST = EXPECTED_HOST.replace(/^www\./, "");  // e.g. "example-property.invalid"
-const APEX_CHECK_URL = `https://${_APEX_HOST}/fees`;
+const EXPECTED_HOST = new URL(_SITE_URL).hostname;
+const OTHER_HOST = EXPECTED_HOST.startsWith("www.") ? EXPECTED_HOST.slice(4) : `www.${EXPECTED_HOST}`;
+const CHECK_QUERY = "?source=redirect-check";
+const APEX_CHECK_URL = `https://${OTHER_HOST}/fees${CHECK_QUERY}`;
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // every 6 hours
 /**
  * Delay before the startup run. Deployment log ingestion drops the first
@@ -96,20 +94,20 @@ export interface ApexCheckResult {
 }
 
 /**
- * Decide whether an apex response still looks like the Squarespace 301.
- * Healthy = 301/308 with a Location whose host is www.YOUR-DOMAIN.com
- * (http or https — Squarespace's forwarder hops through http first).
+ * Decide whether the answer is this app's own redirect: 301/308 to the main
+ * address, with the query kept, and not sent by a registrar.
  */
 export function evaluateApexResponse(
   status: number,
   location: string | null,
+  server: string | null = null,
 ): ApexCheckResult {
   if (status !== 301 && status !== 308) {
     return {
       healthy: false,
       status,
       location,
-      problem: `Expected a permanent redirect (301/308) but got HTTP ${status} — the apex is likely serving the site directly again.`,
+      problem: `Expected a permanent redirect (301/308) but got HTTP ${status} — the other address is likely serving the site directly.`,
     };
   }
   if (!location) {
@@ -139,6 +137,12 @@ export function evaluateApexResponse(
       problem: `The redirect points at "${host}" instead of ${EXPECTED_HOST}.`,
     };
   }
+  if (/squarespace/i.test(server ?? "")) {
+    return { healthy: false, status, location, problem: "The redirect comes from the registrar's domain forwarding, not from this site. Point both addresses at this site." };
+  }
+  if (new URL(location, APEX_CHECK_URL).search !== CHECK_QUERY) {
+    return { healthy: false, status, location, problem: "The redirect drops the query, so the visit source, campaign and ad click ID are lost." };
+  }
   return { healthy: true, status, location, problem: null };
 }
 
@@ -160,7 +164,7 @@ export async function checkApexRedirectOnce(
     });
     // Drain/cancel the body so the connection is released.
     await res.body?.cancel().catch(() => {});
-    result = evaluateApexResponse(res.status, res.headers.get("location"));
+    result = evaluateApexResponse(res.status, res.headers.get("location"), res.headers.get("server"));
   } catch (err) {
     // A fetch failure is ambiguous (transient network blip vs. DNS change);
     // log it but do not alert — a mis-provisioned apex *serves* the site,
@@ -185,7 +189,7 @@ export async function checkApexRedirectOnce(
 
   log.error(
     { status: result.status, location: result.location, problem: result.problem },
-    "Apex domain is no longer 301-redirecting to www — duplicate-host SEO risk",
+    "The other spelling of the address no longer redirects correctly to the main one",
   );
 
   try {

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.5.0 - release date in release.json
+
+Set `kitVersion` to `kit-v2.5.0`. Read the upgrade note in `release.json` first. This release brings the kit in
+line with version 1.9 of the tracking contract; see "Tracking contract" in `README.md`.
+
+- The visit source and campaign tags are stored under the same names on every site: `attr_visit_source` and
+  `attr_utm_params`. `analytics.utmStorageKey` is now optional and only carries over a visit that began on an
+  earlier kit. `VITE_UTM_STORAGE_KEY` is no longer read.
+- Every page has a build tag with the commit and date. The build now needs the project's Git repository.
+- The server sends the other spelling of the address (with or without `www`) to the main one and keeps the whole
+  query. Old addresses and pages of rented apartments keep it too. Links to another website do not.
+- Apply, tour and listing links hold the property's lead source in the HTML. The build fails if one does not.
+- All links to other sites carry the visit source and no ad click ID. The resident portal link is unchanged.
+- Fixed: apartment pages were reported as `/not-found`. They are now reported without the apartment number.
+- Fixed: `referring_page` was empty after a full page load inside the site.
+- Fixed: a `utm_source` with no letters or digits gave a source that began with a dash.
+- Phone numbers in events are always in international form, such as `+18015550100`.
+- Google Tag Manager's fallback for visitors without JavaScript is added when measuring is approved.
+- `check:browser` also walks through the tracking contract in a real browser.
+
 ## 2.4.2 - release date in release.json
 
 Set `kitVersion` to `kit-v2.4.2`. Read the upgrade note in `release.json` first.

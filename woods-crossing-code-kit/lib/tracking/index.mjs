@@ -4,8 +4,11 @@
  * One Google Tag Manager container loads every tag. The site never calls
  * gtag.js itself. The runtime below is inlined into each page so the visit
  * source is known before anything else runs. It sends events only on the
- * property's own address, and only after the privacy wording is approved.
+ * property's own address, and only after the privacy wording is approved. The
+ * visit source is not measurement: it is kept and passed on in every case.
  */
+/** The same two names on every site, so one check works everywhere. */
+export const STORAGE_KEYS = Object.freeze({ source: "attr_visit_source", utms: "attr_utm_params" });
 export const GTM_ID = /^GTM-[A-Z0-9]{6,10}$/;
 export const GA4_ID = /^G-[A-Z0-9]{8,12}$/;
 const PLACEHOLDER = /EXAMPLE|X{4,}|0{5,}|12345|PLACEHOLDER|TODO/i;
@@ -40,10 +43,12 @@ export function createTrackingRuntime(settings, browser) {
   const token = (value) => String(value).split(/[^A-Za-z0-9]+/).filter(Boolean).map((word) => word[0].toUpperCase() + word.slice(1)).join("").slice(0, 70);
   const label = (value) => (typeof value === "string" && /^Website \([A-Za-z0-9_-]{1,70}\)$/.test(value) ? value : null);
   const read = (key) => { try { return browser.sessionStorage.getItem(key); } catch { return null; } };
-  const write = (key, value) => { try { browser.sessionStorage.setItem(key, value); } catch { /* kept in memory for this page */ } };
+  const write = (key, value) => { try { if (read(key) !== value) browser.sessionStorage.setItem(key, value); } catch { /* kept in memory for this page */ } };
   const cleanUtms = (value) => Object.fromEntries(UTMS.filter((key) => typeof value?.[key] === "string" && value[key]).map((key) => [key, value[key].slice(0, 100)]));
   const canonicalHost = new URL(settings.origin).host;
   let source = null, utms = {}, started = false, committed = null, current = null, previous = null;
+  /** A value saved by an earlier kit release, used only when the new name holds nothing. */
+  const saved = (name) => read(settings.keys[name]) ?? (settings.legacyKeys ? read(settings.legacyKeys[name]) : null);
 
   function capture() {
     if (source !== null) return;
@@ -52,20 +57,37 @@ export function createTrackingRuntime(settings, browser) {
     if (!value && params.get("utm_source")) {
       const raw = params.get("utm_source").toLowerCase(), campaign = token(params.get("utm_campaign") || "");
       value = ["google", "googleads", "google_ads", "google-ads", "adwords"].includes(raw) ? "GoogleAds" : token(raw);
-      if (campaign) value += `-${campaign}`;
+      if (value && campaign) value += `-${campaign}`;
     }
     if (!value && CLICK_IDS.some((key) => params.get(key)?.trim())) value = "GoogleAds";
     if (!value && params.get("zgRef")?.toLowerCase() === "zillow") value = "Zillow";
-    const stored = label(read(settings.sourceKey));
-    source = stored ?? (value ? `Website (${value.slice(0, 70)})` : settings.defaultSource);
-    if (stored !== source) write(settings.sourceKey, source);
-    const saved = read(settings.utmKey);
-    if (saved === null) { utms = cleanUtms(Object.fromEntries(params)); write(settings.utmKey, JSON.stringify(utms)); }
-    else { try { utms = cleanUtms(JSON.parse(saved)); } catch { utms = {}; } }
+    source = label(saved("source")) ?? (value ? `Website (${value.slice(0, 70)})` : settings.defaultSource);
+    write(settings.keys.source, source);
+    const campaign = saved("utms");
+    if (campaign === null) utms = cleanUtms(Object.fromEntries(params));
+    else { try { utms = cleanUtms(JSON.parse(campaign)); } catch { utms = {}; } }
+    write(settings.keys.utms, JSON.stringify(utms));
   }
 
   const allowed = () => settings.approved && browser.location.host === canonicalHost;
-  const publicPath = (pathname) => { const bare = pathname.replace(/\/+$/, "") || "/"; return settings.paths.includes(bare) ? bare : "/not-found"; };
+  /** The number in an apartment's address, as written there. An apartment page is measured without it. */
+  const apartment = (pathname) => (settings.unitsPath && pathname.startsWith(`${settings.unitsPath}/`) ? pathname.slice(settings.unitsPath.length + 1).match(/^[^/]+$/)?.[0] ?? null : null);
+  function publicPath(pathname) {
+    const bare = pathname.replace(/\/+$/, "") || "/";
+    return settings.paths.includes(bare) ? bare : apartment(bare) ? `${settings.unitsPath}/apartment` : "/not-found";
+  }
+
+  function pageTitle() {
+    let number = apartment(browser.location.pathname.replace(/\/+$/, ""));
+    if (!number) return browser.document.title;
+    try { number = decodeURIComponent(number); } catch { /* used as written */ }
+    return browser.document.title.replace(`Apartment ${number}`, "Apartment");
+  }
+
+  /** The page of this site that a full page load came from. */
+  function pageBefore() {
+    try { const from = new URL(browser.document.referrer); return from.host === browser.location.host ? publicPath(from.pathname) : null; } catch { return null; }
+  }
 
   /** Only approved paths, ad click IDs and utm tags leave the page. Anything else in the address stays private. */
   function pageLocation() {
@@ -90,13 +112,16 @@ export function createTrackingRuntime(settings, browser) {
     } catch { return null; }
   }
 
-  /** AppFolio leasing links carry the visit source. The resident portal (/connect) never does. */
+  /**
+   * Links off this site carry the visit source and no ad click ID. The resident
+   * portal (/connect) is left alone, and so is a `source` that another site uses itself.
+   */
   function rewrite(raw) {
-    const url = external(raw);
-    if (!url || !/(?:^|\.)appfolio\.com$/i.test(url.hostname) || /^\/connect(?:\/|$)/i.test(url.pathname)) return raw;
+    const url = external(raw), appfolio = url && /(?:^|\.)appfolio\.com$/i.test(url.hostname);
+    if (!url || (appfolio && /^\/connect(?:\/|$)/i.test(url.pathname))) return raw;
     capture();
     for (const key of CLICK_IDS) url.searchParams.delete(key);
-    url.searchParams.set("source", source);
+    if (appfolio || !url.searchParams.has("source")) url.searchParams.set("source", source);
     return url.href;
   }
 
@@ -129,6 +154,7 @@ export function createTrackingRuntime(settings, browser) {
       started = true;
       browser.dataLayer ||= [];
       capture();
+      previous = pageBefore();
       browser.document.addEventListener("click", onClick, true);
       browser.document.addEventListener("auxclick", onClick, true);
       browser.document.addEventListener("contextmenu", onContextMenu, true);
@@ -143,9 +169,9 @@ export function createTrackingRuntime(settings, browser) {
     pageView(path) {
       if (committed === browser.location.href) return;
       committed = browser.location.href;
-      previous = current;
+      if (current !== null) previous = current;
       current = publicPath(path);
-      push("page_view", { page_location: pageLocation(), page_title: browser.document.title });
+      push("page_view", { page_location: pageLocation(), page_title: pageTitle() });
     },
     // No name, address, phone number or message is ever part of an event.
     lead(formType) { push("generate_lead", { form_type: choose(formType, TYPES) }); },
@@ -154,18 +180,28 @@ export function createTrackingRuntime(settings, browser) {
   };
 }
 
+/** "+18015550100", from any way of writing a US number. */
+function e164(phone) {
+  const digits = String(phone).replace(/\D/g, "");
+  return `+${digits.length === 10 && !String(phone).trim().startsWith("+") ? "1" : ""}${digits}`;
+}
+
 export function trackingSettings({ config, routes }) {
-  const { analytics } = config;
+  const { analytics } = config, old = analytics.utmStorageKey;
   return {
     origin: config.identity.canonicalOrigin,
     gtmId: analytics.gtmContainerId ?? null,
     approved: analytics.privacyWordingApproved === true && GTM_ID.test(analytics.gtmContainerId ?? "") && config.siteMode !== "preview",
     defaultSource: config.appfolio.leadSourceDefault,
-    utmKey: analytics.utmStorageKey,
-    sourceKey: `${analytics.utmStorageKey.replace(/_utm(?:_params)?$/, "")}-visit-source`,
-    phone: config.nap.phone,
+    keys: STORAGE_KEYS,
+    legacyKeys: old ? { source: `${old.replace(/_utm(?:_params)?$/, "")}-visit-source`, utms: old } : null,
+    phone: e164(config.nap.phone),
     paths: routes.map((route) => route.path),
+    unitsPath: routes.find((route) => route.key === "availableUnits")?.path ?? null,
   };
 }
 
 export const trackingScript = (settings) => `<script>window.siteTracking=(${createTrackingRuntime})(${JSON.stringify(settings).replace(/</g, "\\u003c")},window);window.siteTracking.init();</script>`;
+
+/** Google's fallback for a browser without scripts. It goes right after <body>. */
+export const noscriptTag = ({ approved, gtmId }) => (approved ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtmId}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : "");
