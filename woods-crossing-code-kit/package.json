@@ -1,6 +1,6 @@
 {
   "name": "@highland/property-site-kit",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "private": true,
   "packageManager": "pnpm@10.28.2",
   "scripts": {
@@ -15,7 +15,7 @@
     "check:tour-days": "pnpm --filter @highland/property-api exec tsx --test src/lib/tourDays.test.ts src/routes/tourBookingDays.test.ts",
     "check:visit-refresh": "node --test lib/tests/visit-refresh.test.mjs && pnpm --filter @highland/property-api exec tsx --test src/routes/visitRefresh.test.ts src/routes/inventory.test.ts src/routes/availability.test.ts",
     "check:built-site": "node scripts/check-built-site.mjs",
-    "check:browser": "node scripts/check-browser.mjs && node scripts/check-tour-browser.mjs",
+    "check:browser": "node scripts/check-browser.mjs && node scripts/check-tour-browser.mjs && node scripts/check-tracking-browser.mjs",
     "check:env-docs": "node api-server/scripts/check-api-env-docs.mjs",
     "check:city-rules": "node scripts/check-city-rules.mjs",
     "validate": "node scripts/validate-kit.mjs",

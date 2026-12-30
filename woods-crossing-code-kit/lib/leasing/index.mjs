@@ -28,3 +28,16 @@ export function buildScreeningNotice(leasing) {
   if (!notice?.enabled) return null;
   return { heading: notice.heading ?? "Screening and application fee notice", body: notice.body, linkHref: notice.linkHref ?? null, linkLabel: notice.linkLabel ?? null };
 }
+
+/** An AppFolio address that leads to a lease. The resident portal (/connect) is not one. */
+export function isLeasingLink(href) {
+  try { const url = new URL(href); return /(?:^|\.)appfolio\.com$/i.test(url.hostname) && !/^\/connect(?:\/|$)/i.test(url.pathname); } catch { return false; }
+}
+
+/** The link as written in the page. The tracking script puts the visit's own source in it on a click. */
+export function withLeadSource(href, source) {
+  if (!isLeasingLink(href)) return href;
+  const url = new URL(href);
+  url.searchParams.set("source", source);
+  return url.href;
+}

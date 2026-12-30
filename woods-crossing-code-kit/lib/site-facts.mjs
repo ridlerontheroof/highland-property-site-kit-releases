@@ -44,6 +44,7 @@ export function buildSiteFacts({ config, content, today, requireAll = true }) {
     footer: buildFooter({ config, paths, year: today.slice(0, 4) }),
     travel: buildTravel(content),
     reviews: buildReviews({ config }),
+    leadSource: config.appfolio.leadSourceDefault,
     applyUrl: config.leasing.applyUrl ?? null,
     screeningNotice: buildScreeningNotice(config.leasing),
     motion: buildMotion({ config }),

@@ -1,5 +1,6 @@
 /** Checks on finished pages and addresses (KP-54, KP-55). */
 import { JSDOM } from "jsdom";
+import { isLeasingLink } from "../leasing/index.mjs";
 
 const plain = (text) => String(text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -71,3 +72,9 @@ export function leftoverErrors({ pages = [], files = [], styles = [] }) {
   }
   return errors;
 }
+
+/** A click before the script runs, or a crawler, uses an AppFolio link as written in the page. */
+export const leadSourceErrors = (pages) => pages.flatMap(({ path, html }) => [...new JSDOM(html).window.document.querySelectorAll("a[href]")]
+  .map((link) => link.getAttribute("href"))
+  .filter((href) => isLeasingLink(href) && !/^Website \([A-Za-z0-9_-]{1,70}\)$/.test(new URL(href).searchParams.get("source") ?? ""))
+  .map((href) => `${path} has an AppFolio link without this site's lead source: ${href}`));

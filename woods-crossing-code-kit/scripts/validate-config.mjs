@@ -15,7 +15,7 @@ const requiredObjects = ["property", "identity", "nap", "brand", "leasing", "app
 const g5Roster = {APPFOLIO_CLIENT_ID:["api-server","account-secret-link"],APPFOLIO_CLIENT_SECRET:["api-server","account-secret-link"],DATABASE_URL:["api-server","property-secret"],GMAIL_APP_PASSWORD:["api-server","property-secret"],GMAIL_SMTP_USER:["api-server","non-secret"],LEASING_INBOX_EMAIL:["api-server","non-secret"],SEED_ALERT_EMAIL:["api-server","non-secret"],INDEXNOW_KEY:["api-server","property-secret"],SESSION_SECRET:["api-server","property-secret"],VITE_API_URL:["web","non-secret"],VITE_GA4_MEASUREMENT_ID:["web","non-secret"],VITE_GTM_CONTAINER_ID:["web","non-secret"],VITE_UTM_STORAGE_KEY:["web","non-secret"]};
 
 if (config.configVersion !== "1") errors.push("configVersion must be \"1\"");
-if (config.kitVersion !== "kit-v2.4.2") errors.push("kitVersion must pin kit-v2.4.2");
+if (config.kitVersion !== "kit-v2.5.0") errors.push("kitVersion must pin kit-v2.5.0");
 if (typeof config.environmentManifestPath !== "string" || config.environmentManifestPath.trim() === "") errors.push("environmentManifestPath must be a non-empty path");
 if (config.environmentManifestPath) {
   const manifestPath = resolve(dirname(path), config.environmentManifestPath);
@@ -71,7 +71,7 @@ try {
 if (!Array.isArray(config.identity?.domains) || config.identity.domains.length === 0) errors.push("identity.domains must contain at least one host");
 for(const [key,value] of Object.entries(config.brand?.tokens?.colors||{})){const match=typeof value==="string"&&(value.match(/^hsl\(\s*(-?(?:\d+(?:\.\d+)?))\s+(-?(?:\d+(?:\.\d+)?))%\s+(-?(?:\d+(?:\.\d+)?))%\s*\)$/i)||value.match(/^(-?(?:\d+(?:\.\d+)?))\s+(-?(?:\d+(?:\.\d+)?))%\s+(-?(?:\d+(?:\.\d+)?))%$/));if(!match||Number(match[1])<0||Number(match[1])>360||Number(match[2])<0||Number(match[2])>100||Number(match[3])<0||Number(match[3])>100)errors.push(`brand color ${key} must be bounded HSL`)};
 for(const [key,value] of Object.entries(config.brand?.tokens?.fonts||{}))if(typeof value!=="string"||!value.trim()||value.length>200||/[;{}<>\\\r\n]/.test(value))errors.push(`brand font ${key} is unsafe`);
-if (!/^Website \([A-Za-z0-9_-]+\)$/.test(config.appfolio?.leadSourceDefault || "")) errors.push("appfolio.leadSourceDefault must use Website (Token)");
+if (!/^Website \([A-Za-z0-9_-]{1,70}\)$/.test(config.appfolio?.leadSourceDefault || "")) errors.push("appfolio.leadSourceDefault must use Website (Token)");
 if (!/^G-/.test(config.analytics?.ga4MeasurementId || "")) errors.push("analytics.ga4MeasurementId must begin G-");
 if (!Array.isArray(config.secrets?.required) || config.secrets.required.some((name) => !/^[A-Z][A-Z0-9_]*$/.test(name))) errors.push("secrets.required may contain environment-variable names only");
 if (typeof config.contentManifestPath !== "string" || !config.contentManifestPath.trim()) errors.push("contentManifestPath must be a non-empty path");

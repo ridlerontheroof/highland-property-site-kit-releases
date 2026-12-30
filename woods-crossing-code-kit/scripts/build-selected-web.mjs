@@ -7,12 +7,16 @@ import { buildAiReadableFiles, builtHtmlPath, readBuiltPages, siteOrigin, source
 import { fillPage, livePagePaths } from "../lib/live-pages.mjs";
 import { SAMPLE_IMAGES } from "../lib/release-guards/test-files.mjs";
 import { SAMPLE_SHARE_IMAGE } from "../lib/seo/share-image.mjs";
-import { trackingScript, trackingSettings } from "../lib/tracking/index.mjs";
+import { buildTag, currentCommit } from "../lib/build-tag.mjs";
+import { localDate } from "../lib/publishing/index.mjs";
+import { noscriptTag, trackingScript, trackingSettings } from "../lib/tracking/index.mjs";
 import { buildInfoPath, loadSelected, publicDir, root } from "./lib-selected-property.mjs";
 
 if (!process.env.PROPERTY_CONFIG_PATH) throw new Error("PROPERTY_CONFIG_PATH is required for selected web build");
 const configPath = resolve(root, process.env.PROPERTY_CONFIG_PATH);
 const { config, content, siteFacts, today } = await loadSelected();
+// Read before the build starts, so it names the code that is built.
+const buildMeta = buildTag({ commit: currentCommit(root), date: localDate(config.nap.timezone) });
 const run = (command, args, env) => execFileSync(command, args, { cwd: root, env, stdio: "inherit" });
 
 const { favicon, tokens } = config.brand;
@@ -24,7 +28,7 @@ for (const src of usedImages) {
 run(process.execPath, [resolve(root, "scripts/generate-selected-property.mjs"), configPath], { ...process.env, CONTENT_PHASE: process.env.CONTENT_PHASE || "prelaunch" });
 
 await rm(buildInfoPath, { force: true });
-const env = { ...process.env, VITE_UTM_STORAGE_KEY: config.analytics.utmStorageKey };
+const env = process.env;
 const vite = ["--filter", "@highland/property-web", "exec", "vite", "build"];
 // The browser and server bundles do not depend on each other, so they build at the same time (KP-34).
 const bundles = await Promise.allSettled([vite, [...vite, "--ssr", "src/entry-server.tsx", "--outDir", "dist/server"]].map((args) => promisify(execFile)("pnpm", args, { cwd: root, env, maxBuffer: 1 << 26 })));
@@ -43,11 +47,13 @@ if (!favicon) {
   await writeFile(resolve(publicDir, "favicon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="${hsl(colors.primary)}"/><text x="24" y="34" font-family="Georgia, serif" font-size="30" text-anchor="middle" fill="${hsl(colors["primary-foreground"])}">${initial}</text></svg>\n`);
 }
 const headExtras = `<link rel="icon" href="${favicon ?? "/favicon.svg"}">${siteFacts.preview ? '<meta name="robots" content="noindex, nofollow">' : ""}${siteFacts.paths.blog ? `<link rel="alternate" type="application/rss+xml" title="${config.property.name.replace(/[&"<]/g, "")}" href="/rss.xml">` : ""}`;
+const tracking = trackingSettings({ config, routes: siteFacts.routes });
 const template = (await readFile(resolve(publicDir, "index.html"), "utf8"))
   .replace(/\s*<meta name="description"[^>]*>/g, "")
   .replace(/\s*<meta property="og:(?:title|description)"[^>]*>/g, "")
   // First in the head, so the visit source is saved before any other script runs.
-  .replace("<head>", () => `<head>${trackingScript(trackingSettings({ config, routes: siteFacts.routes }))}`)
+  .replace("<head>", () => `<head>${buildMeta}${trackingScript(tracking)}`)
+  .replace("<body>", () => `<body>${noscriptTag(tracking)}`)
   .replace("</head>", () => `${headExtras}</head>`);
 for (const { path } of siteFacts.routes) {
   const { head, html } = await render(path);

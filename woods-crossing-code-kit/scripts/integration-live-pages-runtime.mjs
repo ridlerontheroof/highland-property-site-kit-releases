@@ -2,17 +2,20 @@
 // availability API, and reads the pages the way a crawler without JavaScript does.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { LIVE_DATA_ID, livePagePaths } from "../lib/live-pages.mjs";
+import { buildTagErrors } from "../lib/build-tag.mjs";
+import { withLeadSource } from "../lib/leasing/index.mjs";
+import { leadSourceErrors } from "../lib/page-guards/index.mjs";
 import { loadSelected, root } from "./lib-selected-property.mjs";
 
-const { content, siteFacts } = await loadSelected();
+const { config, content, siteFacts } = await loadSelected();
 const { paths, routes } = siteFacts, [plan] = content.floorPlans, planPath = `${paths.floorPlans}/${plan.slug}`;
 const updatedAt = "2030-01-02T03:04:05.000Z";
 const units = [
-  { unit: "ACCEPTANCE-7F91", bedrooms: plan.beds, bathrooms: plan.baths, sqft: plan.sqft, rent: 2345, availableOn: "2035-04-05", listingUrl: "https://apply.example.invalid/7F91", description: "</script><script>alert(1)</script> $& $1" },
+  { unit: "ACCEPTANCE-7F91", bedrooms: plan.beds, bathrooms: plan.baths, sqft: plan.sqft, rent: 2345, availableOn: "2035-04-05", listingUrl: "https://example-database.appfolio.com/listings/detail/7F91", description: "</script><script>alert(1)</script> $& $1" },
   // AppFolio can leave everything but the name empty.
   { unit: "ACCEPTANCE-BARE", bedrooms: null, bathrooms: null, sqft: null, rent: null, availableOn: null },
 ];
@@ -81,7 +84,7 @@ try {
     for (const fact of ["ACCEPTANCE-7F91", `${plan.beds} bed`, `${plan.baths} bath`, `${plan.sqft.toLocaleString("en-US")} sq ft`, "$2,345", "April 5, 2035", plan.name]) assert.ok(row.textContent.includes(fact), fact);
     assertPriced(list, paths.availableUnits);
     assert.equal(row.querySelector("time").getAttribute("datetime"), "2035-04-05");
-    assert.equal(row.querySelector('[data-testid="link-apply-ACCEPTANCE-7F91"]').getAttribute("href"), units[0].listingUrl);
+    assert.equal(row.querySelector('[data-testid="link-apply-ACCEPTANCE-7F91"]').getAttribute("href"), withLeadSource(units[0].listingUrl, config.appfolio.leadSourceDefault));
     assert.match(list.main.querySelector('[data-testid="unit-row-ACCEPTANCE-BARE"]').textContent, /Ask us for the rent/);
     for (const path of [paths.floorPlans, planPath]) {
       const page = await open(get, path), { text } = page;
@@ -101,6 +104,22 @@ try {
     assert.equal(rented.status, 302);
     assert.equal(rented.headers.get("location"), paths.availableUnits);
     assert.equal((await get(`${paths.availableUnits}/NO-SUCH-NUMBER`)).status, 404);
+    // An ad can lead to an apartment that has since been rented.
+    assert.equal((await get(`${paths.availableUnits}/RENTED-1?source=A&gclid=b`)).headers.get("location"), `${paths.availableUnits}?source=A&gclid=b`);
+    for (const path of ["/", paths.availableUnits, `${paths.availableUnits}/ACCEPTANCE-7F91`, "/no-such-page"]) {
+      const html = await (await get(path)).text();
+      assert.deepEqual([...buildTagErrors([["page.html", html]]), ...leadSourceErrors([{ path, html }])], [], path);
+    }
+
+    // The other spelling of the address, reached directly and through a proxy.
+    const main = new URL(config.identity.canonicalOrigin), otherHost = main.hostname.startsWith("www.") ? main.hostname.slice(4) : `www.${main.hostname}`;
+    const ask = (path, headers) => new Promise((done, fail) => request({ host: "127.0.0.1", port: 4542, path, headers }, (res) => { res.resume(); done(res); }).on("error", fail).end());
+    for (const headers of [{ host: otherHost }, { host: "10.0.0.5", "x-forwarded-host": otherHost }]) {
+      const moved = await ask("/fees?source=A&gclid=b%2Fc", headers);
+      assert.deepEqual([moved.statusCode, moved.headers.location], [301, `${main.origin}/fees?source=A&gclid=b%2Fc`]);
+      assert.equal((await ask("/healthz", headers)).statusCode, 200);
+    }
+    for (const headers of [{ host: main.host }, { host: "example.replit.app" }, { host: main.host, "x-forwarded-host": otherHost }]) assert.equal((await ask("/", headers)).statusCode, 200, JSON.stringify(headers));
     for (const file of ["/sitemap.xml", "/llms-full.txt", "/AGENTS.md"]) assert.ok(!(await (await get(file)).text()).includes("RENTED-1"), file);
 
     for (const [file, address] of [["/index.html", "/"], [`${paths.availableUnits}/index.html?a=1`, `${paths.availableUnits}?a=1`], [`${paths.contact}/`, paths.contact]]) {

@@ -1,8 +1,8 @@
 /* generated; excluded from immutable kit digest */
 import type { SiteFacts, VerifiedContent } from "./siteTypes";
-export interface PublicConfig { kitVersion:string; property:{name:string;shortName:string;slug:string}; identity:{canonicalOrigin:string;domains:string[];legacyOrigins:string[]}; nap:{streetAddress:string;locality:string;region:string;postalCode:string;country:string;phone:string;phoneDisplay?:string;timezone:string;hours?:Array<{days:string[];opens:string;closes:string}>}; brand:any; leasing:any; seo:{defaultTitleSuffix:string;defaultDescription:string;ogSiteName:string;shareImage?:string}; analytics:{ga4MeasurementId:string;utmStorageKey:string} }
+export interface PublicConfig { kitVersion:string; property:{name:string;shortName:string;slug:string}; identity:{canonicalOrigin:string;domains:string[];legacyOrigins:string[]}; nap:{streetAddress:string;locality:string;region:string;postalCode:string;country:string;phone:string;phoneDisplay?:string;timezone:string;hours?:Array<{days:string[];opens:string;closes:string}>}; brand:any; leasing:any; seo:{defaultTitleSuffix:string;defaultDescription:string;ogSiteName:string;shareImage?:string}; analytics:{ga4MeasurementId:string} }
 export const config:PublicConfig={
-  "kitVersion": "kit-v2.4.2",
+  "kitVersion": "kit-v2.5.0",
   "property": {
     "name": "Example Property Apartments",
     "shortName": "Example Property",
@@ -60,8 +60,7 @@ export const config:PublicConfig={
     "shareImage": "/images/example-share.png"
   },
   "analytics": {
-    "ga4MeasurementId": "G-FXTRKT7Q2W",
-    "utmStorageKey": "example_property_utm"
+    "ga4MeasurementId": "G-FXTRKT7Q2W"
   }
 };
 export const verifiedContent:VerifiedContent={
@@ -1175,6 +1174,7 @@ export const siteFacts:SiteFacts={
     ]
   },
   "reviews": null,
+  "leadSource": "Website (ExampleProperty)",
   "applyUrl": "https://example-database.appfolio.example/listings/rental_applications/new",
   "screeningNotice": null,
   "motion": {

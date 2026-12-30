@@ -7,7 +7,7 @@
   "required": ["configVersion", "kitVersion", "environmentManifestPath", "contentManifestPath", "property", "identity", "nap", "brand", "leasing", "appfolio", "seo", "analytics", "email", "secrets"],
   "properties": {
     "configVersion": { "const": "1" },
-    "kitVersion": { "const": "kit-v2.4.2" },
+    "kitVersion": { "const": "kit-v2.5.0" },
     "environmentManifestPath": { "type": "string", "minLength": 1 },
     "contentManifestPath": { "type": "string", "minLength": 1 },
     "property": {
@@ -61,7 +61,7 @@
     },
     "appfolio": { "type": "object", "required": ["database", "propertyName", "leadSourceDefault"], "additionalProperties": true },
     "seo": { "type": "object", "required": ["defaultTitleSuffix", "defaultDescription", "ogSiteName"], "additionalProperties": true, "properties": { "shareImage": { "description": "Picture shown when a page is shared: a JPEG or PNG, not an SVG. Without it the first gallery or floor plan image is used.", "type": "string", "pattern": "^(?:/|https://)" } } },
-    "analytics": { "type": "object", "required": ["ga4MeasurementId", "utmStorageKey"], "additionalProperties": true, "properties": { "gtmContainerId": { "description": "Required to launch.", "type": "string" }, "privacyWordingApproved": { "description": "Nothing is measured until this is true.", "type": "boolean" }, "idRegistryPath": { "description": "Private file with the Google IDs of every property, relative to this config.", "type": "string" } } },
+    "analytics": { "type": "object", "required": ["ga4MeasurementId"], "additionalProperties": true, "properties": { "utmStorageKey": { "description": "Only for a site upgraded from kit-v2.4.2 or earlier: its old storage name, read once so a visit under way keeps its source. Leave it out on a new site.", "type": "string" }, "gtmContainerId": { "description": "Required to launch.", "type": "string" }, "privacyWordingApproved": { "description": "Nothing is measured until this is true.", "type": "boolean" }, "idRegistryPath": { "description": "Private file with the Google IDs of every property, relative to this config.", "type": "string" } } },
     "email": { "type": "object", "required": ["leasingInbox", "alertInbox", "senderAddress"], "additionalProperties": true },
     "secrets": {
       "type": "object",

@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
   "propertySlug": "example-property",
-  "kitVersion": "kit-v2.4.2",
+  "kitVersion": "kit-v2.5.0",
   "reviewStatus": "DRAFT",
   "entries": [
     { "name": "APPFOLIO_CLIENT_ID", "classification": "account-secret-link", "artifact": "api-server", "environment": "production", "required": true, "owner": "Property operator", "accountSecretName": "APPFOLIO_CLIENT_ID", "scopeVerified": false, "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Account credential scope must be reviewed before linking." },
@@ -14,7 +14,7 @@
     { "name": "INDEXNOW_KEY", "classification": "property-secret", "artifact": "api-server", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Property-specific IndexNow key." },
     { "name": "SESSION_SECRET", "classification": "property-secret", "artifact": "api-server", "environment": "production", "required": false, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Property-scoped session signing secret." },
     { "name": "VITE_API_URL", "classification": "non-secret", "artifact": "web", "environment": "production", "required": false, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public production API origin." },
-    { "name": "VITE_UTM_STORAGE_KEY", "classification": "non-secret", "artifact": "web", "environment": "production", "required": false, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public browser storage key." },
+    { "name": "VITE_UTM_STORAGE_KEY", "classification": "non-secret", "artifact": "web", "environment": "production", "required": false, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Not used since kit 2.5.0; kept so an upgraded site's roster still matches." },
     { "name": "VITE_GA4_MEASUREMENT_ID", "classification": "non-secret", "artifact": "web", "environment": "production", "required": false, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public measurement identifier." },
     { "name": "VITE_GTM_CONTAINER_ID", "classification": "non-secret", "artifact": "web", "environment": "production", "required": true, "owner": "Property operator", "approval": "PENDING", "status": "NOT_CONFIGURED", "notes": "Public tag container identifier." }
   ]

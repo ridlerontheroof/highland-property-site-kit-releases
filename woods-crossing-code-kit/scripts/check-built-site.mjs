@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { extname, relative, resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { builtHtmlPath } from "../lib/ai-readable/generate.mjs";
+import { buildTagErrors } from "../lib/build-tag.mjs";
 import { companyNameErrors } from "../lib/company/index.mjs";
 import { structuredPriceErrors } from "../lib/prices/index.mjs";
 import { findLeaks, heldArticles } from "../lib/publishing/index.mjs";
@@ -10,7 +11,7 @@ import { sourceTestFileErrors, testFileErrors } from "../lib/release-guards/test
 import { visibleIdErrors } from "../lib/release-guards/visible-ids.mjs";
 import { keywordSplitErrors } from "../lib/seo/keyword-split.mjs";
 import { directTagErrors } from "../lib/tracking/index.mjs";
-import { accessibleNameErrors, leftoverErrors, pageMetadataErrors } from "../lib/page-guards/index.mjs";
+import { accessibleNameErrors, leadSourceErrors, leftoverErrors, pageMetadataErrors } from "../lib/page-guards/index.mjs";
 import { loadSelected, publicDir, root } from "./lib-selected-property.mjs";
 
 const { config, allContent, content, today, siteFacts } = await loadSelected();
@@ -53,6 +54,7 @@ const errors = [
   ...keywordSplitErrors({ sisterProperties: config.seo.sisterProperties, pages }),
   ...structuredPriceErrors(pages),
   ...companyNameErrors({ pages, files, legalPaths: ["privacy", "terms", "accessibility"].flatMap((key) => siteFacts.paths[key] ?? []) }),
+  ...buildTagErrors(files), ...leadSourceErrors(pages),
   ...linkErrors, ...accessibleNameErrors(pages), ...(draft ? [] : [...emptyErrors, ...pageMetadataErrors(pages), ...leftoverErrors({ pages, files: files.filter(([name]) => /\.(?:md|txt|xml)$/.test(name)), styles })]),
 ];
 if (errors.length) throw new Error(`check:built-site failed (${errors.length}):\n- ${[...new Set(errors)].join("\n- ")}`);

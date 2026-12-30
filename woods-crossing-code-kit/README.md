@@ -124,6 +124,37 @@ Illinois sites use the standard Illinois pet policy, so leave `pets.policy` out.
 Every other state must supply `pets.policy`. The rules in `lib/jurisdiction` are
 chosen from `nap.locality` and `nap.region` and scan every built page and file.
 
+## Tracking contract
+
+The kit follows version 1.9 of the agency's tracking contract. One Google Tag Manager container loads every tag.
+The site only pushes events to `dataLayer`: `page_view`, `generate_lead`, `outbound_click`, `phone_click` and
+`form_error`. No name, address, phone number or message is ever part of an event.
+
+- **Visit source.** Kept in `sessionStorage` as `attr_visit_source`, with the campaign tags in
+  `attr_utm_params`, the same names on every site. The first source of a visit wins. It is added to links that
+  leave the site and to every lead, whatever the visitor's privacy setting. The names of an earlier kit are read
+  once if the config still has `analytics.utmStorageKey`; a new site leaves that setting out.
+- **Lead source in the page.** Apply, tour and listing links hold the property's own source in the HTML, so a
+  visitor without JavaScript is still counted. The build fails if one does not.
+- **Both spellings of the address** (with and without `www`) must point at this app. The server sends the other
+  one to the main address with its whole query. A registrar's domain forwarding drops the ad click ID, so never
+  use it. `check:acceptance` with `SITE_URL` checks this on the live site.
+- **Build tag.** Every page has `<meta name="build" content="<commit> <date>">`. The build stops if the project
+  is not a Git repository with at least one commit.
+- `pnpm check:browser` walks through the contract in a real browser against stand-ins for Google.
+
+Tell the agency about these points before a site goes live:
+
+1. Events are sent only on the property's main address and only when `analytics.privacyWordingApproved` is true.
+2. `page_location` keeps the approved page path, the ad click IDs and the five `utm_` tags, and drops the rest.
+   An apartment is reported as `/<apartments page>/apartment`, without its number.
+3. The resident portal link has no `source`.
+4. Google's country domains (such as `google.ca`) are not in the content security policy.
+5. `floor_plan` and `floor_plan_preference`, both optional in the contract, are not sent.
+
+The agency checks the events in Google Tag Manager's preview before it turns off Google's automatic collection.
+Do not publish two sites on the same afternoon.
+
 ## Settings that turn pages and features on
 
 | Setting | Default | Effect |
