@@ -2,7 +2,7 @@
   "kit": "@highland/property-site-kit",
   "version": "2.5.0",
   "tag": "kit-v2.5.0",
-  "released": null,
+  "released": "2027-01-01",
   "configVersion": "1",
   "standardsCompatibility": {
     "manifestVersion": "3.0.0",
@@ -32,7 +32,10 @@
   },
   "implementationDigest": "fe2519a3e674f345c9e98c5f0a0568ab2476a43aa35adf7c3df1df228849d99a",
   "publication": {
-    "status": "candidate"
+    "status": "released",
+    "releasedAt": "2027-01-01",
+    "approval": "Approved by the owner on 2027-01-01. The owner’s own review and approval is enough for a kit release.",
+    "record": "The tag object, commit and digest are in PROVENANCE.md on the main branch. Never move or overwrite a tag."
   },
   "previousRelease": {
     "tag": "kit-v2.0.0-r1",
