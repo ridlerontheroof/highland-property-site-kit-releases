@@ -86,8 +86,8 @@ test("optional parts stay off until the config turns them on", () => {
   assert.equal(reviews, null);
   assert.equal(showMap, false);
   assert.deepEqual(reviewsConfigResponse({ enabled: false }, "key"), { enabled: false, mapsKey: null });
-  assert.deepEqual(reviewsConfigResponse({ enabled: true }, undefined), { enabled: false, mapsKey: null });
-  assert.deepEqual(reviewsConfigResponse({ enabled: true }, "key"), { enabled: true, mapsKey: "key" });
+  assert.deepEqual(reviewsConfigResponse({ enabled: true, ratingAtOnboarding: 4.5 }, undefined), { enabled: false, mapsKey: null });
+  assert.deepEqual(reviewsConfigResponse({ enabled: true, ratingAtOnboarding: 4.5 }, "key"), { enabled: true, mapsKey: "key" });
 });
 
 test("a Cook County site cannot launch without its screening notice", () => {
@@ -105,7 +105,7 @@ test("a Cook County site cannot launch without its screening notice", () => {
 });
 
 test("the reviews page brings its Google wording into both legal pages", () => {
-  const { paths, legal } = facts(({ config }) => { config.reviews = { enabled: true, placeId: "ChIJfixture0000", mapsCid: "123" }; });
+  const { paths, legal } = facts(({ config }) => { config.reviews = { enabled: true, placeId: "ChIJfixture0000", mapsCid: "123", ratingAtOnboarding: 4.5 }; });
   assert.equal(paths.reviews, "/reviews");
   for (const page of ["privacy", "terms"]) assert.match(JSON.stringify(legal.pages[page]), /maps\.google\.com\/help\/terms_maps/);
 });

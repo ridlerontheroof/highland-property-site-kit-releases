@@ -8,7 +8,7 @@
  * pages are drafts until counsel or the owner approves them: a launch needs
  * `legal.status: "approved"` and no open [CONFIRM] item.
  */
-import { googleMapsDisclosure } from "../google-reviews/index.mjs";
+import { googleMapsDisclosure, reviewsShown } from "../google-reviews/index.mjs";
 import { officeHoursText } from "../hours/index.mjs";
 
 export const LEGAL_REVIEW_STATUSES = Object.freeze(["draft", "pending-legal-review", "approved"]);
@@ -41,7 +41,7 @@ export function resolveLegal({ config, content }) {
     confirmed: legal.confirmationsResolved === true,
     evanston: legal.jurisdictionDisclosures?.cookCountyEvanston === true,
     maps: config.maps?.enabled === true,
-    reviews: config.reviews?.enabled === true,
+    reviews: reviewsShown(config.reviews),
     googleAds: features.googleAdsEnabled === true,
     clarity: features.clarityEnabled === true,
     ahrefs: features.ahrefsEnabled === true,
