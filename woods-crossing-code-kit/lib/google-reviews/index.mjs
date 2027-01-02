@@ -6,8 +6,11 @@
 export const REVIEWS_CACHE_CONTROL = "public, max-age=300";
 export const GOOGLE_MAPS_TERMS_URL = "https://maps.google.com/help/terms_maps/";
 export const GOOGLE_PRIVACY_POLICY_URL = "https://policies.google.com/privacy";
-/** Preflight warns when the recorded Google rating is older than this. */
-export const RATING_STALE_DAYS = 180;
+/** Preflight warns when the recorded Google rating is older than a quarter. */
+export const RATING_STALE_DAYS = 92;
+/** Reviews show only when the recorded Google rating is this or higher (owner decision, 2027-01-01; replaces KP-30's "no rating gate"). */
+export const MINIMUM_RATING = 4;
+export const reviewsShown = (reviews) => reviews?.enabled === true && reviews.ratingAtOnboarding >= MINIMUM_RATING;
 
 const PLACE_ID = /^[A-Za-z0-9_-]{10,256}$/, MAPS_CID = /^\d{1,30}$/, ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const BROWSER_KEY = /^[\x21-\x7e]{1,512}$/;
@@ -31,7 +34,6 @@ export function reviewsErrors(reviews) {
   const errors = [];
   if (!PLACE_ID.test(reviews.placeId ?? "")) errors.push("reviews.placeId must be the Google Place ID of this property");
   if (!MAPS_CID.test(reviews.mapsCid ?? "")) errors.push("reviews.mapsCid must be the numeric Google Maps CID of this property");
-  // Google's rating is recorded for the owner. It does not decide whether the page shows (KP-30).
   if (reviews.ratingAtOnboarding !== undefined && !(reviews.ratingAtOnboarding >= 0 && reviews.ratingAtOnboarding <= 5)) errors.push("reviews.ratingAtOnboarding must be between 0 and 5");
   if (reviews.ratingCheckedOn !== undefined && !ISO_DATE.test(reviews.ratingCheckedOn)) errors.push("reviews.ratingCheckedOn must be YYYY-MM-DD");
   return errors;
@@ -39,15 +41,17 @@ export function reviewsErrors(reviews) {
 
 export function reviewsWarnings(reviews, today) {
   if (!reviews?.enabled) return [];
+  if (reviews.ratingAtOnboarding === undefined) return ["no Google rating is recorded in reviews.ratingAtOnboarding, so the reviews page is not shown"];
+  if (!reviewsShown(reviews)) return [`the recorded Google rating of ${reviews.ratingAtOnboarding.toFixed(1)} is below ${MINIMUM_RATING.toFixed(1)}, so the reviews page is not shown`];
   if (!reviews.ratingCheckedOn) return ["reviews.ratingCheckedOn is not recorded"];
   const age = Math.floor((Date.parse(today) - Date.parse(reviews.ratingCheckedOn)) / 86_400_000);
-  return age > RATING_STALE_DAYS ? [`the recorded Google rating is ${age} days old`] : [];
+  return age > RATING_STALE_DAYS ? [`the recorded Google rating is ${age} days old; check it again`] : [];
 }
 
-/** What the reviews page needs, or null while the module is off. */
+/** What the reviews page needs, or null while the module is off or the rating is too low. */
 export function buildReviews({ config }) {
   const { reviews } = config;
-  if (!reviews?.enabled) return null;
+  if (!reviewsShown(reviews)) return null;
   return {
     placeId: reviews.placeId,
     allReviewsUrl: `https://maps.google.com/maps?cid=${encodeURIComponent(reviews.mapsCid)}`,
@@ -57,7 +61,7 @@ export function buildReviews({ config }) {
 
 /** Response of GET /api/reviews/config. The key is read at request time and is absent while the module is off. */
 export function reviewsConfigResponse(reviews, browserKey) {
-  if (reviews?.enabled !== true || !isBrowserKey(browserKey)) return { enabled: false, mapsKey: null };
+  if (!reviewsShown(reviews) || !isBrowserKey(browserKey)) return { enabled: false, mapsKey: null };
   return { enabled: true, mapsKey: browserKey.trim() };
 }
 

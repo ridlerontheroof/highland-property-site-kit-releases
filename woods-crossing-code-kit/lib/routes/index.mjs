@@ -1,3 +1,4 @@
+import { reviewsShown } from "../google-reviews/index.mjs";
 import { publicUrl } from "./public-urls.mjs";
 
 /** Pages in display order: key, label, and whether this property has something to show there (KP-44). */
@@ -13,7 +14,7 @@ function pages({ config, content }) {
     ["fees", "Fees and Costs", Boolean(content.fees)],
     ["petPolicy", "Pet Policy", Boolean(content.pets)],
     ["faqs", "FAQs", has(content.faqs) || Boolean(config.leasing?.residentPortalUrl)],
-    ["reviews", "Reviews", config.reviews?.enabled === true],
+    ["reviews", "Reviews", reviewsShown(config.reviews)],
     ["contact", "Contact", true],
     ["scheduleTour", "Schedule a Tour", config.scheduleTour?.enabled === true],
     ["residents", "Residents", Boolean(config.leasing?.residentPortalUrl)],

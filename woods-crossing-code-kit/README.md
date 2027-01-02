@@ -164,7 +164,7 @@ Do not publish two sites on the same afternoon.
 | `leasing.preFeeScreeningNotice` | off | The screening notice shown before every apply link. A property in Cook County, Illinois cannot launch without it. |
 | `routing.urlSet` | `standard` | Page addresses. `legacy` keeps the addresses of a site built on an earlier kit. |
 | `scheduleTour.enabled` | off | The tour page. It books a listed apartment in AppFolio, or the hidden tour unit named by `appfolio.tourUnitName`, and otherwise emails the leasing inbox. |
-| `reviews.enabled` | off | The Google reviews page. Needs the property's `placeId` and `mapsCid`. |
+| `reviews.enabled` | off | The Google reviews page. Needs the property's `placeId` and `mapsCid`, and a recorded Google rating of 4.0 or higher in `ratingAtOnboarding` (with `ratingCheckedOn`). Below 4.0, or without a rating, the site has no reviews page or link, and the build says why. The site does not read the rating itself: check it every quarter, when the build reminds you, and publish again if it changed. |
 | `maps.enabled` | off | A Google map on the page. It loads with the page, so Google receives a request from every visitor to it. |
 | `motion.*` | off | `curtain`, `magneticCta`, `menuFromButton`, `skeletons`, `buttonProgress`. All stay still for visitors who ask for less motion. |
 | `siteMode` | `live` | `preview` builds a test site that search engines skip and that can never launch. |

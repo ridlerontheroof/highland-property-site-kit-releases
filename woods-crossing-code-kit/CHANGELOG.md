@@ -30,6 +30,8 @@ Owner decisions of 2026-12-27:
 - The redirect from a rented apartment's page and the message to search engines wait for a second matching read.
   Visitors still see the change at once. Until the second read, the apartment's page says it cannot be checked.
 - The map and the Google reviews load with the page and no longer wait for a scroll.
+- The Google reviews page shows only when the recorded rating is 4.0 or higher (owner decision,
+  2027-01-01). The build reminds the owner each quarter to check the rating again.
 - The Residents page has no Availability and Schedule a Tour links in its header, phone menu and footer.
 - Fees and policies carry a checked date, with a reminder 30 days before a year has passed. It never stops a build.
 - The build fails when a title, description, social preview or structured data quotes a rent.
