@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import { useQuery } from "@tanstack/react-query";
+import { dayAt } from "../../../lib/prices/index.mjs";
+import { config } from "../data/generated";
 import { longDate } from "./format";
 
 export interface AvailableUnit {
@@ -36,7 +38,7 @@ export const AVAILABILITY_KEY = ["availability"];
 /** "Available now" or "Available August 1, 2026". */
 export function availableText(availableOn: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(availableOn)) return `Available ${availableOn}`;
-  return Date.parse(availableOn) <= Date.now() ? "Available now" : `Available ${longDate(availableOn)}`;
+  return availableOn <= dayAt(config.nap.timezone) ? "Available now" : `Available ${longDate(availableOn)}`;
 }
 
 export type ApartmentState = { name: string } & (

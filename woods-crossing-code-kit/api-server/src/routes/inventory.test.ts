@@ -93,6 +93,8 @@ it("opening an apartment reads it again and says what it is", async () => {
   mock.restoreAll();
   empty();
   later(2 * 60_000);
+  assert.equal((await call("/api/apartments/101")).body.state, "unavailable", "gone in one read only");
+  later(4 * 60_000);
   assert.deepEqual((await call("/api/apartments/101")).body, { state: "not-listed", anyOpen: false }, "rented since the last read");
   mock.restoreAll();
   mock.timers.reset();

@@ -50,3 +50,7 @@ test("the accessibility page says how to ask for help", () => {
   assert.match(accessibility, /reasonable accommodation or modification/);
   assert.match(accessibility, /555-0100/);
 });
+
+test("the privacy page says that form messages are screened for spam", () => {
+  assert.match(text().privacy, /We screen messages sent through our forms for spam\./);
+});

@@ -7,6 +7,11 @@
  * sleep. A lease there lets only one server refresh at a time. A failed read
  * changes nothing: the last good list stays. Without a database, or when it
  * cannot be reached, each server does the same for itself in memory.
+ *
+ * A list that lost most of what it had may be a wrong answer. `hold` says so,
+ * and then the list before it stays until a second read says the same (owner
+ * decision, 2026-12-27). Its age keeps counting, so it is never shown longer
+ * than any other list.
  */
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
@@ -36,10 +41,14 @@ export interface KeeperOptions<T> {
   };
   warn(info: object, message: string): void;
   onNew?(previous: T | null, next: T): void;
+  /** True when `next` must be read twice before it replaces `previous`. */
+  hold?(previous: T, next: T): boolean;
 }
 
 const DB_WAIT_MS = 1000;
 const ROW = "list";
+/** This row exists while a held list waits for its second read. */
+const HELD_ROW = "held";
 
 /** A database that hangs must not hold up a visitor. */
 async function soon<T>(work: Promise<T>): Promise<T> {
@@ -57,7 +66,7 @@ export function createListKeeper<T>(options: KeeperOptions<T>) {
   const owner = randomUUID();
   let kept: Kept<T> | null = null;
   let inflight: Promise<void> | null = null;
-  let local = { attemptedAt: 0, failures: 0, alerted: false };
+  let local = { attemptedAt: 0, failures: 0, alerted: false, held: false };
 
   /** Takes over a newer list that another server, or this one before a restart, saved. */
   async function sync(maxAgeMs = options.freshMs): Promise<void> {
@@ -146,6 +155,32 @@ export function createListKeeper<T>(options: KeeperOptions<T>) {
     }
   }
 
+  /** Ends a wait for a second read. True when there was one. */
+  async function endHold(distributed: boolean): Promise<boolean> {
+    const mine = local.held;
+    local.held = false;
+    if (!distributed) return mine;
+    try {
+      return (await soon(db.execute(sql`DELETE FROM availability_list WHERE key = ${HELD_ROW} RETURNING key`))).rows.length > 0;
+    } catch (err) {
+      options.warn({ err }, "The held list could not be looked up");
+      return mine;
+    }
+  }
+
+  async function startHold(distributed: boolean): Promise<void> {
+    local.held = true;
+    local.failures = 0;
+    options.warn({}, "Most of the list was gone at once; the earlier list stays until a second read says the same");
+    if (!distributed) return;
+    try {
+      await soon(db.execute(sql`INSERT INTO availability_list (key, attempted_at) VALUES (${HELD_ROW}, ${new Date()}) ON CONFLICT (key) DO NOTHING`));
+      await soon(db.execute(sql`UPDATE availability_list SET failures = 0, lease_until = NULL WHERE key = ${ROW} AND lease_owner = ${owner}`));
+    } catch (err) {
+      options.warn({ err }, "The held list could not be recorded");
+    }
+  }
+
   async function run(minAgeMs: number): Promise<void> {
     const now = Date.now();
     const claimed = await claim(now, minAgeMs);
@@ -163,6 +198,8 @@ export function createListKeeper<T>(options: KeeperOptions<T>) {
       await failed(distributed);
       throw err;
     }
+    const secondRead = await endHold(distributed);
+    if (previous && !secondRead && options.hold?.(previous, data)) return startHold(distributed);
     // Dated from when the read began, so its age is never understated.
     kept = { data, fetchedAt: now };
     local.failures = 0;
@@ -219,7 +256,7 @@ export function createListKeeper<T>(options: KeeperOptions<T>) {
     resetForTests(): void {
       kept = null;
       inflight = null;
-      local = { attemptedAt: 0, failures: 0, alerted: false };
+      local = { attemptedAt: 0, failures: 0, alerted: false, held: false };
     },
   };
 

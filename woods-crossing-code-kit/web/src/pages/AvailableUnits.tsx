@@ -24,7 +24,7 @@ export default function AvailableUnits() {
   const { data, isLoading, error } = useAvailability();
   return (
     <div className="py-24 px-4 md:px-8 max-w-5xl mx-auto w-full">
-      <PageHeader title="Available Apartments">Homes you can apply for now at {config.property.name}, with current rent and move-in dates.</PageHeader>
+      <PageHeader title="Available Apartments">Apartments listed at {config.property.name} appear here with their rent and move-in dates.</PageHeader>
       <ScreeningNotice />
       <section className="border rounded-sm bg-card" aria-label="Available apartments">
         <UnitList

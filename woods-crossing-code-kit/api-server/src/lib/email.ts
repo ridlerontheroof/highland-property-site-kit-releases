@@ -244,6 +244,7 @@ async function sendWatchdogAlert(kind: string, values: unknown[]): Promise<void>
 }
 export const sendListAtRiskAlert = (...v: unknown[]) => sendWatchdogAlert("Apartment list at risk", v);
 export const sendListRecoveredAlert = (...v: unknown[]) => sendWatchdogAlert("Apartment list recovered", v);
+export const sendRecheckReminder = (...v: unknown[]) => sendWatchdogAlert("Yearly check of fees and policies", v);
 export const sendApexRedirectAlert = (...v: unknown[]) => sendWatchdogAlert("Apex redirect alert", v);
 export const sendApplyLinkAlert = (...v: unknown[]) => sendWatchdogAlert("Apply link alert", v);
 export const sendAcceptedSilenceAlert = (...v: unknown[]) => sendWatchdogAlert("Accepted lead silence alert", v);

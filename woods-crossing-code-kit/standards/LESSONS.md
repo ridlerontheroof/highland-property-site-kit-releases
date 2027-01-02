@@ -30,3 +30,13 @@ the database and shown for up to 4 hours while AppFolio does not answer. A faile
 available". No visits means no refresh, no failure and no alert.
 
 **Check.** `pnpm check:visit-refresh` (`appfolio.visit-refresh`).
+
+## A sudden drop is read twice
+
+**What happened.** An empty or short answer from AppFolio looks the same as a building that just filled up. Acting
+on one answer can hide every apartment, redirect their pages and tell search engines that they are gone.
+
+**Rule.** When over half of the apartments, and at least five, are gone at once, keep the earlier list until a
+second read says the same. Redirects and messages to search engines wait for a second matching read after any change.
+
+**Check.** `pnpm check:visit-refresh` (`appfolio.visit-refresh`).

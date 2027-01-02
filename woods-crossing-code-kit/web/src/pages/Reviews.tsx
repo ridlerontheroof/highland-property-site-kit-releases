@@ -30,20 +30,15 @@ function GoogleReviewsCard({ placeId }: ReviewSettings) {
   useEffect(() => {
     const holder = card.current!;
     let active = true;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      setState("loading");
-      loadGoogleReviews().then(() => {
-        if (!active) return;
-        const details = buildCard(placeId);
-        details.addEventListener("gmp-load", () => active && setState("ready"));
-        details.addEventListener("gmp-error", () => active && setState("failed"));
-        holder.replaceChildren(details);
-      }).catch(() => active && setState("failed"));
-    }, { rootMargin: "200px" });
-    observer.observe(holder);
-    return () => { active = false; observer.disconnect(); holder.replaceChildren(); };
+    setState("loading");
+    loadGoogleReviews().then(() => {
+      if (!active) return;
+      const details = buildCard(placeId);
+      details.addEventListener("gmp-load", () => active && setState("ready"));
+      details.addEventListener("gmp-error", () => active && setState("failed"));
+      holder.replaceChildren(details);
+    }).catch(() => active && setState("failed"));
+    return () => { active = false; holder.replaceChildren(); };
   }, [placeId]);
 
   return (

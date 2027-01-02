@@ -1,5 +1,6 @@
 import { COMPANY_LEGAL_NAME, COMPANY_NAME } from "../../../lib/company/index.mjs";
 import { apartmentFromPath } from "../../../lib/live-pages.mjs";
+import { quotesRent } from "../../../lib/prices/index.mjs";
 import { shareImagePath } from "../../../lib/seo/share-image.mjs";
 import { config, siteFacts, verifiedContent } from "../data/generated";
 import type { Article, ArticleCollection, Faq, FloorPlan, PageKey } from "../data/siteTypes";
@@ -30,7 +31,9 @@ const provider = {
   openingHoursSpecification: siteFacts.openingHours ?? undefined,
 };
 
-const faqEntities = (faqs: Faq[]) => faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } }));
+/** Search engines keep an answer after the rent in it changes, so the answer stays on the page only. */
+const withoutRent = (faqs: Faq[]) => faqs.filter(({ question, answer }) => !quotesRent(question) && !quotesRent(answer));
+const faqEntities = (faqs: Faq[]) => withoutRent(faqs).map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } }));
 const itemList = (items: object[]) => ({ "@type": "ItemList", itemListElement: items.map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item })) });
 
 function hubSeo(collection: ArticleCollection): PageSeo {
@@ -44,10 +47,10 @@ function hubSeo(collection: ArticleCollection): PageSeo {
 
 const PAGE_SEO: Record<PageKey, () => PageSeo> = {
   home: () => ({ title: name, description: verifiedContent.home.description, jsonLd: provider }),
-  availableUnits: () => ({ title: "Available Apartments", description: `Apartments open now at ${name} in ${nap.locality}, with current rent and move-in dates.`, jsonLd: { "@type": "CollectionPage", about: provider } }),
+  availableUnits: () => ({ title: "Available Apartments", description: `See which apartments are listed at ${name} in ${nap.locality}, with rent and move-in dates when homes are open, or join the waitlist.`, jsonLd: { "@type": "CollectionPage", about: provider } }),
   floorPlans: () => ({
     title: "Floor Plans",
-    description: `View available floor plans at ${name}. ${seo.defaultDescription}`,
+    description: `Compare floor plans at ${name}. ${seo.defaultDescription}`,
     jsonLd: { "@type": "CollectionPage", mainEntity: itemList(verifiedContent.floorPlans.map((plan) => ({ url: `${ORIGIN}${planPath(plan)}` }))) },
   }),
   amenities: () => ({
@@ -103,7 +106,7 @@ const planSeo = (plan: FloorPlan): PageSeo => ({
 const articleSeo = (article: Article, collection: ArticleCollection): PageSeo => ({
   title: article.title,
   description: article.excerpt,
-  jsonLd: { "@type": ARTICLE_HUBS[collection].schemaType, headline: article.title, description: article.excerpt, articleBody: article.content, publisher: provider },
+  jsonLd: { "@type": ARTICLE_HUBS[collection].schemaType, headline: article.title, description: article.excerpt, articleBody: quotesRent(article.content) ? undefined : article.content, publisher: provider },
 });
 
 interface Found extends PageSeo { trail: Array<{ name: string; path: string }>; faqs?: Faq[] }
@@ -137,7 +140,7 @@ export function buildSeo(path: string): SeoModel {
   if (!page) return { title: "Page not found", description: seo.defaultDescription, canonical, jsonLd: [] };
   const context = { "@context": "https://schema.org" };
   const jsonLd: object[] = [{ ...context, "@type": "WebPage", name: page.title, url: canonical, ...page.jsonLd }];
-  if (page.faqs?.length) jsonLd.push({ ...context, "@type": "FAQPage", mainEntity: faqEntities(page.faqs) });
+  if (withoutRent(page.faqs ?? []).length) jsonLd.push({ ...context, "@type": "FAQPage", mainEntity: faqEntities(page.faqs!) });
   if (page.trail.length) {
     const crumbs = [{ name: "Home", path: "" }, ...page.trail];
     jsonLd.push({ ...context, "@type": "BreadcrumbList", itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: `${ORIGIN}${crumb.path}` })) });

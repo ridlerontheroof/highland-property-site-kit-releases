@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { copyrightLine, propertyYear } from "../../../lib/footer/index.mjs";
 import { config, siteFacts } from "../data/generated";
 import { telHref } from "../lib/format";
@@ -25,6 +25,8 @@ function EqualHousingLogo() {
 
 /** The standard Highland footer. Its links come from the pages this property has. */
 export function SiteFooter() {
+  const [location] = useLocation();
+  const resources = location === paths.residents ? RESOURCES.filter(({ href }) => href !== paths.availableUnits) : RESOURCES;
   // The page was built on an earlier day, so the year is read again at the property's clock.
   const [year, setYear] = useState(footer.year);
   useEffect(() => setYear(propertyYear(nap.timezone)), []);
@@ -43,7 +45,7 @@ export function SiteFooter() {
           </div>
           <nav aria-label="More pages">
             <ul className="footer-links">
-              {RESOURCES.map(({ href, label }) => <li key={href}><PageLink href={href}>{label}</PageLink></li>)}
+              {resources.map(({ href, label }) => <li key={href}><PageLink href={href}>{label}</PageLink></li>)}
             </ul>
           </nav>
         </div>

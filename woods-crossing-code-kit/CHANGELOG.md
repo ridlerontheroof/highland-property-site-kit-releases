@@ -3,7 +3,10 @@
 ## 2.5.0 - release date in release.json
 
 Set `kitVersion` to `kit-v2.5.0`. Read the upgrade note in `release.json` first. This release brings the kit in
-line with version 1.9 of the tracking contract; see "Tracking contract" in `README.md`.
+line with version 1.9 of the tracking contract (see "Tracking contract" in `README.md`) and adds the owner
+decisions of 2026-12-27.
+
+Tracking contract:
 
 - The visit source and campaign tags are stored under the same names on every site: `attr_visit_source` and
   `attr_utm_params`. `analytics.utmStorageKey` is now optional and only carries over a visit that began on an
@@ -19,6 +22,24 @@ line with version 1.9 of the tracking contract; see "Tracking contract" in `READ
 - Phone numbers in events are always in international form, such as `+18015550100`.
 - Google Tag Manager's fallback for visitors without JavaScript is added when measuring is approved.
 - `check:browser` also walks through the tracking contract in a real browser.
+
+Owner decisions of 2026-12-27:
+
+- When over half of the apartments, and at least five, are gone at once, the earlier list stays until a second
+  AppFolio read says the same. It is never shown past the 4-hour limit.
+- The redirect from a rented apartment's page and the message to search engines wait for a second matching read.
+  Visitors still see the change at once. Until the second read, the apartment's page says it cannot be checked.
+- The map and the Google reviews load with the page and no longer wait for a scroll.
+- The Residents page has no Availability and Schedule a Tour links in its header, phone menu and footer.
+- Fees and policies carry a checked date, with a reminder 30 days before a year has passed. It never stops a build.
+- The build fails when a title, description, social preview or structured data quotes a rent.
+- The available apartments and floor plan pages no longer promise open homes when none is listed.
+- Fixed: "Available now" followed the clock of the server or browser. It now follows the property's date.
+- The privacy policy says that form messages are screened for spam.
+- New `facesAndPlates` review for each gallery photo, and `photoReviewRequired` to enforce it.
+- Fixed: who approved a fee, the document it came from and the words of a fee bypass were part of the public
+  JavaScript, though no page showed them. These records now stay out of everything a visitor receives.
+- New `pnpm check:proxy` shows what the published server sees as the visitor's address and host. It stores nothing.
 
 ## 2.4.2 - release date in release.json
 

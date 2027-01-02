@@ -10,7 +10,9 @@ import bakedSeed from "../data/availabilitySeed.json";
 import rateLimit from "express-rate-limit";
 import { fromWebServer, WEB_SERVER_HEADER } from "../../../lib/web-server-key.mjs";
 import { LIST_MAX_AGE_MS } from "../../../lib/inventory-limits.mjs";
-import { inventoryChanged, notifyAvailabilityChanged } from "../lib/indexnow";
+import { createHash } from "node:crypto";
+import { inventoryFingerprint, notifyAvailabilityChanged } from "../lib/indexnow";
+import { remindAboutRechecks } from "../lib/recheckReminder";
 import { logger } from "../lib/logger";
 import { getAvailabilityFixture } from "../lib/availabilityFixture";
 import { claimFlag, hasFlag } from "../lib/siteFlags";
@@ -28,6 +30,10 @@ const router: IRouter = Router();
  * saved in the database). If a refresh fails the last good list is served for
  * up to four hours. After that, or when nothing has ever been fetched, the
  * endpoint returns 503 and the web app says that the list is not available.
+ *
+ * Visitors see a change at once. What follows from it (a redirect, a message to
+ * search engines) waits for a second read that says the same, and so does the
+ * list itself when most apartments are gone at once (owner, 2026-12-27).
  */
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -78,6 +84,24 @@ interface ListState {
   unconfirmed: ReadonlySet<string>;
   known: { units: ReadonlySet<string>; readAt: number } | null;
   mediaReadAt: Map<string, number>;
+  /** Homes that only the latest read misses. Their pages do not redirect yet. */
+  justGone: ReadonlySet<string>;
+  /** The list, as a fingerprint, that search engines were last told about. */
+  announced: string;
+}
+
+const fingerprint = (payload: AvailabilityPayload) => createHash("sha256").update(inventoryFingerprint(payload)).digest("hex");
+
+function goneFrom(previous: AvailabilityPayload, next: AvailabilityPayload): string[] {
+  const left = new Set(next.units.map((unit) => unit.unit));
+  return previous.units.map((unit) => unit.unit).filter((unit) => !left.has(unit));
+}
+
+/** Over half of the apartments, and at least five, gone at once. */
+export const SUDDEN_DROP_MIN = 5;
+function suddenDrop(previous: AvailabilityPayload, next: AvailabilityPayload): boolean {
+  const gone = goneFrom(previous, next).length;
+  return gone >= SUDDEN_DROP_MIN && gone * 2 > previous.units.length;
 }
 
 async function readList(previous: ListState | null): Promise<ListState> {
@@ -86,17 +110,24 @@ async function readList(previous: ListState | null): Promise<ListState> {
   const { payload, readAt, carried } = carryUnreadMedia(fetched, previous?.payload ?? null, previous?.mediaReadAt ?? new Map(), Date.now());
   if (carried.length > 0) logger.warn({ units: carried }, "Kept the last good photos for homes whose listing page could not be read");
   const unconfirmed = new Set([...unitsWithUnreadMedia(fetched)].filter((unit) => !carried.includes(unit)));
-  const names = unitsKnownWith(fetched);
-  return { payload, unconfirmed, mediaReadAt: readAt, known: names ? { units: names, readAt: Date.now() } : previous?.known ?? null };
+  const names = unitsKnownWith(fetched), before = previous?.payload;
+  // Without the Unit Directory a home can look unlisted, so such a read can neither start nor confirm a sudden drop.
+  if (!names && before && suddenDrop(before, payload)) throw new Error("Availability read incomplete: most apartments are gone and the Unit Directory could not be read");
+  const now = fingerprint(payload);
+  return {
+    payload, unconfirmed, mediaReadAt: readAt, known: names ? { units: names, readAt: Date.now() } : previous?.known ?? null,
+    justGone: new Set(before ? goneFrom(before, payload) : []),
+    announced: !before || fingerprint(before) === now ? now : previous.announced,
+  };
 }
 
 const keeper = createListKeeper<ListState>({
   read: readList,
-  encode: (state) => JSON.stringify({ payload: state.payload, unconfirmed: [...state.unconfirmed], known: state.known && { units: [...state.known.units], readAt: state.known.readAt }, media: [...state.mediaReadAt] }),
+  encode: (state) => JSON.stringify({ payload: state.payload, unconfirmed: [...state.unconfirmed], known: state.known && { units: [...state.known.units], readAt: state.known.readAt }, media: [...state.mediaReadAt], justGone: [...state.justGone], announced: state.announced }),
   decode: (text) => {
     const saved = JSON.parse(text);
     if (!Array.isArray(saved?.payload?.units)) return null;
-    return { payload: saved.payload, unconfirmed: new Set(saved.unconfirmed), known: saved.known && { units: new Set(saved.known.units), readAt: saved.known.readAt }, mediaReadAt: new Map(saved.media) };
+    return { payload: saved.payload, unconfirmed: new Set(saved.unconfirmed), known: saved.known && { units: new Set(saved.known.units), readAt: saved.known.readAt }, mediaReadAt: new Map(saved.media), justGone: new Set(saved.justGone), announced: saved.announced ?? fingerprint(saved.payload) };
   },
   freshMs: CACHE_TTL_MS,
   warnMs: LIST_AT_RISK_MS,
@@ -107,8 +138,9 @@ const keeper = createListKeeper<ListState>({
     recovered: (info) => sendListRecoveredAlert("AppFolio is being read again.", info),
   },
   warn: (info, message) => logger.warn(info, message),
+  hold: (previous, next) => suddenDrop(previous.payload, next.payload),
   onNew: (previous, next) => {
-    if (inventoryChanged(previous?.payload ?? null, next.payload)) notifyAvailabilityChanged(logger);
+    if (previous && previous.announced !== next.announced) notifyAvailabilityChanged(logger);
     void noteFirstListing(next.payload).catch((err) => logger.warn({ err }, "The first listing could not be recorded"));
   },
 });
@@ -162,7 +194,7 @@ export function seedCacheFromBakedSnapshot(now = Date.now()): boolean {
     return false;
   }
   seedHealth = { status: "used", seedUpdatedAt: seed.updatedAt, seedAgeHours, maxAgeHours };
-  keeper.seed({ payload: seed, unconfirmed: new Set(), known: null, mediaReadAt: new Map(seed.units.map((unit) => [unit.unit, updatedAt])) }, updatedAt);
+  keeper.seed({ payload: seed, unconfirmed: new Set(), known: null, mediaReadAt: new Map(seed.units.map((unit) => [unit.unit, updatedAt])), justGone: new Set(), announced: fingerprint(seed) }, updatedAt);
   return true;
 }
 
@@ -221,7 +253,9 @@ export async function apartmentState(name: string): Promise<ApartmentState> {
   if (unit) return { state: "listed", unit, updatedAt: list.updatedAt };
   // Its title is not known yet, so it can be neither shown nor called unlisted.
   if (liveRun() && unconfirmedUnits()?.has(name)) return { state: "unavailable" };
-  const { known, payload } = keeper.kept()!.data;
+  const { known, payload, justGone } = keeper.kept()!.data;
+  // One read misses it. The next one decides whether its address redirects.
+  if (justGone.has(name)) return { state: "unavailable" };
   const names = known && Date.now() - known.readAt < BROWSING_GRACE_MS ? known.units : null;
   if (payload.units.some((entry) => entry.unit === name) || names?.has(name)) return { state: "not-listed", anyOpen: list.units.length > 0 };
   return names ? { state: "unknown" } : { state: "unavailable" };
@@ -301,6 +335,7 @@ router.get("/availability", async (_req, res) => {
  * open while a due refresh runs, so the refresh has the server's full power.
  */
 router.post("/availability/refresh", async (_req, res) => {
+  void remindAboutRechecks();
   if (!getAvailabilityFixture() && configured()) {
     await keeper.sync();
     if (age() >= CACHE_TTL_MS) await keeper.refreshWithin(HOLD_MS);

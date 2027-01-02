@@ -66,13 +66,19 @@ try {
   need(graphs.size > 1, "all routes emit identical JSON-LD");
 
   if (residents) {
-    // In the desktop bar and in the phone menu: after every page, right before the tour button.
+    // In the desktop bar and in the phone menu: after every page, right before the tour button. The Residents page has no tour button.
     for (const [path, { document }] of pages) for (const menu of ["Main", "Menu"]) {
-      const portal = [...document.querySelectorAll(`header nav[aria-label="${menu}"] a`)].at(-2);
+      const portal = [...document.querySelectorAll(`header nav[aria-label="${menu}"] a`)].at(path === paths.residents ? -1 : -2);
       need(portal?.getAttribute("href") === residents.portalUrl, `${path} needs the resident portal as the last page link in its ${menu} navigation`);
       need(portal.target === "_blank" && portal.relList.contains("noopener") && portal.textContent.includes(residents.navLabel), `${path} resident portal link must open in a new tab`);
     }
   }
+  if (paths.residents) {
+    // People who live here came for resident services (owner decision, 2026-12-27).
+    const leasing = [...pages.get(paths.residents).document.querySelectorAll("a[href]")].filter((link) => link.getAttribute("href") === paths.availableUnits || link.getAttribute("href") === paths.scheduleTour || /schedule a tour|availab/i.test(link.textContent));
+    need(leasing.length === 0, `${paths.residents} must not offer Availability or Schedule a Tour: ${leasing.map((link) => link.textContent).join(", ")}`);
+  }
+  if (siteFacts.showMap) need([...pages.values()].some(({ document }) => document.querySelector('iframe[src^="https://maps.google.com/"]')), "the map must be part of the page, not wait for a scroll");
   if (paths.gallery) for (const image of content.gallery) {
     const { document } = pages.get(paths.gallery);
     need([...document.images].some(({ alt, attributes }) => alt === image.alt && attributes.width?.value === String(image.width) && attributes.height?.value === String(image.height)), `gallery metadata missing: ${image.src}`);
@@ -122,9 +128,11 @@ try {
   }
   const unknown = await get("/__selected-property-unknown");
   need(unknown.status === 404 && /noindex/i.test(await unknown.text()), "true 404/noindex failed");
-  const policy = (await get(paths.contact)).headers.get("content-security-policy") ?? "";
+  // A site that only reports policy violations sends the same policy under the other name.
+  const policyOf = async (path) => { const { headers } = await get(path); return headers.get("content-security-policy") ?? headers.get("content-security-policy-report-only") ?? ""; };
+  const policy = await policyOf(paths.contact);
   need(!/places\.googleapis\.com/.test(policy), "Google review sources are allowed only on the reviews page");
-  if (reviews) need(/places\.googleapis\.com/.test((await get(paths.reviews)).headers.get("content-security-policy") ?? ""), "the reviews page cannot load Google reviews");
+  if (reviews) need(/places\.googleapis\.com/.test(await policyOf(paths.reviews)), "the reviews page cannot load Google reviews");
 
   const { document: home, html: homeHtml } = pages.get("/");
   const asset = async (selector, attribute) => (await get(home.querySelector(selector).getAttribute(attribute))).text();

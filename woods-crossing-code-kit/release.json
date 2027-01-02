@@ -17,7 +17,7 @@
   },
   "migration": {
     "from": "kit-v2.4.2",
-    "note": "Set kitVersion to kit-v2.5.0 in the property config and environment manifest. Keep analytics.utmStorageKey on a site that is already live, so a visit that is open during the upgrade keeps its source; leave it out of a new site. Remove VITE_UTM_STORAGE_KEY from the hosting settings. Before publishing, point both spellings of the address (with and without www) at the app itself and turn off any domain forwarding at the registrar. The build now needs the project's Git repository with at least one commit. No database change, no new setting and no new secret. A site coming from 2.4.1 or earlier must also follow the earlier upgrade notes in CHANGELOG.md and in the release.json of those tags. Existing sites remain pinned until an owner approves an explicit upgrade."
+    "note": "Set kitVersion to kit-v2.5.0 in the property config and environment manifest. Keep analytics.utmStorageKey on a site that is already live, so a visit that is open during the upgrade keeps its source; leave it out of a new site. Remove VITE_UTM_STORAGE_KEY from the hosting settings. Before publishing, point both spellings of the address (with and without www) at the app itself and turn off any domain forwarding at the registrar. The build now needs the project's Git repository with at least one commit. The privacy policy has one new sentence about spam screening, so the owner approves the legal pages again. Remove any rent from titles, descriptions and article excerpts, because the build now refuses it. Add pets.policyCheckedOn, and a checkedOn to each fee that was checked on another day. Record a facesAndPlates review for every gallery photo, then set photoReviewRequired to true. After the first publish, run pnpm check:proxy once with the site's WEB_SERVER_KEY, note the result and delete the output. No database change and no new secret. A site coming from 2.4.1 or earlier must also follow the earlier upgrade notes in CHANGELOG.md and in the release.json of those tags. Existing sites remain pinned until an owner approves an explicit upgrade."
   },
   "verification": {
     "requiredCommands": [
@@ -28,9 +28,9 @@
       "pnpm check:kit-release",
       "pnpm build"
     ],
-    "evidence": "Tests cover the stored names and the change from the earlier ones, links that leave the site, the lead source in the HTML, the build tag, the redirect between the two spellings of the address (direct and behind a proxy), the query on every redirect inside the site, and the names and values of all five events. A walk through the contract in Chromium ran against stand-ins for Google with the content security policy enforced. Not yet tried: a real Google Tag Manager container, and the address redirect behind the hosting provider's own proxy. The first site on this release must check both, and record what its server sees for the visitor's address and host."
+    "evidence": "Tests cover the stored names and the change from the earlier ones, links that leave the site, the lead source in the HTML, the build tag, the redirect between the two spellings of the address (direct and behind a proxy), the query on every redirect inside the site, and the names and values of all five events. A walk through the contract in Chromium ran against stand-ins for Google with the content security policy enforced. Tests also cover the sudden drop in listed apartments (held, confirmed, withdrawn, after a failed read, after a restart and past the 4-hour limit), the second matching read before redirects and search engine messages, the yearly reminders, the photo reviews, the rent check and the server check. Not yet tried: a real Google Tag Manager container, and the address redirect behind the hosting provider's own proxy. The first site on this release must check both, the second with pnpm check:proxy."
   },
-  "implementationDigest": "9f1dbd8797207e23a296348506e786843943b0ccb11f5b4593c3cbb726ad43b7",
+  "implementationDigest": "564456fa18c40fce6cb607937ab36367aae55d5e63e1a85c6b0d30c350cc3653",
   "publication": {
     "status": "candidate"
   },

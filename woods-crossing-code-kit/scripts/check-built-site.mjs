@@ -5,7 +5,8 @@ import { JSDOM } from "jsdom";
 import { builtHtmlPath } from "../lib/ai-readable/generate.mjs";
 import { buildTagErrors } from "../lib/build-tag.mjs";
 import { companyNameErrors } from "../lib/company/index.mjs";
-import { structuredPriceErrors } from "../lib/prices/index.mjs";
+import { rentInSearchErrors, structuredPriceErrors } from "../lib/prices/index.mjs";
+import { internalRecordErrors } from "../lib/publishing/public-content.mjs";
 import { findLeaks, heldArticles } from "../lib/publishing/index.mjs";
 import { sourceTestFileErrors, testFileErrors } from "../lib/release-guards/test-files.mjs";
 import { visibleIdErrors } from "../lib/release-guards/visible-ids.mjs";
@@ -50,9 +51,10 @@ const errors = [
   ...await testFileErrors({ config, content, publicDir }),
   ...await sourceTestFileErrors(root),
   ...findLeaks(heldArticles(allContent, today), files),
+  ...internalRecordErrors(files),
   ...directTagErrors(files),
   ...keywordSplitErrors({ sisterProperties: config.seo.sisterProperties, pages }),
-  ...structuredPriceErrors(pages),
+  ...structuredPriceErrors(pages), ...rentInSearchErrors(pages),
   ...companyNameErrors({ pages, files, legalPaths: ["privacy", "terms", "accessibility"].flatMap((key) => siteFacts.paths[key] ?? []) }),
   ...buildTagErrors(files), ...leadSourceErrors(pages),
   ...linkErrors, ...accessibleNameErrors(pages), ...(draft ? [] : [...emptyErrors, ...pageMetadataErrors(pages), ...leftoverErrors({ pages, files: files.filter(([name]) => /\.(?:md|txt|xml)$/.test(name)), styles })]),

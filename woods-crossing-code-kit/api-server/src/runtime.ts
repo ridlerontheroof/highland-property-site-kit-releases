@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { loadSelectedProperty, publicPropertyConfig } from "@highland/property-config";
 import { localDate, publishedContent } from "../../lib/publishing/index.mjs";
 import { buildRouteTable } from "../../lib/routes/index.mjs";
+import { recheckItems } from "../../lib/rechecks/index.mjs";
 import { applySelectedConfig } from "./lib/selectedEnv";
 
 const defaultConfigPath = resolve(import.meta.dirname, "../../config/example-property-config.json");
@@ -53,6 +54,7 @@ if (process.env.DATABASE_URL) {
   // Retries every stored lead that has not been emailed. A held run has nothing to send to.
   if (mailRoute().kind !== "held") (await import("./lib/leadNotificationRetry")).startLeadNotificationRetry();
 }
+if (mailRoute().kind !== "held") (await import("./lib/recheckReminder")).configureRecheckReminder({ items: recheckItems({ config, content }), timeZone: config.nap.timezone });
 if (mailRoute().kind === "held") logger.warn("Preview or test run: email, alerts and AppFolio writes are held");
 
 // Apartments are read when someone visits, never on a timer.
