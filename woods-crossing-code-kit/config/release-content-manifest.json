@@ -8,7 +8,8 @@
   "home": { "heading": "Find your next home", "description": "Explore the fictional Example Property kit release fixture." },
   "amenities": [{ "title": "Resident lounge", "description": "Fictional fixture amenity used only for kit validation." }],
   "neighborhood": [{ "title": "Example district", "description": "Fictional fixture neighborhood content." }],
-  "gallery": [{ "src": "/images/example.svg", "alt": "Fictional Example Property exterior illustration", "width": 1200, "height": 800, "category": "Community" }],
+  "gallery": [{ "src": "/images/example.svg", "alt": "Fictional Example Property exterior illustration", "width": 1200, "height": 800, "category": "Community", "facesAndPlates": { "reviewedBy": "Fictional Owner", "reviewedOn": "2026-08-18", "result": "clear" } }],
+  "photoReviewRequired": true,
   "floorPlans": [{ "id": "fixture-one", "slug": "fixture-one", "name": "Fixture One", "beds": 1, "baths": 1, "sqft": 700, "accessibilityNote": "The bathroom door in this fictional plan is 32 inches wide.", "image": "/images/example-floor-plan.svg" }],
   "facts": { "leasingEmail": "leasing@example.invalid", "totalHomes": 12, "accessibleFeatures": ["Fictional step-free front entrance", "Fictional elevator to every floor"] },
   "travelFacts": [
@@ -33,6 +34,7 @@
     "residentPaidUtilities": ["Fixture electricity"]
   },
   "pets": {
+    "policyCheckedOn": "2026-08-18",
     "policy": {
       "accepted": true,
       "title": "Fixture pet policy",

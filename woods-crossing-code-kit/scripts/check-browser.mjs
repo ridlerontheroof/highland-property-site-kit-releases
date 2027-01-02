@@ -82,6 +82,15 @@ try {
     await page.close();
   }
 
+  // Rents and counts change, so the home page shows neither and does not ask for them (owner decision, 2026-12-27).
+  const home = await open(1280);
+  let homeAsked = 0;
+  home.on("request", (request) => { if (request.method() === "GET" && new URL(request.url()).pathname === "/api/availability") homeAsked += 1; });
+  await home.goto(SITE, { waitUntil: "networkidle" });
+  assert.equal(homeAsked, 0, "the home page must not load the apartment list");
+  assert.ok(!/\$\s?\d[\d,]*\s*(?:\/|per|a) ?mo|\d+ (?:apartments?|homes?) (?:available|open)/i.test(await home.locator("main").innerText()), "the home page shows a rent or a count");
+  await home.close();
+
   const phone = await open(390);
   await phone.goto(SITE, { waitUntil: "networkidle" });
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "the page scrolls sideways on a phone");

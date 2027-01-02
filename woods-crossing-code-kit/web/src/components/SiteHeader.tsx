@@ -17,6 +17,9 @@ const TourLink = ({ className }: { className: string }) => (
 export function SiteHeader() {
   const [location] = useLocation();
   const menu = useRef<HTMLDetailsElement>(null);
+  // People who live here came for resident services, so that page offers no apartments or tours (owner decision, 2026-12-27).
+  const leasing = location !== paths.residents;
+  const links = leasing ? nav : nav.filter(({ href }) => href !== paths.availableUnits);
   const isCurrent = (href: string) => location === href || location.startsWith(`${href}/`);
 
   useEffect(() => {
@@ -41,7 +44,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main" className="desktop-nav gap-3 text-sm font-medium items-center">
-          {nav.map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
@@ -57,7 +60,7 @@ export function SiteHeader() {
               {residents.navLabel}
             </ExternalLink>
           )}
-          <TourLink className="ml-3 h-9" />
+          {leasing && <TourLink className="ml-3 h-9" />}
         </nav>
 
         {/* A native disclosure, so the menu also opens before or without JavaScript. */}
@@ -71,11 +74,11 @@ export function SiteHeader() {
             className="mobile-panel absolute inset-x-0 top-full flex flex-col gap-4 overflow-y-auto border-b bg-background p-6 text-lg font-medium"
             onClick={(event) => { if ((event.target as Element).closest("a")) menu.current!.open = false; }}
           >
-            {nav.map(({ href, label }) => (
+            {links.map(({ href, label }) => (
               <Link key={href} href={href} aria-current={location === href ? "page" : undefined} className={`block px-2 py-1 text-foreground ${FOCUS}`}>{label}</Link>
             ))}
             {residents && <ExternalLink href={residents.portalUrl} data-cta-location="navbar" className={`block px-2 py-1 text-foreground ${FOCUS}`}>{residents.navLabel}</ExternalLink>}
-            <div className="mt-2 border-t pt-6"><TourLink className="h-11 w-full" /></div>
+            {leasing && <div className="mt-2 border-t pt-6"><TourLink className="h-11 w-full" /></div>}
           </nav>
         </details>
       </div>

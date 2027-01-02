@@ -165,7 +165,7 @@ Do not publish two sites on the same afternoon.
 | `routing.urlSet` | `standard` | Page addresses. `legacy` keeps the addresses of a site built on an earlier kit. |
 | `scheduleTour.enabled` | off | The tour page. It books a listed apartment in AppFolio, or the hidden tour unit named by `appfolio.tourUnitName`, and otherwise emails the leasing inbox. |
 | `reviews.enabled` | off | The Google reviews page. Needs the property's `placeId` and `mapsCid`. |
-| `maps.enabled` | off | A Google map that loads only when a visitor asks for it. |
+| `maps.enabled` | off | A Google map on the page. It loads with the page, so Google receives a request from every visitor to it. |
 | `motion.*` | off | `curtain`, `magneticCta`, `menuFromButton`, `skeletons`, `buttonProgress`. All stay still for visitors who ask for less motion. |
 | `siteMode` | `live` | `preview` builds a test site that search engines skip and that can never launch. |
 | `analytics.idRegistryPath` | none | A private list of Google IDs in use. The launch check refuses an ID that belongs to another property. |
@@ -182,6 +182,13 @@ accessibility details.
   `{ "checkedOn": "YYYY-MM-DD", "expiresOn": "YYYY-MM-DD", "plans": { "<floor plan id>": 1500 } }`.
 - Apartments are read from AppFolio when someone visits, never on a timer. When AppFolio cannot be read, the
   last good list (kept in the database, so it survives a restart) is shown for up to 4 hours.
+- When over half of the apartments, and at least five, are gone at once, the earlier list stays until a second
+  read says the same. The 4-hour limit still counts from the last list that was accepted.
+- Any other change shows at once. The redirect from a rented apartment's page and the message to search engines
+  wait for a second read that says the same.
+- No rent goes into titles, descriptions, social previews or structured data, because search engines and chats
+  keep showing it after it changes. The build fails if one does. Questions that quote a rent stay on the page and
+  out of the structured data. The home page shows no live rent and no count.
 - The tour page offers 14 days of times. Lessons behind these rules: `standards/LESSONS.md`.
 - A launch needs a share image that is not an SVG: set `seo.shareImage`.
 - Email, alerts and AppFolio writes happen only on the published site. After
@@ -199,6 +206,31 @@ accessibility details.
   answers this way.
 - Before launching online booking, check AppFolio's Showing Settings (setup
   checklist step 17 in `config/env-vars.md`).
+
+## Yearly checks and photo reviews
+
+- Every fee and policy has the date it was last checked. `fees.confirmedOn` covers the whole schedule. A fee item
+  or `fees.insurance` can have its own `checkedOn`. The pet policy uses `pets.policyCheckedOn`, and the legal
+  pages use `legal.checkedOn` or else `legal.effectiveDate`.
+- 30 days before a year has passed, the build shows a reminder and the site emails `SEED_ALERT_EMAIL` once. It
+  emails once more when the check is overdue. It is only a reminder and never stops a build or a launch. The
+  email goes out on the first visit of the day, and only from a published site with a database.
+- Each gallery photo can record who looked for faces and license plates:
+  `"facesAndPlates": { "reviewedBy": "...", "reviewedOn": "YYYY-MM-DD", "result": "clear" }` (or `"blurred"`).
+  When every photo has one, set `photoReviewRequired` to `true`. A photo without a review then stops a launch.
+
+## Check what the server sees of a visitor
+
+Limits per visitor and the move between the two spellings of the address trust what the hosting proxy reports.
+Check it once after the first publish on a new setup, from any computer with the site's `WEB_SERVER_KEY`:
+
+```sh
+WEB_SERVER_KEY=... pnpm check:proxy https://www.example.com
+```
+
+It fails if the server sees the proxy's address, believes an address the visitor made up, or sees another name
+than the visitor used. It prints what the server saw of your own computer. The site stores nothing and answers
+only with the key. Note the result, then delete the output.
 
 ## Legal pages
 

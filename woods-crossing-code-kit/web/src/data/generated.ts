@@ -67,8 +67,6 @@ export const verifiedContent:VerifiedContent={
   "manifestVersion": "1.0.0",
   "propertySlug": "example-property",
   "status": "APPROVED",
-  "reviewedBy": "Fictional kit fixture reviewer",
-  "reviewedAt": "2026-08-18T00:00:00Z",
   "provenance": {
     "source": "Explicitly fictional kit release fixture",
     "rightsConfirmed": true
@@ -146,8 +144,6 @@ export const verifiedContent:VerifiedContent={
     "monthly": [
       {
         "id": "utility-fee",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Monthly utility fee",
         "shortLabel": "utility fee",
         "requiredWithRent": true,
@@ -173,8 +169,6 @@ export const verifiedContent:VerifiedContent={
     "moveIn": [
       {
         "id": "security-deposit",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Security deposit",
         "amounts": [
           {
@@ -184,8 +178,6 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "application-fee",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Application fee",
         "amounts": [
           {
@@ -197,8 +189,6 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "admin-fee",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Administrative fee",
         "amounts": [
           {
@@ -212,8 +202,6 @@ export const verifiedContent:VerifiedContent={
     "parkingStorage": [
       {
         "id": "parking",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Parking",
         "amounts": [
           {
@@ -225,8 +213,6 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "storage",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Storage",
         "text": "Not offered"
       }
@@ -235,8 +221,6 @@ export const verifiedContent:VerifiedContent={
       "items": [
         {
           "id": "renters-insurance",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Renter's liability insurance",
           "text": "Required"
         }
@@ -270,8 +254,6 @@ export const verifiedContent:VerifiedContent={
     "fees": [
       {
         "id": "pet-fee",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "One-time pet fee",
         "amounts": [
           {
@@ -283,8 +265,6 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "pet-rent",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Monthly pet rent",
         "amounts": [
           {
@@ -295,8 +275,6 @@ export const verifiedContent:VerifiedContent={
       },
       {
         "id": "pet-deposit",
-        "source": "Fictional fixture",
-        "approvedBy": "Fictional owner",
         "label": "Pet deposit",
         "amounts": [
           {
@@ -833,7 +811,8 @@ export const siteFacts:SiteFacts={
             "body": [
               "This property-information site does not ask you to create an account. When you send a tour request or contact message, Highland stores what you submit so its leasing team can respond. If you follow a link to request a tour, apply, or use resident services, the information you submit is handled by Highland or the identified service provider for the purpose shown.",
               "When you send a request through this site, including a request to be told when apartments become available, we collect the information you enter, such as your name, email address and phone number, and use it to respond to you. We keep it in our leasing records for as long as we need it to respond and to meet our legal obligations, and we may add it to AppFolio, the property management software we use, to manage your inquiry.",
-              "We use browser session storage to remember your initial visit source and campaign information during that session, even as you navigate between pages. We also add visit-source information to links to external services, and to the requests you send through this site's forms, so Highland and the destination can understand how you arrived."
+              "We use browser session storage to remember your initial visit source and campaign information during that session, even as you navigate between pages. We also add visit-source information to links to external services, and to the requests you send through this site's forms, so Highland and the destination can understand how you arrived.",
+              "We screen messages sent through our forms for spam."
             ]
           },
           {
@@ -1096,8 +1075,8 @@ export const siteFacts:SiteFacts={
   "footer": {
     "theme": "dark",
     "ownership": "Highland Partners is proud to own and manage this community.",
-    "year": "2026",
-    "copyright": "© 2026 Highland Real Estate Partners LLC. All rights reserved.",
+    "year": "2027",
+    "copyright": "© 2027 Highland Real Estate Partners LLC. All rights reserved.",
     "legalLinks": [
       {
         "href": "/privacypolicy",

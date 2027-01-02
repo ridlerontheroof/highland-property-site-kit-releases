@@ -79,3 +79,41 @@ export function structuredPriceErrors(pages) {
     return [...priceFields(data, new Set())].map((field) => `${path} puts ${field} into structured data; prices are shown on the page only`);
   }));
 }
+
+/** Words that make an amount something other than the rent. */
+const NOT_RENT = /\b(?:fees?|deposits?|pets?|dogs?|cats?|parking|garages?|storage|insurance|liability|coverage|utilit\w*|off|credit|discount|savings?|income|earn\w*|penalt\w*)\b/i;
+const RENT = /\brent(?:s|al|als)?\b/i, PER_MONTH = /\b(?:from|starting|starts?|per month|a month|monthly)\b|\/\s*mo/i;
+
+/** Does this text quote a monthly rent? A fee, a deposit or a pet rent is not one. */
+export function quotesRent(text) {
+  return String(text ?? "").split(/(?<=[.!?])\s+/).some((sentence) => {
+    if (/\b(?:income|earn)\b/i.test(sentence)) return false;
+    return [...sentence.matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].some((match) => {
+      const before = sentence.slice(0, match.index).split(/\$|[,;:]\s(?=.*\b(?:from|rent)\b)|\b(?:plus|and|with)\b/i).at(-1);
+      const after = sentence.slice(match.index + match[0].length).split(/\$|[,;.]\s|\b(?:plus|and|with)\b/i)[0];
+      const around = `${before} ${after}`;
+      return !NOT_RENT.test(around) && (RENT.test(around) || (Number(match[1].replaceAll(",", "")) >= 500 && PER_MONTH.test(around)));
+    });
+  });
+}
+
+const strings = (node) => (typeof node === "string" ? [node] : node && typeof node === "object" ? Object.values(node).flatMap(strings) : []);
+
+/**
+ * Fails a build whose titles, descriptions, social previews or structured data
+ * quote a rent: search engines and chats keep showing it after it changes.
+ * The page itself and the files for AI tools may show it (owner, 2026-12-27).
+ */
+export function rentInSearchErrors(pages) {
+  return pages.flatMap(({ path, html }) => {
+    const found = [["title", html.match(/<title>([^<]*)<\/title>/i)?.[1]]];
+    for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+      const name = tag.match(/\b(?:name|property)="([^"]*)"/i)?.[1] ?? "";
+      if (/(?:^|:)(?:title|description|image:alt)$/i.test(name)) found.push([name, tag.match(/\bcontent="([^"]*)"/i)?.[1]]);
+    }
+    for (const [, text] of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try { found.push(...strings(JSON.parse(text)).map((value) => ["structured data", value])); } catch { /* structuredPriceErrors reports it */ }
+    }
+    return found.filter(([, value]) => quotesRent(value)).map(([where, value]) => `${path} quotes a rent in its ${where}: "${value.slice(0, 120)}"`);
+  });
+}

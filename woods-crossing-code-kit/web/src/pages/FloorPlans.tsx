@@ -13,7 +13,7 @@ export default function FloorPlans() {
   const prices = pricesFor(verifiedContent.floorPlans, data);
   return (
     <div className="py-24 px-4 md:px-8 max-w-7xl mx-auto w-full">
-      <PageHeader title="Floor Plans">Compare layouts and see which homes are open now.</PageHeader>
+      <PageHeader title="Floor Plans">Compare layouts. Listed homes appear next to their floor plan.</PageHeader>
       <ScreeningNotice />
       <div className="space-y-24" data-empty-section={verifiedContent.floorPlans.length === 0 || undefined}>
         {verifiedContent.floorPlans.map((plan) => (

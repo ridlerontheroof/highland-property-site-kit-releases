@@ -11,6 +11,8 @@ import { leasingErrors } from "./leasing/index.mjs";
 import { legalErrors } from "./legal/index.mjs";
 import { motionErrors } from "./motion/index.mjs";
 import { petPolicyErrors } from "./pets/index.mjs";
+import { photoReviewErrors, photoReviewWarnings } from "./photo-review/index.mjs";
+import { recheckItems, recheckReminders } from "./rechecks/index.mjs";
 import { tourRuleErrors } from "./tour-rules/index.mjs";
 import { interimPriceErrors, interimPriceWarnings } from "./prices/index.mjs";
 import { heldArticles, isPreview, publishedContent, renterLanguageErrors } from "./publishing/index.mjs";
@@ -54,7 +56,7 @@ export function propertyErrors({ config, content, launching, today, registry }) 
   ];
   if (config.nap.hours && content.facts?.officeHours) errors.push("office hours are set twice; keep nap.hours and remove facts.officeHours from the content manifest");
   if (launching) {
-    errors.push(...screeningNoticeErrors(config), ...shareImageErrors({ config, content }), ...feeProvenanceErrors(content), ...changeableAddressErrors(buildRouteTable({ config, content }).map((route) => route.path)));
+    errors.push(...screeningNoticeErrors(config), ...shareImageErrors({ config, content }), ...feeProvenanceErrors(content), ...photoReviewErrors(content, today), ...changeableAddressErrors(buildRouteTable({ config, content }).map((route) => route.path)));
     if (isPreview(config)) errors.push("siteMode is preview; a test site can never launch");
     if (config.analytics.privacyWordingApproved !== true) errors.push("analytics.privacyWordingApproved must be true before launch");
     errors.push(...trackingIdErrors({ analytics: config.analytics, slug: config.property.slug, registry }), ...renterLanguageErrors(publishedContent(content, today)));
@@ -69,6 +71,8 @@ export function propertyWarnings({ config, content, today, registry }) {
     ...travelWarnings(content.travelFacts, today),
     ...interimPriceWarnings(content, today),
     ...reviewsWarnings(config.reviews, today),
+    ...photoReviewWarnings(content, today),
+    ...recheckReminders(recheckItems({ config, content }), today).map(({ message }) => message),
     ...heldArticles(content, today).map((article) => `article "${article.title}" is ${article.hold ? "held" : `scheduled for ${article.publishOn}`} and will not be published`),
     ...(!config.leasing.applyUrl ? ["leasing.applyUrl is not set, so Apply opens the waitlist form when no apartment is listed"] : []),
     ...(config.scheduleTour?.enabled && !config.appfolio.tourUnitName && !config.appfolio.tourUnitId ? ["the tour page is on without appfolio.tourUnitName, so tours are sent to the leasing inbox and not booked"] : []),

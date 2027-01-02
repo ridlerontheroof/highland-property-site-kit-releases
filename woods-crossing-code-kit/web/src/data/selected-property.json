@@ -65,8 +65,6 @@
     "manifestVersion": "1.0.0",
     "propertySlug": "example-property",
     "status": "APPROVED",
-    "reviewedBy": "Fictional kit fixture reviewer",
-    "reviewedAt": "2026-08-18T00:00:00Z",
     "provenance": {
       "source": "Explicitly fictional kit release fixture",
       "rightsConfirmed": true
@@ -144,8 +142,6 @@
       "monthly": [
         {
           "id": "utility-fee",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Monthly utility fee",
           "shortLabel": "utility fee",
           "requiredWithRent": true,
@@ -171,8 +167,6 @@
       "moveIn": [
         {
           "id": "security-deposit",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Security deposit",
           "amounts": [
             {
@@ -182,8 +176,6 @@
         },
         {
           "id": "application-fee",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Application fee",
           "amounts": [
             {
@@ -195,8 +187,6 @@
         },
         {
           "id": "admin-fee",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Administrative fee",
           "amounts": [
             {
@@ -210,8 +200,6 @@
       "parkingStorage": [
         {
           "id": "parking",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Parking",
           "amounts": [
             {
@@ -223,8 +211,6 @@
         },
         {
           "id": "storage",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Storage",
           "text": "Not offered"
         }
@@ -233,8 +219,6 @@
         "items": [
           {
             "id": "renters-insurance",
-            "source": "Fictional fixture",
-            "approvedBy": "Fictional owner",
             "label": "Renter's liability insurance",
             "text": "Required"
           }
@@ -268,8 +252,6 @@
       "fees": [
         {
           "id": "pet-fee",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "One-time pet fee",
           "amounts": [
             {
@@ -281,8 +263,6 @@
         },
         {
           "id": "pet-rent",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Monthly pet rent",
           "amounts": [
             {
@@ -293,8 +273,6 @@
         },
         {
           "id": "pet-deposit",
-          "source": "Fictional fixture",
-          "approvedBy": "Fictional owner",
           "label": "Pet deposit",
           "amounts": [
             {

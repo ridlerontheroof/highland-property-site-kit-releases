@@ -29,6 +29,7 @@ import { createLlmsHandler, resolveAlias } from './ai-readable.mjs';
 import { canonicalRedirect } from './canonical-host.mjs';
 import { createApartmentPages, createApartmentSource, createInventorySource, createLivePages, loadRenderer, resolveApiOrigin } from './live-pages.mjs';
 import { apartmentFromPath } from '../../lib/live-pages.mjs';
+import { PROXY_CHECK_PATH, proxyCheckHandler } from '../../lib/proxy-check.mjs';
 import { createRateLimit } from '../../lib/rate-limit.mjs';
 import { addReviewsCsp } from '../../lib/google-reviews/index.mjs';
 
@@ -337,6 +338,9 @@ const livePages = createLivePages({
 });
 
 app.get('/healthz', (_req, res) => res.type('text/plain').send('ok'));
+
+// Before the move to the main address, so the other spelling can be checked too.
+app.get(PROXY_CHECK_PATH, proxyCheckHandler);
 
 app.use((req, res, next) => {
   const main = canonicalRedirect({ origin: buildInfo.origin, hostname: req.hostname, host: req.headers.host, url: req.originalUrl });

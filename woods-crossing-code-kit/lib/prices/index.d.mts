@@ -1,6 +1,6 @@
 export interface InterimPrices { checkedOn: string; expiresOn: string; plans: Record<string, number> }
 export interface StartingPrice { amount: number; interim: boolean }
-export function dayAt(timeZone: string, when?: Date | string): string;
+export function dayAt(timeZone: string, when?: Date | string | number): string;
 export function priceFootnote(when: string, timeZone: string): string;
 export function startingPrices(input: {
   plans: Array<{ id: string; beds: number; baths: number; sqft: number }>;
@@ -9,3 +9,4 @@ export function startingPrices(input: {
   today: string;
   timeZone: string;
 }): { plans: Record<string, StartingPrice | null>; checkedOn: string | null };
+export function quotesRent(text: string): boolean;
