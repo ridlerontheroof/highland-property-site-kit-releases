@@ -166,3 +166,18 @@ reads it in the property's. Any site on 2.4.0 or earlier with online booking nee
 
 Tour times are read 14 days forward, visits instead of a timer refresh prices, and the last good list is saved in
 the new availability_list table. GHSA-wp8c-jm64-5g84 (parse5) is fixed; no advisory is accepted for this release.
+
+## kit-v2.5.0
+
+| Item | Value |
+|---|---|
+| Tag object | `7c0bfdee0cf447f51a013f9f818281ee13a3e5e7` |
+| Peeled commit | `982dfd17557afc858c426a188949398c00f97232` |
+| Kit tree hash (`woods-crossing-code-kit/`) | `02ce7a278a76aed082402d0f1a54c765a3f07503` |
+| Implementation digest | `fe2519a3e674f345c9e98c5f0a0568ab2476a43aa35adf7c3df1df228849d99a` (355 release files) |
+| Owner approval | Approved by the owner on 2027-01-01 |
+
+Follows version 1.9 of the tracking contract and adds the owner decisions of 2026-12-27 and 2027-01-01. A sudden
+drop in listed apartments waits for a second read, no rent goes into search text, and Google reviews show only
+from a recorded rating of 4.0. Not tried before release: a real Google Tag Manager container and the hosting
+provider's own proxy. The first site on this release checks both.
